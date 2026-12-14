@@ -1,12 +1,16 @@
 import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { sha256, safeEqual } from './crypto.mjs';
 
 const MAX_BODY = 2 * 1024 * 1024;
+const MAX_STATE = 25 * 1024 * 1024;
+const STATIC = { '/': ['index.html', 'text/html; charset=utf-8'], '/index.html': ['index.html', 'text/html; charset=utf-8'], '/manifest.webmanifest': ['manifest.webmanifest', 'application/manifest+json'], '/icon.svg': ['icon.svg', 'image/svg+xml'] };
 
-function readJson(req) {
+function readJson(req, max = MAX_BODY) {
   return new Promise((resolve, reject) => {
     let n = 0; const chunks = [];
-    req.on('data', c => { n += c.length; if (n > MAX_BODY) { reject(Object.assign(new Error('body too large'), { status: 413 })); req.destroy(); } else chunks.push(c); });
+    req.on('data', c => { n += c.length; if (n > max) { reject(Object.assign(new Error('body too large'), { status: 413 })); req.destroy(); } else chunks.push(c); });
     req.on('end', () => { try { resolve(chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {}); } catch { reject(Object.assign(new Error('invalid JSON'), { status: 400 })); } });
     req.on('error', reject);
   });
@@ -23,8 +27,9 @@ function limiter(max, windowMs) {
   };
 }
 
-export function createApp({ store, service, config }) {
-  const allow = limiter(120, 60_000);
+export function createApp({ store, service, config, state }) {
+  const allow = limiter(240, 60_000);
+  const badGate = limiter(10, 60_000);
   const send = (res, status, body, extra = {}) => {
     const data = JSON.stringify(body);
     res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Access-Control-Allow-Origin': config.corsOrigin, 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', ...extra });
@@ -37,6 +42,44 @@ export function createApp({ store, service, config }) {
       const url = new URL(req.url, 'http://x'), path = url.pathname, method = req.method;
       if (method === 'OPTIONS') return send(res, 204, {});
       if (path === '/healthz') return send(res, 200, { ok: true });
+
+      // --- web app + shared state (test deployments: gated by SITE_PASSWORD) ---
+      const isWeb = path in STATIC || path === '/api/state';
+      if (isWeb) {
+        if (config.sitePassword) {
+          const m = (req.headers.authorization || '').match(/^Basic\s+(.+)$/i);
+          const pw = m ? Buffer.from(m[1], 'base64').toString('utf8').split(':').slice(1).join(':') : '';
+          if (!safeEqual(pw, config.sitePassword)) {
+            if (m && !badGate(req.socket.remoteAddress)) return send(res, 429, { error: 'too many attempts' });
+            res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="Innsync test", charset="UTF-8"', 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+            return res.end('Cần mật khẩu truy cập');
+          }
+        }
+        if (path === '/api/state') {
+          if (!state) return send(res, 404, { error: 'state storage not enabled' });
+          if (method === 'GET') {
+            const cur = await state.get(), want = url.searchParams.get('v');
+            if (want !== null && Number(want) === cur.v) return send(res, 200, { v: cur.v, same: true });
+            return send(res, 200, { v: cur.v, doc: cur.doc ? JSON.parse(cur.doc) : null });
+          }
+          if (method === 'PUT') {
+            const b = await readJson(req, MAX_STATE), d = b.doc;
+            if (!Number.isInteger(b.v) || b.v < 0 || !d || typeof d !== 'object' || !Array.isArray(d.users) || !Array.isArray(d.tenants) || !d.data || typeof d.data !== 'object') return send(res, 400, { error: 'invalid state' });
+            const r = await state.put(b.v, JSON.stringify(d));
+            return r.ok ? send(res, 200, { v: r.v }) : send(res, 409, { error: 'conflict', v: r.v });
+          }
+          return send(res, 405, { error: 'method not allowed' });
+        }
+        if (method !== 'GET' || !config.webRoot) return send(res, 404, { error: 'not found' });
+        const [file, type] = STATIC[path];
+        try {
+          const body = await readFile(join(config.webRoot, file));
+          res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer' });
+          return res.end(body);
+        } catch { return send(res, 404, { error: 'not found' }); }
+      }
+      const noChannex = config.channexKey === '';
+      if (noChannex && (path.startsWith('/api/v1/') || path.startsWith('/admin/') || path === '/webhooks/channex')) return send(res, 503, { error: 'Channex chưa được cấu hình trên máy chủ này' });
       if (!allow(req.socket.remoteAddress + '|' + (bearer(req) || '').slice(0, 12))) return send(res, 429, { error: 'too many requests' });
 
       // --- Channex webhook (shared secret header; treat as untrusted until verified) ---

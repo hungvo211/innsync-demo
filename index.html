@@ -270,15 +270,38 @@ if(un.length)h+=`<div class="card"><b>Chưa xếp phòng (${un.length})</b>${un.
 h+=vLock(ed);if(ed)h+=`<div class="card"><b>Quản lý số phòng</b><small> (ngăn cách bằng dấu phẩy)</small>${T.rooms.map(r=>`<div class="fr"><span style="width:70px">${r.name}</span><input value="${esc(r.units.join(', '))}" onchange="setUnits('${r.id}',this.value)" style="flex:1"></div>`).join('')}</div>`;
 return h}
 const IDLE=30*60*1000;let S,BROKEN=false,RAW=null;
-try{RAW=localStorage.getItem('hd2');if(RAW){S=JSON.parse(RAW);if(!S||!Array.isArray(S.users)||!Array.isArray(S.tenants)||!S.data||typeof S.data!='object'||!S.tenants.every(t=>{const d=S.data[t.id];return d&&Array.isArray(d.rooms)&&Array.isArray(d.book)&&d.cal&&typeof d.cal=='object'}))throw 0}}catch(e){BROKEN=true;S=null}
+// ===== Chế độ máy chủ: dữ liệu dùng chung nhiều thiết bị (nếu trang được phục vụ bởi máy chủ Innsync) =====
+const SHARED=['tenants','users','data','plans','inv','orgs','pv','msur'];
+let SRV=false,SV=0,SLAST='',SPEND=null,SBUSY=false,SIT=0,SJ=null;
+try{if(typeof XMLHttpRequest!='undefined'&&typeof location!='undefined'&&/^https?:/.test(location.protocol)){const x=new XMLHttpRequest();x.open('GET','/api/state',false);x.send();if(x.status==200&&/json/.test(x.getResponseHeader('Content-Type')||'')){const j=JSON.parse(x.responseText);if(j&&typeof j.v=='number'&&'doc' in j){SJ=j;SRV=true;SV=j.v}}}}catch(e){}
+const uiLoad=()=>{try{return JSON.parse(localStorage.getItem('hd2.ui'))||{}}catch(e){return{}}};
+const uiKeys=()=>{const u={};for(const k in S)if(!SHARED.includes(k))u[k]=S[k];return u};
+const shStr=()=>{const o={};SHARED.forEach(k=>{if(k in S)o[k]=S[k]});return JSON.stringify(o)};
+try{RAW=SRV?(SJ.doc?JSON.stringify(SJ.doc):null):localStorage.getItem('hd2');if(RAW){S=JSON.parse(RAW);if(!S||!Array.isArray(S.users)||!Array.isArray(S.tenants)||!S.data||typeof S.data!='object'||!S.tenants.every(t=>{const d=S.data[t.id];return d&&Array.isArray(d.rooms)&&Array.isArray(d.book)&&d.cal&&typeof d.cal=='object'}))throw 0}}catch(e){BROKEN=true;S=null}
 if(!S)S=seed();
+if(SRV&&!BROKEN)S=Object.assign(S,{cur:null,tab:'dash',tsel:(S.tenants[0]||{}).id,sel:null},uiLoad());
 try{mig()}catch(e){if(RAW){BROKEN=true;S=seed();mig()}}
+if(SRV&&!BROKEN)SLAST=SJ.doc?shStr():'';
 if(!BROKEN&&S.cur&&S.act&&Date.now()-S.act>IDLE)S.cur=null;
 function warnSave(on){try{let e=document.getElementById('sw');if(on&&!e){e=document.createElement('div');e.id='sw';e.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99;background:#b3261e;color:#fff;padding:8px 12px;font:600 13px Inter,sans-serif;text-align:center';e.textContent='Bộ nhớ trình duyệt đã đầy hoặc bị chặn: dữ liệu mới KHÔNG được lưu. Hãy xuất dữ liệu (tab Dữ liệu & xuất) và liên hệ quản trị.';document.body.appendChild(e)}else if(!on&&e)e.remove()}catch(e){}}
-const save=()=>{if(BROKEN)return;try{if(S.cur)S.act=Date.now();localStorage.setItem('hd2',JSON.stringify(S));warnSave(false)}catch(e){warnSave(true)}};
+const save=()=>{if(BROKEN)return;try{if(S.cur)S.act=Date.now();if(SRV){localStorage.setItem('hd2.ui',JSON.stringify(uiKeys()));srvQueue()}else localStorage.setItem('hd2',JSON.stringify(S));warnSave(false)}catch(e){warnSave(true)}};
+function warnSrv(m){try{let e=document.getElementById('sv');if(m&&!e){e=document.createElement('div');e.id='sv';e.style.cssText='position:fixed;left:0;right:0;top:0;z-index:98;background:#b3261e;color:#fff;padding:8px 12px;font:600 13px Inter,sans-serif;text-align:center';document.body.appendChild(e)}if(m)e.textContent=m;else if(e)e.remove()}catch(e){}}
+function srvQueue(){if(!SRV)return;const n=shStr();if(n===SLAST&&SPEND===null)return;SPEND=n===SLAST?null:n;clearTimeout(SIT);if(SPEND!==null)SIT=setTimeout(srvFlush,300)}
+function srvApply(j,msg){const ui=uiKeys();S=Object.assign({},j.doc,ui);try{mig()}catch(e){}SV=j.v;SLAST=shStr();SPEND=null;if(msg)toast(msg);render()}
+async function srvFlush(){if(!SRV||SBUSY||SPEND===null)return;SBUSY=true;const js=SPEND;let again=false;
+try{const r=await fetch('/api/state',{method:'PUT',headers:{'Content-Type':'application/json'},body:'{"v":'+SV+',"doc":'+js+'}'});
+if(r.status==200){const j=await r.json();SV=j.v;SLAST=js;if(SPEND===js)SPEND=null;else again=true;warnSrv(null)}
+else if(r.status==409){SPEND=null;const g=await(await fetch('/api/state')).json();SBUSY=false;srvApply(g,'Dữ liệu vừa được người khác cập nhật nên đã tải lại bản mới. Hãy thực hiện lại thao tác vừa rồi.');return}
+else if(r.status==401)warnSrv('Phiên truy cập hết hạn, hãy tải lại trang và nhập lại mật khẩu truy cập');
+else warnSrv('Máy chủ lỗi '+r.status+': thay đổi chưa được lưu, đang thử lại')}
+catch(e){warnSrv('Mất kết nối máy chủ: thay đổi chưa được lưu, đang thử lại')}
+SBUSY=false;if(again)setTimeout(srvFlush,0);else if(SPEND!==null)setTimeout(srvFlush,4000)}
+async function srvPoll(){if(!SRV||BROKEN||SBUSY||SPEND!==null||(typeof document!='undefined'&&document.hidden))return;
+const a=document.activeElement;if(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))return;
+try{const r=await fetch('/api/state?v='+SV);if(r.status!=200)return;const j=await r.json();if(j.same||!j.doc||SPEND!==null||SBUSY)return;srvApply(j)}catch(e){}}
 function vRecover(){return `<div class="card" style="max-width:520px;margin:40px auto"><b>Không đọc được dữ liệu đã lưu</b><p class="mu">Dữ liệu trong trình duyệt bị hỏng hoặc không đúng cấu trúc. Dữ liệu cũ chưa bị xóa. Bạn có thể tải bản sao để gửi hỗ trợ, rồi đặt lại về dữ liệu demo.</p><div class="fr"><button class="btn" onclick="dlRaw()">Tải bản sao dữ liệu lỗi</button><button class="btn p" onclick="resetAll()">Đặt lại dữ liệu demo</button></div></div>`}
 function dlRaw(){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([RAW||''],{type:'application/json'}));a.download='innsync-du-lieu-loi.json';document.body.appendChild(a);a.click();a.remove()}catch(e){}}
-function resetAll(){try{if(RAW)localStorage.setItem('hd2.bak',RAW);localStorage.removeItem('hd2')}catch(e){}location.reload()}
+function resetAll(){if(SRV){if(!confirm('Đặt lại TOÀN BỘ dữ liệu chung trên máy chủ về dữ liệu demo?'))return;const d=seed();SHARED.forEach(k=>{});const o={};SHARED.forEach(k=>{if(k in d)o[k]=d[k]});fetch('/api/state',{method:'PUT',headers:{'Content-Type':'application/json'},body:'{"v":'+SV+',"doc":'+JSON.stringify(o)+'}'}).then(()=>location.reload());return}try{if(RAW)localStorage.setItem('hd2.bak',RAW);localStorage.removeItem('hd2')}catch(e){}location.reload()}
 function toast(m){const e=$('#toast');e.textContent=m;e.className='show';clearTimeout(window._t);window._t=setTimeout(()=>e.className='',2400)}
 var U,tid,T,TN,R;
 function ctx(){U=S.users.find(u=>u.id==S.cur);if(!U||U.status=='locked'){S.cur=null;return false}tid=U.role=='owner'?ownTid():U.t=='*'?S.tsel:U.t;T=S.data[tid];TN=S.tenants.find(t=>t.id==tid);R=ROLES[U.role];return true}
@@ -764,6 +787,7 @@ const tabs=Object.keys(MODS).filter(see);if(!see(S.tab))S.tab=U.role=='hk'?'hk':
 const body=TN.status=='suspended'&&!pu()?'<div class="card"><b>Tài khoản tạm khóa</b><p class="mu">Vui lòng liên hệ nhà cung cấp để gia hạn gói dịch vụ.</p></div>':{hk:vHK,dash:()=>U.role=='front'?vDashF():vDash(),rates:vRates,book:vBook,board:vBoard,stat:()=>pu()?vStatA():vStat(),cfg:vCfg,chan:vChan,users:()=>pu()?vUsersA():vUsers(),plans:vPlans,tenants:vTen,exp:vExp}[S.tab]();
 const sc=($('.mb')||{}).scrollTop||0;$('#app').innerHTML=`<div class="top"><b class="brand"><svg role="img" aria-label="Innsync"><use href="#mark"/></svg><span class="wm">inn<b>sync</b></span></b>${pu()?'<span>Quản trị nền tảng</span>':ownSel()}<span class="sp"></span><span class="chip">${esc(U.name)} · ${R.n}</span><button class="btn" onclick="S.pwm=1;done()">Đổi mật khẩu</button><button class="btn" onclick="logout()">Thoát</button></div><div class="tabs">${tabs.map(m=>`<button class="tab ${m==S.tab?'on':''}" onclick="S.tab='${m}';save();render()">${MODS[m]}</button>`).join('')}</div><main>${body}</main>${vBn(tabs)}${pu()?(S.te?vTM():''):(S.sel&&gb(S.sel)?vDet(gb(S.sel)):'')}${S.pwm?vPwm():''}`;const m=$('.mb');if(m)m.scrollTop=sc;try{dtSync()}catch(e){}}
 render();
+if(SRV&&!BROKEN){if(!SJ.doc)srvQueue();setInterval(srvPoll,8000);try{document.addEventListener('visibilitychange',()=>{if(document.hidden)srvFlush();else srvPoll()})}catch(e){}}
 {let ACT=Date.now();const tch=()=>{const n=Date.now();if(n-ACT>20000){ACT=n;if(S.cur&&!BROKEN){S.act=n;save()}}};['pointerdown','keydown','touchstart'].forEach(ev=>{try{document.addEventListener(ev,tch,true)}catch(e){}});
 try{setInterval(()=>{if(S.cur&&!BROKEN&&Date.now()-(S.act||ACT)>IDLE){S.cur=null;save();render();toast('Đã tự động đăng xuất do không hoạt động 30 phút')}},30000)}catch(e){}}
 </script></body></html>

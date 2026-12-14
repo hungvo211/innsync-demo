@@ -1,0 +1,6 @@
+node_modules
+.git
+server/node_modules
+server/test
+channex
+*.md

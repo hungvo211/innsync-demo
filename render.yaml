@@ -1,0 +1,20 @@
+# Render Blueprint (tuỳ chọn): tạo Postgres miễn phí + web service miễn phí trong một lần.
+databases:
+  - name: innsync-db
+    plan: free
+    databaseName: innsync
+    user: innsync
+services:
+  - type: web
+    name: innsync-test
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /healthz
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: innsync-db
+          property: connectionString
+      - key: SITE_PASSWORD
+        generateValue: true

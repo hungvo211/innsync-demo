@@ -1,0 +1,54 @@
+// Shared CMS state (one JSON document + a version counter for optimistic concurrency).
+// SQLite file by default; PostgreSQL when DATABASE_URL is set (Render free Postgres etc.).
+import { DatabaseSync } from 'node:sqlite';
+import { mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
+
+export function sqliteState(path) {
+  if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
+  const db = new DatabaseSync(path);
+  db.exec('CREATE TABLE IF NOT EXISTS app_state (id INTEGER PRIMARY KEY CHECK (id=1), v INTEGER NOT NULL, doc TEXT NOT NULL)');
+  return {
+    kind: 'sqlite',
+    async get() { const r = db.prepare('SELECT v, doc FROM app_state WHERE id=1').get(); return r ? { v: r.v, doc: r.doc } : { v: 0, doc: null }; },
+    async put(expected, doc) {
+      db.exec('BEGIN IMMEDIATE');
+      try {
+        const r = db.prepare('SELECT v FROM app_state WHERE id=1').get(), cur = r ? r.v : 0;
+        if (cur !== expected) { db.exec('ROLLBACK'); return { ok: false, v: cur }; }
+        if (r) db.prepare('UPDATE app_state SET v=?, doc=? WHERE id=1').run(cur + 1, doc);
+        else db.prepare('INSERT INTO app_state (id, v, doc) VALUES (1, 1, ?)').run(doc);
+        db.exec('COMMIT'); return { ok: true, v: cur + 1 };
+      } catch (e) { try { db.exec('ROLLBACK'); } catch {} throw e; }
+    },
+    async close() { db.close(); },
+  };
+}
+
+export async function pgState(url) {
+  let pg;
+  try { pg = (await import('pg')).default; } catch { throw new Error('DATABASE_URL is set but the "pg" package is not installed (npm install)'); }
+  const ssl = /localhost|127\.0\.0\.1/.test(url) || /sslmode=disable/.test(url) ? false : { rejectUnauthorized: false };
+  const pool = new pg.Pool({ connectionString: url, ssl, max: 4 });
+  await pool.query('CREATE TABLE IF NOT EXISTS app_state (id INTEGER PRIMARY KEY CHECK (id=1), v INTEGER NOT NULL, doc TEXT NOT NULL)');
+  return {
+    kind: 'postgres',
+    async get() { const r = await pool.query('SELECT v, doc FROM app_state WHERE id=1'); return r.rows[0] ? { v: r.rows[0].v, doc: r.rows[0].doc } : { v: 0, doc: null }; },
+    async put(expected, doc) {
+      if (expected === 0) {
+        const r = await pool.query('INSERT INTO app_state (id, v, doc) VALUES (1, 1, $1) ON CONFLICT (id) DO NOTHING RETURNING v', [doc]);
+        if (r.rows[0]) return { ok: true, v: 1 };
+      } else {
+        const r = await pool.query('UPDATE app_state SET v=v+1, doc=$2 WHERE id=1 AND v=$1 RETURNING v', [expected, doc]);
+        if (r.rows[0]) return { ok: true, v: r.rows[0].v };
+      }
+      const c = await pool.query('SELECT v FROM app_state WHERE id=1');
+      return { ok: false, v: c.rows[0] ? c.rows[0].v : 0 };
+    },
+    async close() { await pool.end(); },
+  };
+}
+
+export async function openState(config) {
+  return config.databaseUrl ? pgState(config.databaseUrl) : sqliteState(config.dbPath === ':memory:' ? ':memory:' : config.dbPath.replace(/\.db$/, '') + '-state.db');
+}
