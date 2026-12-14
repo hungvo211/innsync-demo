@@ -211,13 +211,13 @@ const rrev=b=>b.rooms.reduce((a,x)=>{const r=T.rooms.find(r=>r.id==x.t);let s=0;
 const svcT=b=>b.svc.reduce((a,s)=>a+s.p*s.q,0),costT=b=>b.cost.reduce((a,c)=>a+c.a,0),comT=b=>Math.round(b.total*tf(b).k*(COM[b.ch]||0));
 const stl=b=>b.st=='x'?'Đã hủy':b.ph=='in'?'Đang ở':b.ph=='out'?'Đã trả phòng':'Xác nhận';
 const conflict=(rid,u,ci,co,skip)=>T.blocks.some(x=>x.rid==rid&&x.u==u&&x.from<co&&ci<=x.to)||T.book.some(b=>b.st!='x'&&b.ci<co&&ci<b.co&&b.rooms.some(x=>x!==skip&&x.t==rid&&x.u==u));
-function mk(){const ch={};CHS.forEach(c=>ch[c[0]]={on:false,mk:0,last:''});const gen=(p,n)=>[...Array(n)].map((_,i)=>p+String(i+1).padStart(2,'0'));
+function mk(){const ch={};CHS.forEach(c=>ch[c[0]]={on:false,allow:false,mk:0,last:''});const gen=(p,n)=>[...Array(n)].map((_,i)=>p+String(i+1).padStart(2,'0'));
 return{mode:'auto',rp:RPD(),map:{},rooms:[{id:'r1',name:'Deluxe',base:1200000,units:gen('1',6)},{id:'r2',name:'Suite',base:2500000,units:gen('2',3)},{id:'r3',name:'Family',base:1800000,units:gen('3',4)}].map(r=>({...r,total:r.units.length})),cal:{},book:[],ch,log:[],dirty:0,blocks:[],rs:{},tax:{svc:5,vat:8,vat2:10,vatFrom:'2027-01-01',incl:false},seq:0,combos:[{n:'Ăn sáng + đưa đón',p:450000,d:'Ăn sáng 2 người và đưa đón sân bay'}],cat:[{n:'Ăn sáng',p:150000},{n:'Giặt ủi',p:80000},{n:'Đưa đón sân bay',p:350000},{n:'Minibar',p:120000},{n:'Spa',p:500000}]}}
 function seed(){const S={cur:null,tab:'dash',tsel:'t1',sel:null,
 tenants:[{id:'t1',name:'Sunrise Beach Resort',plan:'Pro',status:'active'},{id:'t2',name:'Hanoi Boutique Hotel',plan:'Starter',status:'active'},{id:'t3',name:'Dalat Pine Villa',plan:'Pro',status:'suspended'}],
 users:[{id:'u0',name:'Admin Innsync',role:'admin',t:'*'},{id:'u1',name:'Lan (Chủ)',role:'owner',t:'t1'},{id:'u2',name:'Minh (Giá)',role:'revenue',t:'t1'},{id:'u3',name:'Hà (Lễ tân)',role:'front',t:'t1'},{id:'u4',name:'Tuấn (Chủ)',role:'owner',t:'t2'},{id:'u5',name:'Vy (Xem)',role:'viewer',t:'t1'}],
 data:{t1:mk(),t2:mk(),t3:mk()}};
-T=S.data.t1;T.ch.booking={on:true,mk:15,last:'Hôm nay 08:00'};T.ch.agoda={on:true,mk:12,last:'Hôm nay 08:00'};
+T=S.data.t1;T.ch.booking={on:true,allow:true,mk:15,last:'Hôm nay 08:00'};T.ch.agoda={on:true,allow:true,mk:12,last:'Hôm nay 08:00'};T.ch.expedia.allow=true;
 [['Nguyen Van A',['r1'],0,2,'booking','Cần phòng tầng cao'],['Tran Thi B',['r2'],1,3,'agoda'],['John Smith',['r1','r1'],2,4,'expedia','Đoàn 2 phòng cạnh nhau'],['Le Van C',['r3'],0,1,'direct'],['Pham D',['r1'],3,2,'booking'],['Maria Garcia',['r3'],4,3,'airbnb','Dị ứng hải sản'],['Hoang E',['r2'],6,2,'direct']].forEach(x=>T.book.push({id:uid(),guest:x[0],rooms:x[1].map(t=>({t,u:null})),ci:fmt(addD(x[2])),co:fmt(addD(x[2]+x[3])),ch:x[4],st:'ok',ph:'',note:x[5]||'',svc:[],cost:[]}));
 T.book.forEach(b=>b.total=rrev(b));T.rooms.forEach(r=>repack(r.id));
 T.book[1].pay=[{id:uid(),k:'dep',a:2000000,d:fmt(addD(-1)),m:'Chuyển khoản',n:'Cọc 30%'}];T.book[2].pay=[{id:uid(),k:'dep',a:3000000,d:fmt(addD(-2)),m:'Thẻ',n:''},{id:uid(),k:'ref',a:500000,d:fmt(addD(-1)),m:'Thẻ',n:'Hoàn một phần'}];const b0=T.book[0];b0.ph='in';T.rs={'104':{st:'dirty',note:'',by:'Hệ thống',at:'hôm nay'},'201':{st:'repair',note:'Vòi sen bị rò nước',by:'Nga',at:'hôm nay'}};b0.svc=[{n:'Ăn sáng',p:150000,q:2}];b0.cost=[{n:'Giặt ủi ngoài',a:50000}];
@@ -319,7 +319,7 @@ const free=(r,k,b)=>cap(r,k)-booked(r.id,k)+(b&&b.st!='x'&&b.ci<=k&&k<b.co&&!(b.
 const rc=b=>{if(!b.pm)b.total=rrev(b)};
 const chOpt=v=>`<option value="direct" ${v=='direct'?'selected':''}>Trực tiếp</option>`+CHS.map(c=>`<option value="${c[0]}" ${c[0]==v?'selected':''}>${c[1]}</option>`).join('');
 const offOpt=(first)=>(first?`<option value="">${first}</option>`:'')+offers().map((s,i)=>`<option value="${i}">${esc(s.n)} · ${vnd(s.p)}</option>`).join('');
-function migX(){S.tenants.forEach(t=>{const d=S.data[t.id];if(!d)return;(d.book||[]).forEach(b=>{if(!b.tax&&d.tax)b.tax={s:d.tax.svc,incl:d.tax.incl}});
+function migX(){S.tenants.forEach(t=>{const d=S.data[t.id];if(!d)return;if(d.ch)CHS.forEach(c=>{const x=d.ch[c[0]];if(x&&typeof x.allow!='boolean')x.allow=!!x.on;if(x&&x.on&&!x.allow)x.on=false});(d.book||[]).forEach(b=>{if(!b.tax&&d.tax)b.tax={s:d.tax.svc,incl:d.tax.incl}});
 const all=new Set();(d.rooms||[]).forEach(r=>r.units.forEach(u=>all.add(u)));d.rs=d.rs||{};d.blocks=d.blocks||[];
 (d.rooms||[]).forEach(r=>{r.name=cln(r.name)||'Hạng phòng';const m={};r.units=r.units.map(u=>{u=String(u);if(OKID.test(u))return u;const n=(u.replace(/[^A-Za-z0-9._\/-]/g,'-').replace(/^[^A-Za-z0-9]+/,'').slice(0,9)||'P');let q=n,i=1;while(all.has(q))q=n+'-'+(++i);all.add(q);m[u]=q;return q});
 if(Object.keys(m).length){(d.book||[]).forEach(b=>b.rooms.forEach(x=>{if(x.t==r.id&&m[x.u])x.u=m[x.u]}));d.blocks.forEach(x=>{if(x.rid==r.id&&m[x.u])x.u=m[x.u]});Object.keys(m).forEach(o=>{if(d.rs[o]){d.rs[m[o]]=d.rs[o];delete d.rs[o]}})}})})}
@@ -550,7 +550,7 @@ return `<div class="mo" onclick="if(event.target===this)closeT()"><div class="md
 <div class="sec">Thông tin</div><div class="g2">${F('Tên khách hàng',I('name'))}${F('Loại hình',Sl('type',TYPES))}${F('Khu vực',Sl('region',RG))}${F('Tỉnh / thành',I('city'))}${F('Nhóm chủ sở hữu',`<select onchange="setTF('org',this.value)">${S.orgs.map(o=>`<option value="${o.id}" ${o.id==t.org?'selected':''}>${esc(o.name)}</option>`).join('')}</select>`)}</div>
 <div class="sec">Gói cước và giá</div><div class="g2">${F('Gói',Sl('plan',Object.keys(PLANS)))}${F('Giá/tháng (₫)',`<input type="number" value="${tp(t)}" onchange="setTF('price',+this.value)">${t.price!=null?`<button class="btn s" onclick="setTF('price',null)">Về giá theo bảng</button>`:'<small>Theo bảng giá gói và số phòng</small>'}`)}${F('Chu kỳ thanh toán',Sl('cycle',['Tháng','Năm']))}${F('Trạng thái',`<select onchange="setTF('status',this.value)">${Object.keys(STL).map(k=>`<option value="${k}" ${k==t.status?'selected':''}>${STL[k]}</option>`).join('')}</select>`)}</div>
 <div class="sec">Hợp đồng</div><div class="g2">${F('Bắt đầu',I('start','date'))}${F('Kết thúc',I('end','date'))}${F('Đã thanh toán đến',I('paidTo','date'))}</div><div class="fr"><button class="btn p" onclick="renew(12)">Gia hạn +12 tháng</button><button class="btn" onclick="setTF('price',null)">Dùng giá theo gói</button><span class="mu">${dl(t)<0?'Đã hết hạn':'Còn '+dl(t)+' ngày'} · tài khoản ${used(t)}/${PLANS[t.plan].s}</span></div>
-<div class="sec">Liên hệ</div><div class="g2">${F('Người liên hệ',I('contact'))}${F('Email',I('email','email'))}</div><div class="sec">Ghi chú</div><textarea onchange="setTF('note',this.value)">${esc(t.note||'')}</textarea></div></div></div>`}
+<div class="sec">Liên hệ</div><div class="g2">${F('Người liên hệ',I('contact'))}${F('Email',I('email','email'))}</div>${vCxA(t)}<div class="sec">Ghi chú</div><textarea onchange="setTF('note',this.value)">${esc(t.note||'')}</textarea></div></div></div>`}
 const AT=[['saas','Nhà cung cấp SaaS'],['prop','Properties'],['mkt','Thị trường']];
 function vStatA(){const a=S.at||'saas';return `<div class="mt" style="margin-bottom:10px">${AT.map(x=>`<button class="${x[0]==a?'on':''}" onclick="S.at='${x[0]}';done()">${x[1]}</button>`).join('')}</div>`+(a=='saas'?vSaas():a=='prop'?vProp():vMkt())}
 function vSaas(){const A=S.tenants.filter(t=>t.status=='active'),mrr=A.reduce((a,t)=>a+tp(t),0),ex=S.tenants.filter(t=>t.status!='suspended'&&dl(t)<=90).sort((a,b)=>dl(a)-dl(b)),up=A.filter(t=>used(t)/PLANS[t.plan].s>=.8);
@@ -692,9 +692,9 @@ const form=ed?`<div class="fr"><input id="un" placeholder="Tên nhân viên"><in
 return `<div class="card"><b>Tài khoản nhân viên (${st.length}/${lim(pl.s)})</b><div class="sc"><table>${rows}</table></div>${form}<small>Quyền của từng vai trò do nhà cung cấp quản lý.</small></div>`}
 function vChan(){const ed=can('chan'),pl=PLANS[TN.plan],n=CHS.filter(c=>T.ch[c[0]].on).length;
 return vCx(ed)+`<div class="card"><b>Kênh phân phối</b> <span class="mu">${n}/${lim(pl.c)} kênh theo gói ${TN.plan}</span>${cxOn()?'<div class="note"><small>Giá, tồn kho và booking đang đồng bộ thật qua Channex. Danh sách kênh dưới đây dùng để mô phỏng markup và nhật ký.</small></div>':'<div class="note">Chưa cấu hình máy chủ nên đang chạy mô phỏng đồng bộ.</div>'}`+
-CHS.map(c=>{const s=T.ch[c[0]];return `<div class="ch"><div><b>${c[1]}</b><br><small>${s.on?'Đã kết nối · '+(s.last||'chưa đồng bộ'):'Chưa kết nối'}</small></div><span class="sp"></span>${s.on?`<label class="mu">Markup %<input type="number" class="sm" value="${s.mk}" ${ed?'':'disabled'} onchange="T.ch['${c[0]}'].mk=+this.value;save()"></label>`:''}<button class="btn ${s.on?'':'p'}" ${ed?'':'disabled'} onclick="togCh('${c[0]}')">${s.on?'Ngắt':'Kết nối'}</button></div>`}).join('')+
+CHS.map(c=>{const s=T.ch[c[0]];if(!s.allow)return `<div class="ch" style="opacity:.6"><div><b>${c[1]}</b><br><small>Chưa được nhà cung cấp mở cho property này</small></div></div>`;return `<div class="ch"><div><b>${c[1]}</b><br><small>${s.on?'Đã kết nối · '+(s.last||'chưa đồng bộ'):'Chưa kết nối'}</small></div><span class="sp"></span>${s.on?`<label class="mu">Markup %<input type="number" class="sm" value="${s.mk}" ${ed?'':'disabled'} onchange="T.ch['${c[0]}'].mk=+this.value;save()"></label>`:''}<button class="btn ${s.on?'':'p'}" ${ed?'':'disabled'} onclick="togCh('${c[0]}')">${s.on?'Ngắt':'Kết nối'}</button></div>`}).join('')+
 `</div>`+vMap(ed)+`<div class="card"><b>Nhật ký đồng bộ</b>${T.log.length?T.log.slice(0,12).map(l=>`<div class="lg">${esc(l)}</div>`).join(''):'<p class="mu">Chưa có.</p>'}</div>`}
-function togCh(id){const s=T.ch[id],n=CHS.filter(c=>T.ch[c[0]].on).length;
+function togCh(id){const s=T.ch[id];if(!can('chan')||!s||!s.allow)return toast('Kênh này chưa được nhà cung cấp mở cho property của bạn');const n=CHS.filter(c=>T.ch[c[0]].on).length;
 if(!s.on&&n>=PLANS[TN.plan].c)return toast('Gói '+TN.plan+' đã hết số kênh');
 s.on=!s.on;s.last=s.on?now():'';T.log.unshift(`${now()} · ${chn(id)} · ${s.on?'Đã kết nối':'Đã ngắt kết nối'}`);save();render();if(s.on)toast('Đã kết nối. Hãy ánh xạ phòng và rate plan để đẩy giá')}
 function setRole(id,r){const u=S.users.find(x=>x.id==id);if(!can('users')||pu()||!u||u.t!=tid||u.id==U.id||!['revenue','front','hk','viewer'].includes(r))return render();u.role=r;save();render()}
@@ -708,11 +708,16 @@ const sp=w.firstChild,v=i.value;sp.textContent=v?v.split('-').reverse().join('/'
 // ===== Kết nối máy chủ Innsync <-> Channex =====
 const CXC=()=>T.cx||(T.cx={url:'',token:'',auto:true,last:'',err:'',busy:false});
 const cxOn=()=>!!(T&&T.cx&&T.cx.url&&T.cx.token);
-async function cxFetch(path,opt={}){const c=CXC();if(!c.url||!c.token)throw new Error('Chưa nhập địa chỉ máy chủ và mã truy cập');
+async function cxFetch(path,opt={},cfg){const c=cfg||CXC();if(!c.url||!c.token)throw new Error('Chưa nhập địa chỉ máy chủ và mã truy cập');
 let r;try{r=await fetch(c.url.replace(/\/$/,'')+path,{method:opt.method||'GET',headers:{'Content-Type':'application/json',Authorization:'Bearer '+c.token},body:opt.body?JSON.stringify(opt.body):undefined})}catch(e){throw new Error('Không kết nối được máy chủ ('+c.url+')')}
 const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('Lỗi HTTP '+r.status));return j}
 function cxLog(m){T.log.unshift(`${now()} · Channex · ${m}`);if(T.log.length>60)T.log.length=60}
-function setCx(f,v){if(!can('chan'))return;const c=CXC();c[f]=f=='url'||f=='token'?String(v).trim():v;save();render()}
+const cxAdm=()=>pu()&&can('tenants');
+function setCx(id,f,v){if(!cxAdm())return;const d=S.data[id];if(!d)return;const c=d.cx||(d.cx={url:'',token:'',auto:true,last:'',err:'',busy:false});c[f]=f=='url'||f=='token'?String(v).trim():v;save();render()}
+function setAllow(id,ch,v){if(!cxAdm())return;const d=S.data[id],tn=S.tenants.find(x=>x.id==id);if(!d||!tn||!d.ch[ch])return;
+if(v&&CHS.filter(c=>d.ch[c[0]].allow).length>=PLANS[tn.plan].c)return toast('Gói '+tn.plan+' chỉ cho '+PLANS[tn.plan].c+' kênh');
+d.ch[ch].allow=!!v;if(!v&&d.ch[ch].on){d.ch[ch].on=false;d.ch[ch].last='';d.log.unshift(`${now()} · ${chn(ch)} · Nhà cung cấp thu hồi quyền, đã ngắt kết nối`)}save();render()}
+async function cxTestT(id){if(!cxAdm())return;const d=S.data[id];if(!d||!d.cx)return;const c=d.cx;c.err='';try{const st=await cxFetch('/api/v1/status',{},c);c.last='Kết nối tốt: '+st.name+(st.linked?'':' (chưa liên kết Channex)')+' · '+now()}catch(e){c.err=e.message}save();render()}
 function cxDays(n=60){const rooms=T.rooms.map(r=>({id:r.id,days:[...Array(n)].map((_,i)=>{const k=dayAdd(fmt(D0),i),c=cell(r,k),rates={};T.rp.filter(p=>p.on).forEach(p=>{const v=rpPrice(r.id,k,p.id);if(okPrice(v))rates[p.id]=v});
 return{date:k,availability:Math.max(0,cap(r,k)-booked(r.id,k)),stop:!!c.cl,minStay:c.ms||1,cta:!!c.cta,ctd:!!c.ctd,rates}})}));return{rooms}}
 async function cxTest(){const c=CXC();c.err='';try{const st=await cxFetch('/api/v1/status');c.last='Kết nối tốt: '+st.name+(st.linked?'':' (chưa liên kết Channex)')+' · '+now();cxLog('Kiểm tra kết nối: tốt')}catch(e){c.err=e.message;cxLog('Kiểm tra kết nối lỗi: '+e.message)}save();render()}
@@ -735,13 +740,17 @@ done_=cnt.created+cnt.updated+cnt.cancelled;
 if(done_||cnt.problem){const ov=cxOver();cxLog(`Nhận từ Channex: ${cnt.created} mới, ${cnt.updated} sửa, ${cnt.cancelled} hủy`+(cnt.problem?`, ${cnt.problem} cần xử lý tay`:'')+(ov?`. Cảnh báo: có ${ov} ngày-hạng phòng vượt tồn kho`:''));T.dirty++}
 c.err='';c.last='Đã nhận booking '+now();if(!silent)toast(done_?`Đã nhận ${done_} thay đổi booking`:'Không có booking mới')}catch(e){c.err=e.message;if(!silent)toast('Lỗi: '+e.message)}
 c.busy=false;save();if(done_||!silent)render();return done_}
-function vCx(ed){const c=CXC(),d=ed?'':'disabled';
-return `<div class="card"><div class="row"><b>Kết nối Channex qua máy chủ Innsync</b><span class="sp"></span><span class="chip ${cxOn()?(c.err?'bad':'ok'):'mu2'}">${cxOn()?(c.err?'Lỗi':'Đã cấu hình'):'Chưa cấu hình'}</span></div>
-<small>Giá, tồn kho, điều kiện bán được đẩy lên Channex và booking từ các OTA được nhận về qua máy chủ. Địa chỉ và mã truy cập do Innsync cấp.</small>
-<div class="g2" style="margin-top:8px">${LF('Địa chỉ máy chủ (https)',`<input value="${esc(c.url)}" ${d} placeholder="https://api.innsync.example" onchange="setCx('url',this.value)">`)}${LF('Mã truy cập',`<input type="password" value="${esc(c.token)}" ${d} placeholder="isy_..." onchange="setCx('token',this.value)" autocomplete="off">`)}</div>
+function vCxA(t){const d=S.data[t.id],c=d.cx||{url:'',token:'',auto:true,last:'',err:''},on=!!(c.url&&c.token),dd=cxAdm()?'':'disabled',n=CHS.filter(x=>d.ch[x[0]].allow).length;
+return `<div class="sec">Kết nối Channex và kênh OTA (chỉ Quản trị SaaS)</div><div class="g2">${LF('Địa chỉ máy chủ Innsync (https)',`<input value="${esc(c.url)}" ${dd} placeholder="https://api.innsync.example" onchange="setCx('${t.id}','url',this.value)">`)}${LF('Mã truy cập của property',`<input type="password" value="${esc(c.token)}" ${dd} placeholder="isy_..." autocomplete="off" onchange="setCx('${t.id}','token',this.value)">`)}</div>
+<div class="fr"><button class="btn" ${cxAdm()&&on?'':'disabled'} onclick="cxTestT('${t.id}')">Kiểm tra kết nối</button><span class="chip ${on?(c.err?'bad':'ok'):'mu2'}">${on?(c.err?'Lỗi':'Đã cấu hình'):'Chưa cấu hình'}</span><label class="mu" style="display:flex;gap:6px;align-items:center"><input type="checkbox" style="min-height:0;width:auto" ${c.auto!==false?'checked':''} ${dd} onchange="setCx('${t.id}','auto',this.checked)"> Tự đồng bộ mỗi phút</label></div>
 ${c.err?`<div class="note" style="border-color:var(--bad)"><b>Lỗi:</b> ${esc(c.err)}</div>`:c.last?`<div class="note"><small>${esc(c.last)}</small></div>`:''}
-<div class="fr"><button class="btn" ${ed&&cxOn()?'':'disabled'} onclick="cxTest()">Kiểm tra kết nối</button><button class="btn p" ${ed&&cxOn()?'':'disabled'} onclick="cxPush()">Đẩy giá & tồn kho (60 ngày)</button><button class="btn" ${ed&&cxOn()?'':'disabled'} onclick="cxPull()">Nhận booking</button></div>
-<label class="mu" style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" style="min-height:0;width:auto" ${c.auto?'checked':''} ${d} onchange="setCx('auto',this.checked)"> Tự động đồng bộ mỗi phút khi đang mở ứng dụng</label></div>`}
+<small>Kênh OTA mà property này được phép kết nối (${n}/${PLANS[t.plan].c} theo gói ${t.plan}). Property chỉ bật/ngắt được các kênh được tick ở đây.</small>
+${CHS.map(x=>{const s_=d.ch[x[0]];return `<label class="ch" style="gap:8px"><input type="checkbox" style="min-height:0;width:auto" ${s_.allow?'checked':''} ${dd} onchange="setAllow('${t.id}','${x[0]}',this.checked)"><b>${x[1]}</b><span class="sp"></span><small>${s_.on?'Property đang kết nối':'Chưa kết nối'}</small></label>`}).join('')}`}
+function vCx(ed){const c=CXC(),d=ed&&cxOn()?'':'disabled';
+return `<div class="card"><div class="row"><b>Đồng bộ với Channex</b><span class="sp"></span><span class="chip ${cxOn()?(c.err?'bad':'ok'):'mu2'}">${cxOn()?(c.err?'Lỗi':'Đang bật'):'Chưa thiết lập'}</span></div>
+${cxOn()?'':'<small>Nhà cung cấp Innsync chưa thiết lập kết nối Channex cho property này. Vui lòng liên hệ hỗ trợ.</small>'}
+${c.err?`<div class="note" style="border-color:var(--bad)"><b>Lỗi:</b> ${esc(c.err)}</div>`:c.last?`<div class="note"><small>${esc(c.last)}</small></div>`:''}
+<div class="fr"><button class="btn p" ${d} onclick="cxPush()">Đồng bộ giá & tồn kho ngay</button><button class="btn" ${d} onclick="cxPull()">Nhận booking ngay</button></div></div>`}
 setInterval(()=>{try{if(!S||BROKEN||!S.cur||!T||!cxOn()||!T.cx.auto||T.cx.busy)return;if(T.dirty)cxPush(true);cxPull(true)}catch(e){}},60000);
 let MORE=0;
 const ti=m=>{const t=MODS[m],i=t.indexOf(' ');return[t.slice(0,i),t.slice(i+1)]};
