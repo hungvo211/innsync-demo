@@ -1,0 +1,26 @@
+name: Channex staging test
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'channex/**'
+      - '.github/workflows/channex-test.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run Channex test
+        env:
+          CHANNEX_API_KEY: ${{ secrets.CHANNEX_API_KEY }}
+        run: node channex/channex-test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: channex-result
+          path: channex-result.json
