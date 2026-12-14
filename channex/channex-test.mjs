@@ -111,7 +111,7 @@ async function main() {
   const values = [];
   for (const room of ROOMS) for (const plan of PLANS) for (let i = 1; i <= DAYS; i++) {
     const d = dayN(i), ds = ymd(d);
-    const v = { property_id: propertyId, rate_plan_id: rpMap[`${room.key}|${plan.key}`], date: ds, rate: planRate(room, plan, d).toFixed(2) };
+    const v = { rk: room.key, property_id: propertyId, rate_plan_id: rpMap[`${room.key}|${plan.key}`], date: ds, rate: planRate(room, plan, d).toFixed(2) };
     v.min_stay_arrival = ds === RESTR.minStay.date ? RESTR.minStay.value : 1;
     v.closed_to_arrival = ds === RESTR.cta.date;
     v.closed_to_departure = ds === RESTR.ctd.date;
@@ -120,7 +120,7 @@ async function main() {
   }
   let warn = [], rok = true, rdetail = '';
   for (let i = 0; i < values.length; i += 300) {
-    const r = await api('POST', '/restrictions', { values: values.slice(i, i + 300) });
+    const r = await api('POST', '/restrictions', { values: values.slice(i, i + 300).map(({ rk, ...x }) => x) });
     if (!r.ok) { rok = false; rdetail = errText(r); break; }
     warn = warn.concat(r.json?.meta?.warnings || []);
   }
@@ -144,7 +144,8 @@ async function main() {
       if (+got.min_stay_arrival !== +v.min_stay_arrival) diffs.push(`${v.date} min_stay sent ${v.min_stay_arrival} got ${got.min_stay_arrival}`);
       if (!!+got.closed_to_arrival !== v.closed_to_arrival) diffs.push(`${v.date} CTA mismatch`);
       if (!!+got.closed_to_departure !== v.closed_to_departure) diffs.push(`${v.date} CTD mismatch`);
-      if (!!+got.stop_sell !== v.stop_sell) diffs.push(`${v.date} stop_sell mismatch`);
+      const soldOut = v.rk === 'dlx' && v.date === ymd(dayN(5)); // Channex reports stop_sell=true when availability is 0
+      if (!!+got.stop_sell !== (v.stop_sell || soldOut)) diffs.push(`${v.date} stop_sell mismatch`);
     }
     for (const a of avValues) {
       if (!a.date_from) { const g = ra.json?.data?.[a.room_type_id]?.[a.date]; const n = +(g?.availability ?? g); if (n !== a.availability) diffs.push(`avail ${a.date} sent ${a.availability} got ${JSON.stringify(g)}`); }
