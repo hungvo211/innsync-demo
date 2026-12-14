@@ -127,26 +127,33 @@ async function main() {
   note('6. Push rates + min stay + CTA/CTD + stop sell', rok, rok ? `${values.length} items, warnings=${JSON.stringify(warn).slice(0, 300)}` : rdetail);
   if (!rok) return;
 
-  // 7) read back and compare
+  // 7) read back and compare (Channex applies ARI updates asynchronously, so poll up to ~2 minutes)
   const q = `filter[property_id]=${propertyId}&filter[date][gte]=${dFrom}&filter[date][lte]=${dTo}`;
-  const rr = await api('GET', `/restrictions?${q}&filter[restrictions]=rate,min_stay_arrival,closed_to_arrival,closed_to_departure,stop_sell`);
-  const ra = await api('GET', `/availability?${q}`);
-  if (!rr.ok || !ra.ok) { note('7. Read back', false, errText(rr.ok ? ra : rr)); return; }
-  let diffs = [], checked = 0;
-  for (const v of values) {
-    const got = rr.json?.data?.[v.rate_plan_id]?.[v.date];
-    checked++;
-    if (!got) { diffs.push(`${v.date} ${v.rate_plan_id.slice(0, 6)} missing`); continue; }
-    if (Math.abs(parseFloat(got.rate) - parseFloat(v.rate)) > 0.5) diffs.push(`${v.date} rate sent ${v.rate} got ${got.rate}`);
-    if (+got.min_stay_arrival !== +v.min_stay_arrival) diffs.push(`${v.date} min_stay sent ${v.min_stay_arrival} got ${got.min_stay_arrival}`);
-    if (!!+got.closed_to_arrival !== v.closed_to_arrival) diffs.push(`${v.date} CTA mismatch`);
-    if (!!+got.closed_to_departure !== v.closed_to_departure) diffs.push(`${v.date} CTD mismatch`);
-    if (!!+got.stop_sell !== v.stop_sell) diffs.push(`${v.date} stop_sell mismatch`);
+  let diffs = [], checked = 0, attempts = 0, sample = '';
+  for (; attempts < 9; attempts++) {
+    if (attempts) await new Promise(r => setTimeout(r, 15000));
+    const rr = await api('GET', `/restrictions?${q}&filter[restrictions]=rate,min_stay_arrival,closed_to_arrival,closed_to_departure,stop_sell`);
+    const ra = await api('GET', `/availability?${q}`);
+    if (!rr.ok || !ra.ok) { note('7. Read back', false, errText(rr.ok ? ra : rr)); return; }
+    diffs = []; checked = 0;
+    for (const v of values) {
+      const got = rr.json?.data?.[v.rate_plan_id]?.[v.date];
+      checked++;
+      if (!got) { diffs.push(`${v.date} ${v.rate_plan_id.slice(0, 6)} missing`); continue; }
+      if (Math.abs(parseFloat(got.rate) - parseFloat(v.rate)) > 0.5) diffs.push(`${v.date} rate sent ${v.rate} got ${got.rate}`);
+      if (+got.min_stay_arrival !== +v.min_stay_arrival) diffs.push(`${v.date} min_stay sent ${v.min_stay_arrival} got ${got.min_stay_arrival}`);
+      if (!!+got.closed_to_arrival !== v.closed_to_arrival) diffs.push(`${v.date} CTA mismatch`);
+      if (!!+got.closed_to_departure !== v.closed_to_departure) diffs.push(`${v.date} CTD mismatch`);
+      if (!!+got.stop_sell !== v.stop_sell) diffs.push(`${v.date} stop_sell mismatch`);
+    }
+    for (const a of avValues) {
+      if (!a.date_from) { const g = ra.json?.data?.[a.room_type_id]?.[a.date]; const n = +(g?.availability ?? g); if (n !== a.availability) diffs.push(`avail ${a.date} sent ${a.availability} got ${JSON.stringify(g)}`); }
+    }
+    sample = JSON.stringify(rr.json?.data?.[values[0].rate_plan_id]?.[values[0].date] || null);
+    console.log(`read-back attempt ${attempts + 1}: ${diffs.length} differences`);
+    if (!diffs.length) break;
   }
-  for (const a of avValues) {
-    if (!a.date_from) { const g = ra.json?.data?.[a.room_type_id]?.[a.date]; if (+g?.availability !== a.availability && +g !== a.availability) diffs.push(`avail ${a.date} sent ${a.availability} got ${JSON.stringify(g)}`); }
-  }
-  note('7. Read back and compare with CMS data', diffs.length === 0, diffs.length ? `${diffs.length} differences, e.g. ${diffs.slice(0, 5).join(' | ')}` : `${checked} rate/restriction points identical`);
+  note('7. Read back and compare with CMS data', diffs.length === 0, diffs.length ? `${diffs.length} differences after ${attempts + 1} reads, e.g. ${diffs.slice(0, 5).join(' | ')} | sample ${sample}` : `${checked} rate/restriction points identical (after ${attempts + 1} read${attempts ? 's' : ''})`);
 
   // 8) bookings feed (pull + ack). Staging has no bookings unless a channel/test booking exists.
   const feed = await api('GET', '/booking_revisions/feed');
