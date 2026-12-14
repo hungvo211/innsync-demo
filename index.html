@@ -161,6 +161,13 @@ input[type=date]::-webkit-datetime-edit,input[type=time]::-webkit-datetime-edit{
 .g2,.fr{align-items:end}.fr>.fld,.g2>.fld{align-self:end}
 @media(pointer:coarse){input:not([type=checkbox]):not([type=radio]),select,.fr>.btn,.row>.btn,.g2 .btn{height:44px}.g input:not([type=checkbox]){height:38px}input[type=date],input[type=time]{height:44px}}
 .fr.rl>*{height:44px}
+/* date wrapper v27 */
+.dtw{position:relative;display:block;width:100%;min-width:0;height:42px}
+.dtw>span{font:inherit;font-size:16px;display:flex;align-items:center;height:100%;box-sizing:border-box;padding:0 34px 0 12px;border:1px solid var(--bd);border-radius:8px;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238b98a9' stroke-width='2'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M16 3v4M8 3v4M3 10h18'/%3E%3C/svg%3E") no-repeat right 10px center;color:var(--tx);white-space:nowrap;overflow:hidden}
+.dtw>span.ph{color:var(--mu)}.dtw.off{opacity:.5}
+.dtw>input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;padding:0;border:0;font-size:16px;min-height:0}
+.fr>.dtw{flex:1 1 140px}.row>.dtw{flex:1 1 140px;max-width:220px}
+@media(pointer:coarse){.dtw{height:44px}}
 </style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="mark" viewBox="0 0 64 64"><circle cx="32" cy="32" r="22" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="54 15.2" transform="rotate(-62 32 32)"/><rect x="29.5" y="30" width="5" height="14" rx="2.5" fill="currentColor"/><circle cx="32" cy="23.5" r="3.4" fill="#F2A93B"/></symbol></svg><div id="app"></div><div id="toast"></div>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),vnd=n=>Math.round(n).toLocaleString('vi-VN')+'₫',uid=()=>Math.random().toString(36).slice(2,8);
@@ -451,7 +458,7 @@ repack(rid);const r=T.rooms.find(x=>x.id==rid);let ov=0;for(let k=f,i=0;k<=t&&i<
 autoSync();T.dirty++;done();toast(ov?`Đã khóa, nhưng ${ov} đêm bị vượt số phòng bán, cần xử lý`:mv?`Đã khóa và xếp lại ${mv} phòng`:'Đã khóa phòng')}
 function unlock(id){T.blocks=T.blocks.filter(x=>x.id!=id);T.rooms.forEach(r=>repack(r.id));autoSync();T.dirty++;done()}
 const LF=(l,h)=>`<label class="fld"><span>${l}</span>${h}</label>`;
-function bnights(f){const i=$('#bi'),o=$('#bo');if(!i||!o||!i.value)return;if(f||!o.value||o.value<=i.value)if(!o.value||o.value<=i.value)o.value=dayAdd(i.value,1);const n=Math.round((new Date(o.value)-new Date(i.value))/864e5);$('#bnn').textContent=n+' đêm · '+i.value.split('-').reverse().join('/')+' → '+o.value.split('-').reverse().join('/')}
+function bnights(f){const i=$('#bi'),o=$('#bo');if(!i||!o||!i.value)return;if(f||!o.value||o.value<=i.value)if(!o.value||o.value<=i.value)o.value=dayAdd(i.value,1);const n=Math.round((new Date(o.value)-new Date(i.value))/864e5);dtSync();$('#bnn').textContent=n+' đêm · '+i.value.split('-').reverse().join('/')+' → '+o.value.split('-').reverse().join('/')}
 const rl=()=>`<select style="flex:2;min-width:170px">${T.rooms.map(r=>`<option value="${r.id}">${esc(r.name)} · ${vnd(r.base)}</option>`).join('')}</select><input type="number" min="1" value="1" class="sm" title="Số phòng"><button class="btn s" onclick="this.parentNode.remove()">✕</button>`;
 function addRL(){$('#bl').insertAdjacentHTML('beforeend','<div class="fr rl">'+rl()+'</div>')}
 function mtab(k){S.mt=k;done()}
@@ -689,6 +696,8 @@ async function addU(){if(!can('users')||pu())return;const n=cln($('#un').value),
 if(!/^[a-z0-9._-]{3,30}$/.test(un))return toast('Tên đăng nhập 3 đến 30 ký tự: chữ thường không dấu, số, dấu chấm, gạch');if(S.users.some(x=>x.un==un))return toast('Tên đăng nhập đã tồn tại');if(pw.length<8)return toast('Mật khẩu ban đầu tối thiểu 8 ký tự');
 if(S.users.filter(u=>u.t==tid).length>=PLANS[TN.plan].s)return toast('Gói '+TN.plan+' đã hết số tài khoản');
 const u={id:uid(),name:n,un,role:$('#ur').value,t:tid,status:'active'};u.ph=await H(u.id,pw);S.users.push(u);save();render();toast('Đã tạo tài khoản @'+un)}
+function dtSync(){document.querySelectorAll('input[type=date]').forEach(i=>{let w=i.parentNode;if(!w||!w.classList||!w.classList.contains('dtw')){w=document.createElement('div');w.className='dtw';const sp=document.createElement('span');i.parentNode.insertBefore(w,i);w.appendChild(sp);w.appendChild(i);i.addEventListener('input',dtSync);i.addEventListener('change',dtSync);i.addEventListener('click',()=>{try{i.showPicker&&i.showPicker()}catch(e){}})}
+const sp=w.firstChild,v=i.value;sp.textContent=v?v.split('-').reverse().join('/'):'dd/mm/yyyy';sp.className=v?'':'ph';w.classList.toggle('off',i.disabled)})}
 let MORE=0;
 const ti=m=>{const t=MODS[m],i=t.indexOf(' ');return[t.slice(0,i),t.slice(i+1)]};
 function goTab(m){S.tab=m;MORE=0;save();render();window.scrollTo(0,0)}
@@ -699,7 +708,7 @@ if(BROKEN){$('#app').innerHTML=vRecover();return}
 if(!ctx()){$('#app').innerHTML=vLogin();return}
 const tabs=Object.keys(MODS).filter(see);if(!see(S.tab))S.tab=U.role=='hk'?'hk':pu()?'tenants':'dash';
 const body=TN.status=='suspended'&&!pu()?'<div class="card"><b>Tài khoản tạm khóa</b><p class="mu">Vui lòng liên hệ nhà cung cấp để gia hạn gói dịch vụ.</p></div>':{hk:vHK,dash:()=>U.role=='front'?vDashF():vDash(),rates:vRates,book:vBook,board:vBoard,stat:()=>pu()?vStatA():vStat(),cfg:vCfg,chan:vChan,users:()=>pu()?vUsersA():vUsers(),plans:vPlans,tenants:vTen,exp:vExp}[S.tab]();
-const sc=($('.mb')||{}).scrollTop||0;$('#app').innerHTML=`<div class="top"><b class="brand"><svg role="img" aria-label="Innsync"><use href="#mark"/></svg><span class="wm">inn<b>sync</b></span></b>${pu()?'<span>Quản trị nền tảng</span>':ownSel()}<span class="sp"></span><span class="chip">${esc(U.name)} · ${R.n}</span><button class="btn" onclick="S.pwm=1;done()">Đổi mật khẩu</button><button class="btn" onclick="logout()">Thoát</button></div><div class="tabs">${tabs.map(m=>`<button class="tab ${m==S.tab?'on':''}" onclick="S.tab='${m}';save();render()">${MODS[m]}</button>`).join('')}</div><main>${body}</main>${vBn(tabs)}${pu()?(S.te?vTM():''):(S.sel&&gb(S.sel)?vDet(gb(S.sel)):'')}${S.pwm?vPwm():''}`;const m=$('.mb');if(m)m.scrollTop=sc}
+const sc=($('.mb')||{}).scrollTop||0;$('#app').innerHTML=`<div class="top"><b class="brand"><svg role="img" aria-label="Innsync"><use href="#mark"/></svg><span class="wm">inn<b>sync</b></span></b>${pu()?'<span>Quản trị nền tảng</span>':ownSel()}<span class="sp"></span><span class="chip">${esc(U.name)} · ${R.n}</span><button class="btn" onclick="S.pwm=1;done()">Đổi mật khẩu</button><button class="btn" onclick="logout()">Thoát</button></div><div class="tabs">${tabs.map(m=>`<button class="tab ${m==S.tab?'on':''}" onclick="S.tab='${m}';save();render()">${MODS[m]}</button>`).join('')}</div><main>${body}</main>${vBn(tabs)}${pu()?(S.te?vTM():''):(S.sel&&gb(S.sel)?vDet(gb(S.sel)):'')}${S.pwm?vPwm():''}`;const m=$('.mb');if(m)m.scrollTop=sc;try{dtSync()}catch(e){}}
 render();
 {let ACT=Date.now();const tch=()=>{const n=Date.now();if(n-ACT>20000){ACT=n;if(S.cur&&!BROKEN){S.act=n;save()}}};['pointerdown','keydown','touchstart'].forEach(ev=>{try{document.addEventListener(ev,tch,true)}catch(e){}});
 try{setInterval(()=>{if(S.cur&&!BROKEN&&Date.now()-(S.act||ACT)>IDLE){S.cur=null;save();render();toast('Đã tự động đăng xuất do không hoạt động 30 phút')}},30000)}catch(e){}}
