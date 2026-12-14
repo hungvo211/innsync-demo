@@ -21,6 +21,9 @@ export function makeService({ store, client, config }) {
     }
     // property (reuse by stored id, else create)
     let pid = tenant.channex_property_id;
+    if (!pid && body.channexPropertyId) { pid = body.channexPropertyId; store.setProperty(id, pid); }   // connect an existing Channex property
+    const existingRT = pid ? (await api('GET', `/room_types?filter[property_id]=${pid}`)).json?.data || [] : [];
+    const existingRP = pid ? (await api('GET', `/rate_plans?filter[property_id]=${pid}`)).json?.data || [] : [];
     if (!pid) {
       const r = await api('POST', '/properties', { property: { title: name, currency, timezone: 'Asia/Ho_Chi_Minh', email: body.email || 'noreply@innsync.example' } });
       if (!r.ok) return { status: 502, error: 'create property: ' + errText(r) };
@@ -29,6 +32,7 @@ export function makeService({ store, client, config }) {
     const m = store.maps(id);
     for (const room of body.rooms) {
       let rt = m.room[room.id];
+      if (!rt) { const f = existingRT.find(x => x.attributes?.title === room.title); if (f) { rt = f.id; store.setMap(id, 'room', room.id, rt); } }
       if (!rt) {
         const r = await api('POST', '/room_types', { room_type: { property_id: pid, title: room.title, count_of_rooms: room.count, occ_adults: room.adults || 2, occ_children: 0, occ_infants: 0, default_occupancy: room.adults || 2 } });
         if (!r.ok) return { status: 502, error: `create room type ${room.title}: ` + errText(r) };
@@ -37,6 +41,8 @@ export function makeService({ store, client, config }) {
       for (const plan of body.plans) {
         const key = `${room.id}|${plan.id}`;
         if (m.plan[key]) continue;
+        const ex = existingRP.find(x => x.attributes?.title === `${room.title} - ${plan.title}`);
+        if (ex) { store.setMap(id, 'plan', key, ex.id); continue; }
         const price = Math.max(1, Math.round((room.base || 1000000) * (1 + (plan.adj || 0) / 100) / 1000) * 1000 + (plan.add || 0));
         const r = await api('POST', '/rate_plans', { rate_plan: { title: `${room.title} - ${plan.title}`, property_id: pid, room_type_id: rt, parent_rate_plan_id: null, currency, sell_mode: 'per_room', rate_mode: 'manual', options: [{ occupancy: room.adults || 2, is_primary: true, rate: price }] } });
         if (!r.ok) return { status: 502, error: `create rate plan ${key}: ` + errText(r) };

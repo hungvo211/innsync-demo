@@ -1,0 +1,21 @@
+name: Server and CMS tests
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'server/**'
+      - 'index.html'
+      - '.github/workflows/server-tests.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Unit and end-to-end tests (mock Channex, no secrets needed)
+        working-directory: server
+        run: npm test
