@@ -1,0 +1,1 @@
+{"name":"Innsync","short_name":"Innsync","description":"Một bảng điều khiển. Mọi kênh phòng.","start_url":"./","scope":"./","display":"standalone","background_color":"#0F4C5C","theme_color":"#0F4C5C","icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]}

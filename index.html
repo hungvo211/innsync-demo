@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8"><title>Innsync – CMS khách sạn và kênh OTA</title>
 <meta name="claude:search" content="Innsync là bản mẫu CMS và channel manager cho khách sạn, resort. Người dùng xem tổng quan, sửa giá và tồn kho theo ngày, quản lý đặt phòng, bật tắt kênh OTA như Booking.com, Agoda và phân quyền nhân viên. Có khu quản trị để bán gói tài khoản cho nhiều khách sạn. Giao diện dashboard sáng hoặc tối.">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#0F4C5C"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Innsync"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon.svg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230F4C5C'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='white' stroke-width='5' stroke-linecap='round' stroke-dasharray='49 14' transform='rotate(-62 32 32)'/%3E%3Crect x='29.5' y='30' width='5' height='14' rx='2.5' fill='white'/%3E%3Ccircle cx='32' cy='23.5' r='3.4' fill='%23F2A93B'/%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -123,6 +123,29 @@ tr.bk td:nth-child(4){grid-column:1;font-size:13px}tr.bk td:nth-child(5){grid-co
 #toast{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 }
 @media(max-height:480px) and (orientation:landscape){.mo{padding:0}.md{max-width:none;border-radius:0;height:100%}}
+/* app shell v24 */
+html{-webkit-tap-highlight-color:transparent}body{overscroll-behavior-y:none}.btn,.tab,.bn button{-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.btn:active,.tab:active{transform:scale(.97)}.mb,.md{overscroll-behavior:contain}
+.bn,.sh{display:none}
+@media(min-width:900px){#app{display:grid;grid-template-columns:224px minmax(0,1fr);grid-template-areas:"top top" "tabs main";align-items:start}
+.top{grid-area:top}.tabs{grid-area:tabs;flex-direction:column;overflow:visible;position:sticky;top:0;padding:14px 12px;gap:4px;align-self:start}
+.tab{width:100%;text-align:left;border-radius:12px;box-shadow:none;border-color:transparent;background:transparent}.tab:hover{transform:none;background:var(--as)}.tab.on{box-shadow:0 4px 12px rgba(15,118,110,.25)}
+main{grid-area:main;max-width:1200px;width:100%;margin:0;padding:16px 20px}}
+@media(max-width:640px){
+.tabs{display:none}.top .chip,.top>.btn{display:none}.top{padding:10px 12px calc(10px)}
+#app{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+.bn{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:12;background:var(--cd);border-top:1px solid var(--bd);padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 16px rgba(16,24,40,.08)}
+.bn button{flex:1;border:0;background:none;color:var(--mu);font:inherit;font-size:11px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;border-radius:12px;min-width:0}
+.bn button i{font-style:normal;font-size:20px;line-height:1}.bn button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.bn button.on{color:var(--ac);font-weight:600}.bn button.on i{transform:translateY(-1px)}
+.sh{display:block;position:fixed;inset:0;z-index:18;background:rgba(0,0,0,.45);animation:fi .15s}
+.sh>div{position:absolute;left:0;right:0;bottom:0;background:var(--cd);border-radius:20px 20px 0 0;padding:8px 12px calc(14px + env(safe-area-inset-bottom,0px));max-height:80%;overflow:auto;animation:su .2s ease-out}
+.sh .gr{width:40px;height:4px;border-radius:2px;background:var(--bd);margin:4px auto 10px}
+.sh .lst{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.sh .lst button{border:1px solid var(--bd);background:var(--bg);color:var(--tx);border-radius:14px;padding:12px 4px;font:inherit;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.sh .lst button i{font-style:normal;font-size:22px}.sh .lst button.on{border-color:var(--ac);color:var(--ac)}
+.sh .acc{margin-top:12px;border-top:1px solid var(--bd);padding-top:10px;display:flex;flex-direction:column;gap:8px}.sh .acc .btn{width:100%;text-align:left}
+#toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
+@keyframes fi{from{opacity:0}}@keyframes su{from{transform:translateY(100%)}}
 </style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="mark" viewBox="0 0 64 64"><circle cx="32" cy="32" r="22" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="54 15.2" transform="rotate(-62 32 32)"/><rect x="29.5" y="30" width="5" height="14" rx="2.5" fill="currentColor"/><circle cx="32" cy="23.5" r="3.4" fill="#F2A93B"/></symbol></svg><div id="app"></div><div id="toast"></div>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),vnd=n=>Math.round(n).toLocaleString('vi-VN')+'₫',uid=()=>Math.random().toString(36).slice(2,8);
@@ -649,12 +672,17 @@ async function addU(){if(!can('users')||pu())return;const n=cln($('#un').value),
 if(!/^[a-z0-9._-]{3,30}$/.test(un))return toast('Tên đăng nhập 3 đến 30 ký tự: chữ thường không dấu, số, dấu chấm, gạch');if(S.users.some(x=>x.un==un))return toast('Tên đăng nhập đã tồn tại');if(pw.length<8)return toast('Mật khẩu ban đầu tối thiểu 8 ký tự');
 if(S.users.filter(u=>u.t==tid).length>=PLANS[TN.plan].s)return toast('Gói '+TN.plan+' đã hết số tài khoản');
 const u={id:uid(),name:n,un,role:$('#ur').value,t:tid,status:'active'};u.ph=await H(u.id,pw);S.users.push(u);save();render();toast('Đã tạo tài khoản @'+un)}
+let MORE=0;
+const ti=m=>{const t=MODS[m],i=t.indexOf(' ');return[t.slice(0,i),t.slice(i+1)]};
+function goTab(m){S.tab=m;MORE=0;save();render();window.scrollTo(0,0)}
+function vBn(tabs){const all=tabs.length<=5,pr=all?tabs:tabs.slice(0,4),rest=all?[]:tabs.slice(4);
+return `<nav class="bn">${pr.map(m=>{const[a,b]=ti(m);return `<button class="${m==S.tab?'on':''}" onclick="goTab('${m}')"><i>${a}</i><span>${b}</span></button>`}).join('')}${rest.length?`<button class="${rest.includes(S.tab)||MORE?'on':''}" onclick="MORE=1;render()"><i>☰</i><span>Thêm</span></button>`:`<button onclick="MORE=1;render()"><i>👤</i><span>Tài khoản</span></button>`}</nav>${MORE?`<div class="sh" onclick="if(event.target==this){MORE=0;render()}"><div><div class="gr"></div>${rest.length?`<div class="lst">${rest.map(m=>{const[a,b]=ti(m);return `<button class="${m==S.tab?'on':''}" onclick="goTab('${m}')"><i>${a}</i>${b}</button>`}).join('')}</div>`:''}<div class="acc"><small class="mu">${esc(U.name)} · ${R.n}</small><button class="btn" onclick="MORE=0;S.pwm=1;done()">🔑 Đổi mật khẩu</button><button class="btn" onclick="MORE=0;logout()">↩ Thoát</button></div></div></div>`:''}`}
 function render(){
 if(BROKEN){$('#app').innerHTML=vRecover();return}
 if(!ctx()){$('#app').innerHTML=vLogin();return}
 const tabs=Object.keys(MODS).filter(see);if(!see(S.tab))S.tab=U.role=='hk'?'hk':pu()?'tenants':'dash';
 const body=TN.status=='suspended'&&!pu()?'<div class="card"><b>Tài khoản tạm khóa</b><p class="mu">Vui lòng liên hệ nhà cung cấp để gia hạn gói dịch vụ.</p></div>':{hk:vHK,dash:()=>U.role=='front'?vDashF():vDash(),rates:vRates,book:vBook,board:vBoard,stat:()=>pu()?vStatA():vStat(),cfg:vCfg,chan:vChan,users:()=>pu()?vUsersA():vUsers(),plans:vPlans,tenants:vTen,exp:vExp}[S.tab]();
-const sc=($('.mb')||{}).scrollTop||0;$('#app').innerHTML=`<div class="top"><b class="brand"><svg role="img" aria-label="Innsync"><use href="#mark"/></svg><span class="wm">inn<b>sync</b></span></b>${pu()?'<span>Quản trị nền tảng</span>':ownSel()}<span class="sp"></span><span class="chip">${esc(U.name)} · ${R.n}</span><button class="btn" onclick="S.pwm=1;done()">Đổi mật khẩu</button><button class="btn" onclick="logout()">Thoát</button></div><div class="tabs">${tabs.map(m=>`<button class="tab ${m==S.tab?'on':''}" onclick="S.tab='${m}';save();render()">${MODS[m]}</button>`).join('')}</div><main>${body}</main>${pu()?(S.te?vTM():''):(S.sel&&gb(S.sel)?vDet(gb(S.sel)):'')}${S.pwm?vPwm():''}`;const m=$('.mb');if(m)m.scrollTop=sc}
+const sc=($('.mb')||{}).scrollTop||0;$('#app').innerHTML=`<div class="top"><b class="brand"><svg role="img" aria-label="Innsync"><use href="#mark"/></svg><span class="wm">inn<b>sync</b></span></b>${pu()?'<span>Quản trị nền tảng</span>':ownSel()}<span class="sp"></span><span class="chip">${esc(U.name)} · ${R.n}</span><button class="btn" onclick="S.pwm=1;done()">Đổi mật khẩu</button><button class="btn" onclick="logout()">Thoát</button></div><div class="tabs">${tabs.map(m=>`<button class="tab ${m==S.tab?'on':''}" onclick="S.tab='${m}';save();render()">${MODS[m]}</button>`).join('')}</div><main>${body}</main>${vBn(tabs)}${pu()?(S.te?vTM():''):(S.sel&&gb(S.sel)?vDet(gb(S.sel)):'')}${S.pwm?vPwm():''}`;const m=$('.mb');if(m)m.scrollTop=sc}
 render();
 {let ACT=Date.now();const tch=()=>{const n=Date.now();if(n-ACT>20000){ACT=n;if(S.cur&&!BROKEN){S.act=n;save()}}};['pointerdown','keydown','touchstart'].forEach(ev=>{try{document.addEventListener(ev,tch,true)}catch(e){}});
 try{setInterval(()=>{if(S.cur&&!BROKEN&&Date.now()-(S.act||ACT)>IDLE){S.cur=null;save();render();toast('Đã tự động đăng xuất do không hoạt động 30 phút')}},30000)}catch(e){}}
