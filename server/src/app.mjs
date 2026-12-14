@@ -1,0 +1,81 @@
+import { createServer } from 'node:http';
+import { sha256, safeEqual } from './crypto.mjs';
+
+const MAX_BODY = 2 * 1024 * 1024;
+
+function readJson(req) {
+  return new Promise((resolve, reject) => {
+    let n = 0; const chunks = [];
+    req.on('data', c => { n += c.length; if (n > MAX_BODY) { reject(Object.assign(new Error('body too large'), { status: 413 })); req.destroy(); } else chunks.push(c); });
+    req.on('end', () => { try { resolve(chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {}); } catch { reject(Object.assign(new Error('invalid JSON'), { status: 400 })); } });
+    req.on('error', reject);
+  });
+}
+
+// Simple in-memory rate limit per token/IP (replace with a shared store when running several instances)
+function limiter(max, windowMs) {
+  const hits = new Map();
+  return key => {
+    const now = Date.now(), h = (hits.get(key) || []).filter(t => now - t < windowMs);
+    h.push(now); hits.set(key, h);
+    if (hits.size > 5000) for (const [k, v] of hits) if (!v.some(t => now - t < windowMs)) hits.delete(k);
+    return h.length <= max;
+  };
+}
+
+export function createApp({ store, service, config }) {
+  const allow = limiter(120, 60_000);
+  const send = (res, status, body, extra = {}) => {
+    const data = JSON.stringify(body);
+    res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Access-Control-Allow-Origin': config.corsOrigin, 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', ...extra });
+    res.end(data);
+  };
+  const bearer = req => (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+
+  return createServer(async (req, res) => {
+    try {
+      const url = new URL(req.url, 'http://x'), path = url.pathname, method = req.method;
+      if (method === 'OPTIONS') return send(res, 204, {});
+      if (path === '/healthz') return send(res, 200, { ok: true });
+      if (!allow(req.socket.remoteAddress + '|' + (bearer(req) || '').slice(0, 12))) return send(res, 429, { error: 'too many requests' });
+
+      // --- Channex webhook (shared secret header; treat as untrusted until verified) ---
+      if (path === '/webhooks/channex' && method === 'POST') {
+        if (!safeEqual(req.headers['x-channex-webhook-secret'] || '', config.webhookSecret)) return send(res, 401, { error: 'unauthorized' });
+        const body = await readJson(req);
+        const p = body.payload || {}, pid = p.property_id || body.property_id, rid = p.revision_id;
+        const tenant = pid && store.tenantByProperty(pid);
+        if (!tenant) return send(res, 200, { ignored: 'unknown property' });      // 200 so Channex does not retry forever
+        if (!rid) return send(res, 200, { ignored: 'no revision_id (event ' + body.event + ')' });
+        const r = await service.processRevision(tenant, rid);
+        // 5xx makes Channex retry; only return it if we could not store the revision
+        return send(res, r.error ? 502 : 200, r);
+      }
+
+      // --- admin: provisioning ---
+      if (path === '/admin/tenants' && method === 'POST') {
+        if (!safeEqual(bearer(req), config.adminToken)) return send(res, 401, { error: 'unauthorized' });
+        const r = await service.linkTenant(await readJson(req));
+        const { status, ...rest } = r; return send(res, status, rest);
+      }
+
+      // --- tenant API ---
+      if (path.startsWith('/api/v1/')) {
+        const tok = bearer(req), tenant = tok && store.tenantByToken(sha256(tok));
+        if (!tenant) return send(res, 401, { error: 'unauthorized' });
+        if (path === '/api/v1/status' && method === 'GET') return send(res, 200, { tenant: tenant.id, name: tenant.name, linked: !!tenant.channex_property_id, lastPushAt: tenant.last_push_at, lastPullAt: tenant.last_pull_at, inbound: store.counts(tenant.id) });
+        if (path === '/api/v1/ari' && method === 'POST') { const { status, ...r } = await service.pushTenantAri(tenant, await readJson(req)); return send(res, status, r); }
+        if (path === '/api/v1/sync/pull' && method === 'POST') { const { status, ...r } = await service.pullFeed(tenant); return send(res, status, r); }
+        if (path === '/api/v1/inbound' && method === 'GET') return send(res, 200, { revisions: store.pending(tenant.id) });
+        const m = path.match(/^\/api\/v1\/inbound\/([\w-]+)\/applied$/);
+        if (m && method === 'POST') return send(res, 200, { applied: store.markApplied(tenant.id, m[1]) });
+        return send(res, 404, { error: 'not found' });
+      }
+      return send(res, 404, { error: 'not found' });
+    } catch (e) {
+      const status = e.status || 500;
+      if (status >= 500) console.error('request failed:', e.message);
+      send(res, status, { error: status >= 500 ? 'internal error' : e.message });
+    }
+  });
+}

@@ -111,9 +111,14 @@ async function main() {
   const after = await getAv();
   note('R8. Availability after booking (info)', true, `before ${JSON.stringify(before)} after ${JSON.stringify(after)}`);
 
-  // R9 modify booking (extend one night) -> revision status modified
+  // R9 modify booking (extend one night) -> revision status modified. PUT needs the full booking body.
+  const full = (over = {}) => ({ booking: {
+    property_id: pid, ota_reservation_code: code, ota_name: 'Offline', arrival_date: dayN(20), departure_date: dayN(22), currency: 'VND',
+    customer: { name: 'Test', surname: 'Innsync', mail: 'test.guest@innsync.example', phone: '+84900000000', country: 'VN' },
+    rooms: [{ room_type_id: suite.id, rate_plan_id: suiteBar.id, days, services: [], taxes: [], guests: [{ name: 'Test', surname: 'Innsync' }], occupancy: { adults: 2, children: 0, infants: 0, ages: [] } }], ...over } });
   const days3 = { ...days, [dayN(22)]: '2500000.00' };
-  const mod = await api('PUT', `/bookings/${bookingId}`, { booking: { departure_date: dayN(23), rooms: [{ room_type_id: suite.id, rate_plan_id: suiteBar.id, days: days3, services: [], taxes: [], guests: [{ name: 'Test', surname: 'Innsync' }], occupancy: { adults: 2, children: 0, infants: 0, ages: [] } }] } });
+  const modBody = full({ departure_date: dayN(23), rooms: [{ room_type_id: suite.id, rate_plan_id: suiteBar.id, days: days3, services: [], taxes: [], guests: [{ name: 'Test', surname: 'Innsync' }], occupancy: { adults: 2, children: 0, infants: 0, ages: [] } }] });
+  const mod = await api('PUT', `/bookings/${bookingId}`, modBody);
   if (!mod.ok) note('R9. Modify booking (info)', true, 'not supported by this call on staging: ' + errText(mod));
   else {
     const g2 = await pollFeed(pid, r => r.attributes?.booking_id === bookingId && r.id !== rev.id, 9);
@@ -125,10 +130,11 @@ async function main() {
   }
 
   // R10 cancel (info: docs show no cancel endpoint; try the usual candidates)
-  let cancelled = null;
-  for (const [m2, p, body] of [['PUT', `/bookings/${bookingId}`, { booking: { status: 'cancelled' } }], ['POST', `/bookings/${bookingId}/cancel`, {}], ['DELETE', `/bookings/${bookingId}`, null]]) {
+  let cancelled = null; const tried = [];
+  for (const [m2, p, body] of [['PUT', `/bookings/${bookingId}`, full({ status: 'cancelled', departure_date: dayN(23), rooms: modBody.booking.rooms })], ['POST', `/bookings/${bookingId}/cancel`, {}], ['DELETE', `/bookings/${bookingId}`, null]]) {
     const r = await api(m2, p, body);
-    if (r.ok) { cancelled = `${m2} ${p} -> HTTP ${r.status}`; break; }
+    tried.push(`${m2} ${p.replace(bookingId, ':id')} -> ${r.status} ${r.ok ? '' : JSON.stringify(r.json || r.text).slice(0, 160)}`);
+    if (r.ok) { cancelled = `${m2} ${p.replace(bookingId, ':id')} -> HTTP ${r.status}`; break; }
   }
   if (cancelled) {
     const g3 = await pollFeed(pid, r => r.attributes?.booking_id === bookingId && r.attributes?.status === 'cancelled', 9);
@@ -137,7 +143,7 @@ async function main() {
       note('R10. Cancellation arrives', mc.st === 'x', `${cancelled}; mapped st=${mc.st}`);
       await api('POST', `/booking_revisions/${g3.hit.id}/ack`);
     } else note('R10. Cancel (info)', true, `${cancelled} but no cancelled revision in ~90s`);
-  } else note('R10. Cancel (info)', true, 'no cancel call accepted on staging (booking left in place, next main test run resets availability)');
+  } else note('R10. Cancel (info)', true, 'no cancel call accepted: ' + tried.join(' ; '));
 }
 
 try { await main(); } catch (e) { note('Unexpected error', false, String(e && e.message || e)); }
