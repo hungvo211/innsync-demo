@@ -131,11 +131,11 @@ const CHS=[['booking','Booking.com'],['agoda','Agoda'],['expedia','Expedia'],['t
 const chn=id=>id=='direct'?'Trực tiếp':(CHS.find(c=>c[0]==id)||[0,id])[1];
 const COM={booking:.15,agoda:.18,expedia:.17,traveloka:.15,airbnb:.03,direct:0};
 const act=()=>T.book.filter(b=>b.st!='x');
-const booked=(rid,k)=>act().reduce((a,b)=>a+(((b.ci<=k&&k<b.co&&!(b.rel&&k>=b.rel))||(b.ph=='in'&&k==fmt(D0)&&b.co<=k))?b.rooms.filter(x=>x.t==rid).length:0),0);
+const booked=(rid,k)=>act().reduce((a,b)=>a+((b.ci<=k&&k<b.co&&!(b.rel&&k>=b.rel))?b.rooms.filter(x=>x.t==rid).length:0),0);
 const rn=id=>(T.rooms.find(r=>r.id==id)||{}).name;
 const cap0=(r,k)=>Math.max(0,(T.mode=='manual'?cell(r,k).cap:r.total)-blk(r,k));
-// phòng chưa dọn hoặc cần sửa, không có khách và không bị khóa: chưa bán được trong hôm nay
-const held=(r,k)=>k!=fmt(D0)?0:r.units.filter(u=>{const st=rsOf(u).st;return (st=='dirty'||st=='repair')&&!T.blocks.some(x=>x.rid==r.id&&x.u==u&&x.from<=k&&k<=x.to)&&!act().some(b=>b.ph!='out'&&b.ci<=k&&k<b.co&&b.rooms.some(x=>x.t==r.id&&x.u==u))}).length;
+// phòng cần sửa, hoặc phòng vừa nhả (trả sớm, đổi phòng) chưa dọn xong: chưa bán được trong hôm nay. Khách trả phòng đúng hạn vẫn tính là phòng trống
+const held=(r,k)=>k!=fmt(D0)?0:r.units.filter(u=>{const st=rsOf(u).st;return (st=='repair'||(st=='dirty'&&rsOf(u).early))&&!T.blocks.some(x=>x.rid==r.id&&x.u==u&&x.from<=k&&k<=x.to)&&!act().some(b=>b.ph!='out'&&b.ci<=k&&k<b.co&&b.rooms.some(x=>x.t==r.id&&x.u==u))}).length;
 const cap=(r,k)=>Math.max(0,cap0(r,k)-held(r,k));
 const rrev=b=>b.rooms.reduce((a,x)=>{const r=T.rooms.find(r=>r.id==x.t);let s=0;for(let i=0;i<nights(b.ci,b.co);i++)s+=rpPrice(r.id,dayAdd(b.ci,i),b.rp);return a+s},0);
 const svcT=b=>b.svc.reduce((a,s)=>a+s.p*s.q,0),costT=b=>b.cost.reduce((a,c)=>a+c.a,0),comT=b=>Math.round(b.total*tf(b).k*(COM[b.ch]||0));
@@ -167,7 +167,8 @@ function setMode(v){T.mode=v;T.dirty++;save();render()}
 function setC(rid,k,f,v){const r=T.rooms.find(x=>x.id==rid),key=rid+'|'+k;v=+v;if(f=='rem'){f='cap';v=Math.min(r.total,Math.max(0,v)+booked(rid,k)+blk(r,k)+held(r,k))}T.cal[key]={...T.cal[key],[f]:v};T.dirty++;save();render()}
 const gb=id=>T.book.find(b=>b.id==id),done=()=>{save();render()};
 function cancelB(id){const b=gb(id),p=rpOf(b.rp);b.st='x';autoSync();done();if(p&&p.cxl<0)toast('Rate plan không hoàn hủy: hãy ghi nhận phí phạt hoặc giữ cọc ở tab Thanh toán')}
-function setUnit(id,i,u){const b=gb(id),x=b.rooms[i];x.u=u||null;x.lock=!!u;if(!u)repack(x.t);done()}
+function relUnit(b,old,why){if(b.ph=='in'&&old){T.rs[old]={...rsOf(old),st:'dirty',by:'Hệ thống',at:now(),early:true};T.dirty++;autoSync();toast(`Phòng ${old} được nhả (${why}), chuyển buồng phòng dọn. Dọn xong sẽ tự mở bán lại`)}}
+function setUnit(id,i,u){const b=gb(id),x=b.rooms[i],old=x.u;x.u=u||null;x.lock=!!u;if(!u)repack(x.t);if(old&&old!==x.u)relUnit(b,old,'đổi phòng');done()}
 function setNote(id,v){gb(id).note=v;save()}
 function delSvc(id,i){gb(id).svc.splice(i,1);done()}
 function addCost(id){const n=$('#cn').value.trim(),a=+$('#ca').value;if(!n||!a)return toast('Nhập khoản chi và số tiền');gb(id).cost.push({d:fmt(D0),n,a});done()}
@@ -238,7 +239,7 @@ function setWn(v){S.wn=+v;done()}
 function vRates(){const ed=can('rates'),man=T.mode=='manual',W=rd(),dd=ed?'':'disabled';
 let h=`<div class="card"><div class="row"><b>Giá & tồn kho</b><span class="sp"></span>${ed?`<button class="btn p" onclick="push()">Đẩy lên OTA${T.dirty?' ('+T.dirty+')':''}</button>`:''}</div>
 <div class="fr"><select ${dd} onchange="setMode(this.value)"><option value="auto" ${man?'':'selected'}>Tồn kho: Tự động</option><option value="manual" ${man?'selected':''}>Tồn kho: Thủ công</option></select></div>
-<div class="note">${man?'Thủ công: bạn nhập số phòng còn lại (tối đa bằng tổng số phòng). Khi có đặt phòng mới, số này vẫn tự giảm.':'Tự động: còn lại = tổng phòng trừ phòng đã đặt, cập nhật ngay khi có đặt phòng và được khóa để tránh sửa nhầm. Phòng vừa trả chưa dọn xong (hoặc cần sửa) chưa được tính là còn bán hôm nay, sẽ tự mở bán khi buồng phòng đánh dấu đã dọn.'}</div>
+<div class="note">${man?'Thủ công: bạn nhập số phòng còn lại (tối đa bằng tổng số phòng). Khi có đặt phòng mới, số này vẫn tự giảm.':'Tự động: còn lại = tổng phòng trừ phòng đã đặt, cập nhật ngay khi có đặt phòng và được khóa để tránh sửa nhầm. Khách trả phòng đúng hạn vẫn tính là phòng trống. Phòng nhả do khách trả sớm hoặc đổi phòng chưa dọn xong (và phòng cần sửa) chưa được tính là còn bán hôm nay, sẽ tự mở bán khi buồng phòng đánh dấu đã dọn.'}</div>
 <div class="fr"><button class="btn" onclick="nav(-7)">‹ 7 ngày</button><input type="date" value="${fmt(W[0])}" onchange="jump(this.value)"><button class="btn" onclick="nav(7)">7 ngày ›</button><button class="btn" onclick="S.ws=0;done()">Hôm nay</button><select onchange="setWn(this.value)">${[7,14,30].map(n=>`<option value="${n}" ${n==W.length?'selected':''}>Hiển thị ${n} ngày</option>`).join('')}</select></div>`;
 if(ed)h+=`<div class="note"><b>Sửa hàng loạt theo khoảng ngày</b><div class="fr"><input id="rf" type="date" value="${fmt(W[0])}"><input id="rt" type="date" value="${fmt(W[W.length-1])}"><select id="pr"><option value="all">Mọi hạng phòng</option>${T.rooms.map(r=>`<option value="${r.id}">${r.name}</option>`).join('')}</select></div><div class="fr"><select id="pm"><option value="abs">Đặt giá (nghìn ₫)</option><option value="pct">Tăng/giảm %</option></select><input id="pp" type="number" class="sm" placeholder="Giá"><input id="pc" type="number" class="sm" placeholder="Mở bán" ${man?'':'disabled'} title="Số phòng mở bán (chỉ chế độ thủ công)"><button class="btn p" onclick="applyRange()">Áp dụng</button></div><div class="fr"><input id="pms" type="number" min="1" class="sm" style="width:130px" placeholder="Đêm tối thiểu"><select id="pfl"><option value="">Điều kiện: giữ nguyên</option><option value="cta1">Đóng nhận phòng (CTA)</option><option value="cta0">Mở nhận phòng</option><option value="ctd1">Đóng trả phòng (CTD)</option><option value="ctd0">Mở trả phòng</option><option value="cl1">Đóng bán</option><option value="cl0">Mở bán</option></select></div></div>`;
 h+=`<div class="sc" style="margin-top:8px"><table class="g"><tr><th></th>${W.map(d=>`<th>${d.getDate()}/${d.getMonth()+1}<br><small>${['CN','T2','T3','T4','T5','T6','T7'][d.getDay()]}</small></th>`).join('')}</tr>`;
@@ -338,7 +339,7 @@ const rsOf=u=>T.rs[u]||{st:'clean'};
 const rsDot=u=>RS[rsOf(u).st].slice(0,2);
 const isBlk=(rid,u,k)=>T.blocks.some(x=>x.rid==rid&&x.u==u&&x.from<=k&&k<=x.to);
 const blk=(r,k)=>T.blocks.filter(x=>x.rid==r.id&&x.from<=k&&k<=x.to).length;
-function setRS(u,st){const o=rsOf(u).st,bad=x=>x=='dirty'||x=='repair',n={...rsOf(u),st,by:U.name,at:now()};if(st=='clean')delete n.early;T.rs[u]=n;if(bad(o)!=bad(st)){T.dirty++;autoSync();toast(bad(st)?`Phòng ${u} tạm ngừng bán hôm nay`:`Phòng ${u} đã dọn, mở bán lại. Tồn kho hôm nay đã cập nhật`)}done()}
+function setRS(u,st){const bad=x=>x.st=='repair'||(x.st=='dirty'&&!!x.early),o=bad(rsOf(u)),n={...rsOf(u),st,by:U.name,at:now()};if(st!='dirty')delete n.early;T.rs[u]=n;if(o!=bad(n)){T.dirty++;autoSync();toast(bad(n)?`Phòng ${u} tạm ngừng bán hôm nay`:`Phòng ${u} đã dọn, mở bán lại. Tồn kho hôm nay đã cập nhật`)}done()}
 function setRSN(u,n){T.rs[u]={...rsOf(u),note:n,by:U.name,at:now()};done()}
 function phase(id,p){const b=gb(id),t0=fmt(D0);let early=false;b.ph=p;
 if(p=='out'){if(b.co>t0){early=true;b.oco=b.co;b.rel=t0;b.co=b.ci>=t0?dayAdd(b.ci,1):t0;rc(b)}
@@ -350,14 +351,14 @@ T.rooms.forEach(r=>r.units.forEach(u=>{const m=b=>b.st!='x'&&b.rooms.some(x=>x.t
 let p=5,tx='Phòng trống';
 if(isBlk(r.id,u,t0)){p=6;tx='🔒 Đang khóa bảo trì'}
 else if(s.st=='repair'){p=0;tx='Cần sửa chữa, báo lễ tân'}
-else if(s.st=='dirty'){p=arr?1:2;tx=arr?`Dọn xong trước ${arr.cit||'14:00'} (khách ${arr.guest} nhận phòng)`:dep?`Dọn sau khi khách trả phòng lúc ${cur.cot||'12:00'}`:(s.early?'Khách vừa trả phòng sớm. Dọn xong, phòng sẽ tự mở bán lại':'Chưa dọn. Dọn xong, phòng sẽ tự mở bán lại')}
+else if(s.st=='dirty'){p=arr?1:2;tx=arr?`Dọn xong trước ${arr.cit||'14:00'} (khách ${arr.guest} nhận phòng)`:dep?`Dọn sau khi khách trả phòng lúc ${cur.cot||'12:00'}`:(s.early?'Phòng vừa nhả (khách trả sớm hoặc đổi phòng). Dọn xong, phòng sẽ tự mở bán lại':'Chưa dọn, phòng trống')}
 else if(dep){p=2;tx=`Khách trả phòng lúc ${cur.cot||'12:00'}, cần dọn sau đó`}
 else if(cur){p=4;tx=`Khách đang ở đến ${cur.co.slice(5)}`}
 else if(arr){p=3;tx=`Sẵn sàng, khách ${arr.guest} đến lúc ${arr.cit||'14:00'}`}
 L.push({r,u,s,p,tx,g:cur||arr})}));
 L.sort((a,b)=>a.p-b.p||(a.u<b.u?-1:1));
 const c=k=>L.filter(x=>x.s.st==k).length;
-return `<div class="kp"><div><small>Chưa dọn (chưa bán được)</small><b>${c('dirty')}</b></div><div><small>Đã dọn</small><b>${c('clean')}</b></div><div><small>Cần sửa chữa</small><b>${c('repair')}</b></div><div><small>Nhận phòng hôm nay</small><b>${T.book.filter(b=>b.st!='x'&&!b.ph&&b.ci==t0).length}</b></div></div>`+
+return `<div class="kp"><div><small>Chưa dọn</small><b>${c('dirty')}</b></div><div><small>Đã dọn</small><b>${c('clean')}</b></div><div><small>Cần sửa chữa</small><b>${c('repair')}</b></div><div><small>Nhận phòng hôm nay</small><b>${T.book.filter(b=>b.st!='x'&&!b.ph&&b.ci==t0).length}</b></div></div>`+
 L.map(({r,u,s,tx,g})=>`<div class="card"><div class="row"><b>${esc(r.name)} ${esc(u)}</b><span class="sp"></span><select ${d} onchange="setRS('${u}',this.value)">${Object.keys(RS).map(k=>`<option value="${k}" ${k==s.st?'selected':''}>${RS[k]}</option>`).join('')}</select></div><small>${tx}</small>${g?`<div class="lg">👤 ${esc(g.guest)} · nhận ${g.cit||'14:00'} · trả ${g.cot||'12:00'}${g.note?'<br>📝 '+esc(g.note):''}${g.svc.length?'<br>🛎️ '+g.svc.map(x=>esc(x.n)+' ×'+x.q).join(', '):''}</div>`:''}<input value="${esc(s.note||'')}" placeholder="Ghi chú phòng cho lễ tân (hư hỏng, cần sửa...)" ${d} onchange="setRSN('${u}',this.value)" style="width:100%;margin-top:6px">${s.at?`<small>Cập nhật bởi ${esc(s.by)} · ${s.at}</small>`:''}</div>`).join('')}
 function vLock(ed){const rp=Object.keys(T.rs).filter(u=>T.rs[u].st=='repair'||T.rs[u].note);
 return `<div class="card"><b>Khóa phòng & tình trạng phòng</b><br><small>Phòng bị khóa không được xếp khách và bị trừ khỏi số phòng mở bán.</small>`+
@@ -373,9 +374,9 @@ function unlock(id){T.blocks=T.blocks.filter(x=>x.id!=id);T.rooms.forEach(r=>rep
 const rl=()=>`<select style="flex:2;min-width:170px">${T.rooms.map(r=>`<option value="${r.id}">${esc(r.name)} · ${vnd(r.base)}</option>`).join('')}</select><input type="number" min="1" value="1" class="sm" title="Số phòng"><button class="btn s" onclick="this.parentNode.remove()">✕</button>`;
 function addRL(){$('#bl').insertAdjacentHTML('beforeend','<div class="fr rl">'+rl()+'</div>')}
 function mtab(k){S.mt=k;done()}
-function setRT(id,i,t){const b=gb(id),x=b.rooms[i],r=T.rooms.find(q=>q.id==t),old=x.t;if(t==old)return;
+function setRT(id,i,t){const b=gb(id),x=b.rooms[i],r=T.rooms.find(q=>q.id==t),old=x.t,ou=x.u;if(t==old)return;
 for(let j=0;j<nights(b.ci,b.co);j++){const k=dayAdd(b.ci,j);if(free(r,k,b)<1){render();return toast('Hết phòng '+r.name+' ngày '+k)}}
-x.t=t;x.u=null;x.lock=false;repack(old);repack(t);rc(b);autoSync();done()}
+x.t=t;x.u=null;x.lock=false;repack(old);repack(t);rc(b);relUnit(b,ou,'đổi hạng phòng');autoSync();done()}
 function vDet(b){const ed=can('book'),o=ed&&b.st!='x',d=o?'':'disabled',id=b.id,f=fin(b),mt=(S.mt=='cost'&&!fm())?'info':(S.mt||'info'),n=nights(b.ci,b.co),net=tx(b).base+tx(b).sc-costT(b)-comT(b);
 const F=(l,h)=>`<label class="fld"><span>${l}</span>${h}</label>`,tp=x=>T.rooms.map(r=>`<option value="${r.id}" ${r.id==x?'selected':''}>${esc(r.name)}</option>`).join('');
 const opts=x=>'<option value="">Chưa xếp</option>'+T.rooms.find(r=>r.id==x.t).units.filter(u=>u==x.u||!conflict(x.t,u,b.ci,b.co,x)).map(u=>`<option ${u==x.u?'selected':''}>${u}</option>`).join('');
