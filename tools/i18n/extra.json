@@ -244,7 +244,6 @@
  "🚪 Trả phòng": "🚪 Checked out",
  "🚪 Khách đã trả phòng": "🚪 Guest checked out of room",
  ", cần dọn": ", needs cleaning",
- "🔔 Bật thông báo để nhận tin cả khi đã đóng app hoặc khóa màn hình": "🔔 Turn on notifications to get them even when the app is closed or the screen is locked",
  "Chưa bật được thông báo. Hãy kiểm tra mạng rồi thử lại.": "Could not turn on notifications. Check the connection and try again.",
  "Đã gửi thông báo thử": "Test notification sent",
  "Không gửi được. Hãy tắt rồi bật lại thông báo.": "Could not send. Turn notifications off and on again.",
@@ -256,5 +255,11 @@
  "Thông báo trên thiết bị này": "Notifications on this device",
  "Bật thông báo": "Turn on notifications",
  "Gửi thử": "Send test",
- "Âm thanh báo": "Notification sound"
+ "Âm thanh báo": "Notification sound",
+ "🔔 Bật thông báo khi đã đóng app": "🔔 Get notifications when the app is closed",
+ "Nhận tin cả khi khóa màn hình": "Also while the screen is locked",
+ "thông báo mới": "new notifications",
+ "thông báo khác": "more notifications",
+ "Và $": "And $",
+ "Và": "And"
 }
