@@ -1,0 +1,61 @@
+name: innsync
+# Chay tu thu muc deploy/:  docker compose up -d --build
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: innsync
+      POSTGRES_USER: innsync
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?thieu POSTGRES_PASSWORD trong .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U innsync -d innsync"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    # Khong mo cong ra ngoai: chi app trong mang noi bo moi noi duoc DB.
+
+  app:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://innsync:${POSTGRES_PASSWORD}@db:5432/innsync
+      SITE_PASSWORD: ${SITE_PASSWORD:?thieu SITE_PASSWORD trong .env}
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET:-}
+      DATA_KEY: ${DATA_KEY:-}
+      CHANNEX_API_KEY: ${CHANNEX_API_KEY:-}
+      PUBLIC_URL: https://${DOMAIN}
+      CORS_ORIGIN: https://${DOMAIN}
+      TRUST_PROXY: "1"
+    volumes:
+      - appdata:/data
+    # Khong publish cong: chi Caddy truy cap duoc app.
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?thieu DOMAIN trong .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  pgdata:
+  appdata:
+  caddy_data:
+  caddy_config:

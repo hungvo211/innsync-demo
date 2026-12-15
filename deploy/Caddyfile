@@ -1,0 +1,15 @@
+# Caddy tu cap va gia han chung chi HTTPS (Let's Encrypt) cho {$DOMAIN}.
+{$DOMAIN} {
+	encode gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+		-Server
+	}
+	request_body {
+		max_size 3MB
+	}
+	reverse_proxy app:10000
+}

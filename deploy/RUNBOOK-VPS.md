@@ -1,0 +1,77 @@
+# Runbook triển khai Innsync lên VPS (CloudFly, Ubuntu)
+
+Chỉ dùng **dữ liệu giả** cho đến khi có đăng nhập thật, phân quyền ở máy chủ và hợp đồng xử lý dữ liệu (xem checklist go-live).
+
+## 0. Chuẩn bị
+- IP máy chủ, mật khẩu root (CloudFly > máy chủ > Tổng quan / Console).
+- Tên miền: chưa có thì bỏ qua, script dùng `<ip>.sslip.io` (vẫn có HTTPS). Có rồi thì tạo bản ghi **A** (`@` và `www`) trỏ về IP.
+- Làm trên **máy cá nhân**, dùng PowerShell.
+
+## 1. Đăng nhập
+```
+ssh root@IP_CUA_BAN
+```
+
+## 2. Tải mã và cài đặt nền tảng (chạy với root)
+```
+apt-get update && apt-get install -y git
+git clone https://github.com/hungvo211/innsync-demo.git /opt/innsync
+bash /opt/innsync/deploy/setup.sh
+```
+Mất khoảng 3–6 phút. Script: cập nhật hệ thống, tường lửa (chỉ 22/80/443), fail2ban, tự cập nhật bản vá, Docker, user `innsync`, swap 2 GB.
+
+## 3. Cấu hình và chạy (chuyển sang user innsync)
+```
+su - innsync
+cd /opt/innsync/deploy
+bash gen-env.sh          # hoặc: bash gen-env.sh ten-mien.vn
+```
+**Lưu ngay** `SITE_PASSWORD`, `DATA_KEY`, `BACKUP_PASSPHRASE` vào trình quản lý mật khẩu (chỉ hiện một lần). Rồi:
+```
+bash deploy.sh
+bash install-cron.sh     # backup tự động 02:30 mỗi ngày
+```
+Mở `https://<tên miền hoặc ip-với-dấu-gạch.sslip.io>`: trình duyệt hỏi mật khẩu (tên đăng nhập gõ gì cũng được, mật khẩu là `SITE_PASSWORD`).
+
+Lần đầu chờ 1–2 phút để Caddy lấy chứng chỉ HTTPS. Nếu không vào được: kiểm tra DNS, và xem CloudFly có tường lửa riêng chặn cổng 80/443 không.
+
+## 4. Kiểm tra sau khi chạy
+```
+docker compose ps                 # 3 dịch vụ: db, app, caddy (healthy/running)
+docker compose logs --tail 50 app
+curl -s https://<tên-miền>/healthz   # {"ok":true}
+bash backup.sh && ls -lh ~/backups   # thử backup một lần
+```
+Thử khôi phục ít nhất một lần trước khi tin vào backup (mục 6).
+
+## 5. Cập nhật bản mới
+```
+su - innsync
+cd /opt/innsync/deploy && bash deploy.sh
+```
+Tự backup trước, tự quay về bản cũ nếu bản mới không lên.
+
+## 6. Backup và khôi phục
+- Backup nằm ở `~/backups` (file `.enc`, mã hóa AES-256 bằng `BACKUP_PASSPHRASE`), giữ 14 bản.
+- **Phải có bản sao ngoài máy chủ.** Tạm thời: mỗi tuần tải thư mục `backups` về máy cá nhân bằng `scp -r innsync@IP:backups .`. Về sau đặt `BACKUP_RSYNC_TARGET` trong `.env` để tự đẩy sang máy khác ở Việt Nam.
+- Bật Auto Backup của CloudFly (đã khuyến nghị) làm lớp thứ hai.
+- Khôi phục: `bash restore.sh ~/backups/innsync-XXXX.sql.gz.enc` (hỏi xác nhận, xóa DB hiện tại rồi nạp lại).
+
+## 7. Khóa SSH và tắt đăng nhập mật khẩu (làm sớm, không để lâu)
+Trên máy cá nhân tạo khóa (`ssh-keygen -t ed25519 -C "innsync"`), lấy dòng khóa công khai (`type $env:USERPROFILE\.ssh\id_ed25519.pub`), rồi trên máy chủ với root:
+```
+bash /opt/innsync/deploy/harden-ssh.sh "ssh-ed25519 AAAA... innsync"
+```
+Script yêu cầu bạn mở cửa sổ mới, đăng nhập thử bằng `ssh innsync@IP` thành công rồi mới tắt mật khẩu và đăng nhập root. Từ đó chỉ vào bằng `ssh innsync@IP`.
+
+## 8. Sự cố thường gặp
+| Hiện tượng | Xử lý |
+|---|---|
+| Trang không mở | `docker compose ps`; `docker compose logs caddy`; kiểm tra DNS và cổng 80/443 |
+| 401 lặp lại | Sai `SITE_PASSWORD`; xem `grep SITE_PASSWORD .env`. 10 lần sai/phút từ một IP bị khóa 1 phút |
+| App khởi động lại liên tục | `docker compose logs app`; thường do thiếu biến trong `.env` |
+| Ổ đĩa gần đầy | `df -h /`; `docker system prune -f`; xóa bớt backup cũ |
+| Khởi động lại toàn bộ | `docker compose restart` (máy chủ tự chạy lại dịch vụ khi reboot) |
+
+## 9. Bí mật
+Không gửi `.env`, `SITE_PASSWORD`, `DATA_KEY`, `BACKUP_PASSPHRASE`, mật khẩu root hay khóa riêng cho bất kỳ ai, kể cả trong chat. Khi cần hỗ trợ, dán log đã xóa các giá trị bí mật.

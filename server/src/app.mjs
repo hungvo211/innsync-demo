@@ -35,6 +35,7 @@ export function createApp({ store, service, config, state }) {
     res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Access-Control-Allow-Origin': config.corsOrigin, 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', ...extra });
     res.end(data);
   };
+  const clientIp = req => (config.trustProxy && String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()) || req.socket.remoteAddress;
   const bearer = req => (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
 
   return createServer(async (req, res) => {
@@ -50,7 +51,7 @@ export function createApp({ store, service, config, state }) {
           const m = (req.headers.authorization || '').match(/^Basic\s+(.+)$/i);
           const pw = m ? Buffer.from(m[1], 'base64').toString('utf8').split(':').slice(1).join(':') : '';
           if (!safeEqual(pw, config.sitePassword)) {
-            if (m && !badGate(req.socket.remoteAddress)) return send(res, 429, { error: 'too many attempts' });
+            if (m && !badGate(clientIp(req))) return send(res, 429, { error: 'too many attempts' });
             res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="Innsync test", charset="UTF-8"', 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
             return res.end('Cần mật khẩu truy cập');
           }
@@ -80,7 +81,7 @@ export function createApp({ store, service, config, state }) {
       }
       const noChannex = config.channexKey === '';
       if (noChannex && (path.startsWith('/api/v1/') || path.startsWith('/admin/') || path === '/webhooks/channex')) return send(res, 503, { error: 'Channex chưa được cấu hình trên máy chủ này' });
-      if (!allow(req.socket.remoteAddress + '|' + (bearer(req) || '').slice(0, 12))) return send(res, 429, { error: 'too many requests' });
+      if (!allow(clientIp(req) + '|' + (bearer(req) || '').slice(0, 12))) return send(res, 429, { error: 'too many requests' });
 
       // --- Channex webhook (shared secret header; treat as untrusted until verified) ---
       if (path === '/webhooks/channex' && method === 'POST') {

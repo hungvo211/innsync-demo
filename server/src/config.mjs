@@ -14,6 +14,7 @@ export function loadConfig(env = process.env) {
     corsOrigin: env.CORS_ORIGIN || '*',
     databaseUrl: env.DATABASE_URL || '',              // postgres://... (else SQLite file at DB_PATH)
     sitePassword: env.SITE_PASSWORD || '',            // gate for the shared CMS state + web app (test deployments)
+    trustProxy: env.TRUST_PROXY === '1',              // behind Caddy/Nginx: take the client IP from X-Forwarded-For (only when the app is not directly reachable)
     webRoot: env.WEB_ROOT || '',                      // folder holding index.html, manifest.webmanifest, icon.svg
   };
 }
