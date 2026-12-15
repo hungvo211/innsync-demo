@@ -30,6 +30,8 @@ export async function pgState(url) {
   try { pg = (await import('pg')).default; } catch { throw new Error('DATABASE_URL is set but the "pg" package is not installed (npm install)'); }
   const ssl = /localhost|127\.0\.0\.1/.test(url) || /sslmode=disable/.test(url) ? false : { rejectUnauthorized: false };
   const pool = new pg.Pool({ connectionString: url, ssl, max: 4 });
+  // Idle connections drop when Postgres restarts; without this handler Node exits. The pool reconnects on the next query.
+  pool.on('error', e => console.error('postgres connection lost:', e.message));
   await pool.query('CREATE TABLE IF NOT EXISTS app_state (id INTEGER PRIMARY KEY CHECK (id=1), v INTEGER NOT NULL, doc TEXT NOT NULL)');
   return {
     kind: 'postgres',

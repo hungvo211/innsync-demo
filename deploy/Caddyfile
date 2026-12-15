@@ -9,7 +9,8 @@
 		-Server
 	}
 	request_body {
-		max_size 3MB
+		# Phai >= MAX_STATE (25 MB) trong server/src/app.mjs, neu khong luu du lieu lon se bi tu choi
+		max_size 26MB
 	}
 	reverse_proxy app:10000
 }

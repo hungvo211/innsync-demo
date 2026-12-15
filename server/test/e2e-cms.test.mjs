@@ -21,9 +21,10 @@ before(async () => {
 
   // load the real CMS in a sandbox with a stubbed DOM
   const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
-  const code = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].pop()[1];
+  // index.html is a bilingual bundle: the app source sits in a text/plain block that a small loader runs
+  const code = html.match(/<script type="text\/plain" id="src-vi">([\s\S]*?)<\/script>/)[1];
   const el = { innerHTML: '', value: '', textContent: '', className: '' };
-  globalThis.document = { querySelector: () => el, querySelectorAll: () => [], getElementById: () => null, addEventListener() {}, createElement: () => ({ style: {}, appendChild() {}, click() {}, remove() {} }), body: { appendChild() {} } };
+  globalThis.document = { documentElement: { lang: '', style: {}, classList: { add() {}, remove() {}, toggle() {} }, setAttribute() {} }, querySelector: () => el, querySelectorAll: () => [], getElementById: () => null, addEventListener() {}, createElement: () => ({ style: {}, appendChild() {}, click() {}, remove() {} }), body: { appendChild() {} } };
   globalThis.localStorage = { getItem: () => null, setItem() {} };
   globalThis.window = { crypto: globalThis.crypto };
   const si = globalThis.setInterval; globalThis.setInterval = (f, t) => { const h = si(f, t); h.unref?.(); return h; };

@@ -26,7 +26,7 @@ services:
       db:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgres://innsync:${POSTGRES_PASSWORD}@db:5432/innsync
+      DATABASE_URL: postgres://innsync:${POSTGRES_PASSWORD}@db:5432/innsync?sslmode=disable # DB chi o mang noi bo Docker, image postgres khong bat SSL
       SITE_PASSWORD: ${SITE_PASSWORD:?thieu SITE_PASSWORD trong .env}
       ADMIN_TOKEN: ${ADMIN_TOKEN:-}
       WEBHOOK_SECRET: ${WEBHOOK_SECRET:-}
