@@ -73,5 +73,18 @@ Script yêu cầu bạn mở cửa sổ mới, đăng nhập thử bằng `ssh i
 | Ổ đĩa gần đầy | `df -h /`; `docker system prune -f`; xóa bớt backup cũ |
 | Khởi động lại toàn bộ | `docker compose restart` (máy chủ tự chạy lại dịch vụ khi reboot) |
 
-## 9. Bí mật
+## 9. Tài khoản đăng nhập
+Máy chủ mới cài có tài khoản demo và được khóa ngoài bằng `SITE_PASSWORD`. Khi tạo tài khoản thật, tài khoản demo bị xóa, đăng nhập được kiểm tra ở máy chủ và lớp `SITE_PASSWORD` tự tắt:
+```
+cd /opt/innsync/deploy
+docker compose exec app node --disable-warning=ExperimentalWarning src/accounts.mjs replace-demo
+```
+Lệnh hiện mật khẩu ban đầu một lần; mỗi tài khoản phải đổi ở lần đăng nhập đầu. Quên mật khẩu:
+```
+docker compose exec app node --disable-warning=ExperimentalWarning src/accounts.mjs reset <tên đăng nhập>
+```
+- Đăng nhập được: Quản trị SaaS, Chủ khách sạn, nhân viên khách sạn. Các vai trò Dev, Hỗ trợ, Trưởng nhóm Sale, Sale chưa mở cho đến khi máy chủ giới hạn được dữ liệu của họ.
+- Khôi phục bản backup tạo **trước** khi có tài khoản thật sẽ đưa tài khoản demo và lớp `SITE_PASSWORD` trở lại; khi đó chạy lại `replace-demo`.
+
+## 10. Bí mật
 Không gửi `.env`, `SITE_PASSWORD`, `DATA_KEY`, `BACKUP_PASSPHRASE`, mật khẩu root hay khóa riêng cho bất kỳ ai, kể cả trong chat. Khi cần hỗ trợ, dán log đã xóa các giá trị bí mật.

@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { sha256, safeEqual } from './crypto.mjs';
+import { checkHash, makeSessions, mayLogin, mergeFrom, preHash, viewFor, wrapHash } from './auth.mjs';
 
 const MAX_BODY = 2 * 1024 * 1024;
 const MAX_STATE = 25 * 1024 * 1024;
@@ -27,9 +28,59 @@ function limiter(max, windowMs) {
   };
 }
 
+const validState = ({ v, doc: d }) => Number.isInteger(v) && v >= 0 && !!d && typeof d === 'object' && Array.isArray(d.users) && Array.isArray(d.tenants) && !!d.data && typeof d.data === 'object';
+
 export function createApp({ store, service, config, state }) {
   const allow = limiter(240, 60_000);
   const badGate = limiter(10, 60_000);
+  const tryIp = limiter(20, 300_000), tryUser = limiter(10, 300_000);
+  const sessions = makeSessions(config.dataKey);
+  const load = async () => { const cur = await state.get(); return { v: cur.v, doc: cur.doc ? JSON.parse(cur.doc) : null }; };
+  let authOn = false;                                   // becomes true for good once real accounts exist
+  const authMode = async () => authOn || (authOn = !!(state && ((await load()).doc || {}).nd));
+
+  async function authApi(req, res, path, method, url) {
+    // same-site browser requests only (on top of the SameSite cookie)
+    if (method !== 'GET') {
+      let host = ''; try { host = req.headers.origin ? new URL(req.headers.origin).host : req.headers.host; } catch {}
+      if (host !== req.headers.host || !/^application\/json/.test(req.headers['content-type'] || '')) return send(res, 403, { error: 'forbidden' });
+    }
+    if (path === '/api/logout' && method === 'POST') return send(res, 200, { ok: true }, { 'Set-Cookie': sessions.clear });
+    if (path === '/api/login' && method === 'POST') {
+      const b = await readJson(req, 4096), un = String(b.un || '').trim().toLowerCase().slice(0, 60), ip = clientIp(req);
+      if (!tryIp(ip) || !tryUser(ip + '|' + un)) return send(res, 429, { error: 'Nhập sai nhiều lần. Vui lòng thử lại sau 5 phút.' });
+      const { doc } = await load(), u = doc.users.find(x => x.un === un), ok = await checkHash(preHash(u ? u.id : '-', String(b.pw || '')), u && u.ph);
+      console.log(`login ${ok ? 'ok' : 'failed'} ${un.replace(/[^a-z0-9._-]/g, '?')} from ${ip}`);
+      if (!ok) return send(res, 401, { error: 'Sai tên đăng nhập hoặc mật khẩu.' });
+      if (u.status === 'locked') return send(res, 403, { error: 'Tài khoản đang bị khóa. Liên hệ quản trị viên Innsync.' });
+      if (!mayLogin(u)) return send(res, 403, { error: 'Vai trò này chưa được mở trên hệ thống thật.' });
+      return send(res, 200, { ok: true }, { 'Set-Cookie': sessions.cookie(u) });
+    }
+    const cur = await load(), me = sessions.user(req, cur.doc);
+    if (!me) return send(res, 401, { login: true });
+    if (path === '/api/password' && method === 'POST') {
+      const b = await readJson(req, 4096), pw = String(b.new || '');
+      if (!tryUser(clientIp(req) + '|pw|' + me.id)) return send(res, 429, { error: 'Nhập sai nhiều lần. Vui lòng thử lại sau 5 phút.' });
+      if (!await checkHash(preHash(me.id, String(b.old || '')), me.ph)) return send(res, 400, { error: 'Mật khẩu hiện tại không đúng' });
+      if (pw.length < 8 || pw === b.old) return send(res, 400, { error: 'Mật khẩu mới tối thiểu 8 ký tự và phải khác mật khẩu cũ' });
+      me.ph = await wrapHash(preHash(me.id, pw)); delete me.must;
+      const r = await state.put(cur.v, JSON.stringify(cur.doc));
+      return r.ok ? send(res, 200, { v: r.v }, { 'Set-Cookie': sessions.cookie(me) }) : send(res, 409, { error: 'Dữ liệu vừa thay đổi, hãy thử lại' });
+    }
+    if (path !== '/api/state') return send(res, 404, { error: 'not found' });
+    if (method === 'GET') {
+      const want = url.searchParams.get('v');
+      if (want !== null && Number(want) === cur.v) return send(res, 200, { v: cur.v, same: true });
+      return send(res, 200, { v: cur.v, me: me.id, doc: viewFor(me, cur.doc) });
+    }
+    if (method !== 'PUT') return send(res, 405, { error: 'method not allowed' });
+    if (me.must) return send(res, 403, { error: 'Hãy đổi mật khẩu ban đầu trước' });
+    const b = await readJson(req, MAX_STATE), d = b.doc;
+    if (!validState(b)) return send(res, 400, { error: 'invalid state' });
+    if (b.v !== cur.v) return send(res, 409, { error: 'conflict', v: cur.v });
+    const r = await state.put(cur.v, JSON.stringify(await mergeFrom(me, cur.doc, d)));
+    return r.ok ? send(res, 200, { v: r.v }) : send(res, 409, { error: 'conflict', v: r.v });
+  }
   const send = (res, status, body, extra = {}) => {
     const data = JSON.stringify(body);
     res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Access-Control-Allow-Origin': config.corsOrigin, 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', ...extra });
@@ -44,10 +95,14 @@ export function createApp({ store, service, config, state }) {
       if (method === 'OPTIONS') return send(res, 204, {});
       if (path === '/healthz') return send(res, 200, { ok: true });
 
-      // --- web app + shared state (test deployments: gated by SITE_PASSWORD) ---
+      // --- real accounts: server-side login, no site password ---
+      const auth = (path in STATIC || /^\/api\/(state|login|logout|password)$/.test(path)) && await authMode();
+      if (auth && path.startsWith('/api/')) return await authApi(req, res, path, method, url);
+
+      // --- web app + shared state (demo accounts only: gated by SITE_PASSWORD) ---
       const isWeb = path in STATIC || path === '/api/state';
       if (isWeb) {
-        if (config.sitePassword) {
+        if (config.sitePassword && !auth) {
           const m = (req.headers.authorization || '').match(/^Basic\s+(.+)$/i);
           const pw = m ? Buffer.from(m[1], 'base64').toString('utf8').split(':').slice(1).join(':') : '';
           if (!safeEqual(pw, config.sitePassword)) {
@@ -65,7 +120,7 @@ export function createApp({ store, service, config, state }) {
           }
           if (method === 'PUT') {
             const b = await readJson(req, MAX_STATE), d = b.doc;
-            if (!Number.isInteger(b.v) || b.v < 0 || !d || typeof d !== 'object' || !Array.isArray(d.users) || !Array.isArray(d.tenants) || !d.data || typeof d.data !== 'object') return send(res, 400, { error: 'invalid state' });
+            if (!validState(b)) return send(res, 400, { error: 'invalid state' });
             const r = await state.put(b.v, JSON.stringify(d));
             return r.ok ? send(res, 200, { v: r.v }) : send(res, 409, { error: 'conflict', v: r.v });
           }

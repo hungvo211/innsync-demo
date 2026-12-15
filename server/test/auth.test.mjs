@@ -1,0 +1,111 @@
+// Real accounts: demo replacement, server-side login, and what each role may read and change.
+import { test, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { createApp } from '../src/app.mjs';
+import { sqliteState } from '../src/state.mjs';
+import { replaceDemoAccounts, resetPassword } from '../src/accounts.mjs';
+import { preHash } from '../src/auth.mjs';
+
+const hotel = g => ({ rooms: [{ id: 'r1', name: 'Deluxe', base: 1000000, units: ['101'], total: 1 }], book: [{ id: 'b1', guest: g, ci: '2026-12-20', co: '2026-12-21', ch: 'direct', rooms: [] }], cal: {}, guests: [], rp: [], rs: {}, map: { x: 1 }, log: [],
+  ch: { booking: { on: false, allow: true, mk: 0, last: '' }, agoda: { on: false, allow: false, mk: 0, last: '' } }, cx: { url: 'https://x', token: 'isy_secret_' + g, last: '' } });
+const demo = () => ({ users: [{ id: 'u0', un: 'admin', name: 'A', role: 'admin', ph: 'a'.repeat(64) }, { id: 'u10', un: 'sale.quan', name: 'Q', role: 'sale' }, { id: 'real1', un: 'thu.ha', name: 'H', role: 'sale', mgr: 'u9' }],
+  tenants: [{ id: 't1', org: 'o1', name: 'One', note: 'internal' }, { id: 't2', org: 'o2', name: 'Two' }], orgs: [{ id: 'o1', sale: 'u10', note: 'secret note' }, { id: 'o2', sale: 'real1' }],
+  inv: [{ id: 'i1', t: 't1' }, { id: 'i2', t: 't2' }], alog: [{ t: 1, u: 'x', n: 'X' }], plans: {}, data: { t1: hotel('G1'), t2: hotel('G2') } });
+const st = sqliteState(':memory:');
+const app = createApp({ store: null, service: null, state: st, config: { corsOrigin: '*', channexKey: '', sitePassword: 'gate', webRoot: new URL('../../', import.meta.url).pathname, dataKey: 'k'.repeat(40) } });
+await new Promise(r => app.listen(0, '127.0.0.1', r));
+const base = 'http://127.0.0.1:' + app.address().port;
+after(() => app.close());
+
+let n = 0, pw = {};
+const call = (m, p, body, cookie, h = {}) => fetch(base + p, { method: m, headers: { 'Content-Type': 'application/json', ...(cookie ? { Cookie: cookie } : {}), ...h }, body: body && JSON.stringify(body) });
+const login = async (un, p) => { const r = await call('POST', '/api/login', { un, pw: p }); return { status: r.status, cookie: (r.headers.get('set-cookie') || '').split(';')[0], raw: r.headers.get('set-cookie') || '' }; };
+const get = async c => (await call('GET', '/api/state', null, c)).json();
+const put = async (c, v, doc) => (await call('PUT', '/api/state', { v, doc }, c)).status;
+const stored = async () => JSON.parse((await st.get()).doc);
+const ready = async un => { const a = await login(un, pw[un]), np = 'New-pass-' + (++n); const r = await call('POST', '/api/password', { old: pw[un], new: np }, a.cookie); assert.equal(r.status, 200); pw[un] = np; return r.headers.get('set-cookie').split(';')[0]; };
+
+test('site password applies until real accounts exist, then server login takes over', async () => {
+  await assert.rejects(replaceDemoAccounts(st), /chua co du lieu/i);
+  await st.put(0, JSON.stringify(demo()));
+  assert.equal((await fetch(base + '/')).status, 401);
+  const r = await replaceDemoAccounts(st), d = await stored();
+  assert.deepEqual(r.created.map(x => x.un), ['admin1', 'admin2', 'chu.demo']); assert.deepEqual(r.kept, ['thu.ha']);
+  for (const x of r.created) { pw[x.un] = x.pw; assert.ok(!JSON.stringify(d).includes(x.pw)); assert.match(d.users.find(u => u.un === x.un).ph, /^s1\$/); }
+  assert.equal(new Set(Object.values(pw)).size, 3); assert.equal(d.orgs[0].sale, null); assert.equal(d.users.find(u => u.id === 'real1').mgr, null);
+  assert.deepEqual(d.data, demo().data);
+  await assert.rejects(replaceDemoAccounts(st), /da ton tai/i);
+  assert.equal((await fetch(base + '/')).status, 200);                                             // login page is public
+  const s = await call('GET', '/api/state'); assert.equal(s.status, 401); assert.deepEqual(await s.json(), { login: true });
+  assert.equal((await call('GET', '/api/state', null, null, { Authorization: 'Basic ' + Buffer.from('x:gate').toString('base64') })).status, 401);
+  assert.equal(await put(null, 2, demo()), 401);
+});
+
+test('login, forced first password change, logout, forged and stale cookies', async () => {
+  assert.equal((await login('admin', 'Demo@2026')).status, 401);
+  assert.equal((await login('admin1', 'wrong')).status, 401);
+  const a = await login('admin1', pw.admin1); assert.equal(a.status, 200); assert.match(a.raw, /HttpOnly; Secure; SameSite=Strict/);
+  const g = await get(a.cookie); assert.equal(g.doc.users.find(u => u.id === g.me).must, 1);
+  assert.equal(await put(a.cookie, g.v, g.doc), 403);
+  assert.equal((await call('POST', '/api/password', { old: 'nope', new: 'abcdefgh1' }, a.cookie)).status, 400);
+  assert.equal((await call('POST', '/api/password', { old: pw.admin1, new: 'short' }, a.cookie)).status, 400);
+  const c = await ready('admin1');
+  assert.equal((await call('GET', '/api/state', null, a.cookie)).status, 401);                     // old session ends with the old password
+  assert.equal((await call('GET', '/api/state', null, c)).status, 200);
+  assert.equal((await call('GET', '/api/state', null, c.slice(0, -2) + 'xx')).status, 401);
+  assert.equal((await call('PUT', '/api/state', {}, c, { Origin: 'https://evil.example' })).status, 403);
+  assert.match((await call('POST', '/api/logout', {}, c)).headers.get('set-cookie'), /Max-Age=0/);
+});
+
+test('owner sees and changes only the own hotel group; hashes never leave the server', async () => {
+  const c = await ready('chu.demo'), g = await get(c), d = g.doc;
+  assert.deepEqual(d.tenants.map(t => t.id), ['t1']); assert.deepEqual(Object.keys(d.data), ['t1']); assert.deepEqual(d.orgs.map(o => [o.id, o.note]), [['o1', '']]);
+  assert.deepEqual(d.inv.map(x => x.id), ['i1']); assert.equal(d.alog, undefined); assert.deepEqual(d.users.map(u => u.un), ['chu.demo']);
+  assert.ok(!/s1\$|G2|internal|secret note/.test(JSON.stringify(g)));
+  const before = await stored();
+  d.data.t1.book[0].guest = 'Changed'; d.data.t1.ch.booking.on = true; d.data.t1.ch.agoda = { on: true, allow: true }; d.data.t1.cx.token = 'stolen';
+  d.data.t2 = hotel('HACK'); d.tenants[0].plan = 'Free'; d.tenants.push({ id: 't9' }); d.users[0].role = 'admin';
+  d.users.push({ id: 'n1', un: 'letan.moi', name: 'LT', role: 'front', t: 't1', ph: preHash('n1', 'Letan-123') });
+  assert.equal(await put(c, g.v, d), 200);
+  const s = await stored();
+  assert.equal(s.data.t1.book[0].guest, 'Changed'); assert.equal(s.data.t1.ch.booking.on, true); assert.deepEqual(s.data.t1.ch.agoda, before.data.t1.ch.agoda);
+  assert.equal(s.data.t1.cx.token, 'isy_secret_G1'); assert.deepEqual(s.data.t2, before.data.t2); assert.deepEqual(s.tenants, before.tenants);
+  assert.equal(s.users.find(u => u.un === 'chu.demo').role, 'owner'); assert.equal(s.users.length, before.users.length + 1);
+  assert.equal(s.users.find(u => u.id === 'n1').must, 1);
+  assert.equal(await put(c, g.v, d), 409);
+  const bad = async f => { const x = await get(c); f(x.doc); return put(c, x.v, x.doc); };
+  assert.equal(await bad(x => x.users.push({ id: 'n2', un: 'boss', name: 'B', role: 'admin', t: '*' })), 403);
+  assert.equal(await bad(x => x.users.push({ id: 'n3', un: 'other', name: 'B', role: 'front', t: 't2' })), 403);
+  assert.equal(await bad(x => x.users.push({ id: 'n4', un: 'admin1', name: 'B', role: 'front', t: 't1' })), 400);
+  assert.equal(await bad(x => x.data.t1.book.push({ id: "x');alert(1)//", ci: '2026-01-01', co: '2026-01-02', ch: 'direct', rooms: [] })), 400);
+});
+
+test('front desk: bookings yes; prices, users and other hotels no', async () => {
+  pw['letan.moi'] = 'Letan-123'; const c = await ready('letan.moi'), g = await get(c), d = g.doc, before = await stored();
+  assert.deepEqual(Object.keys(d.data), ['t1']); assert.deepEqual(d.inv, []);
+  d.data.t1.book[0].guest = 'Desk'; d.data.t1.cal = { 'r1|2026-12-20': { rate: 1 } }; d.data.t1.rooms[0].base = 1; d.data.t1.rooms[0].units = ['101', '102']; d.users = [];
+  assert.equal(await put(c, g.v, d), 200);
+  const s = await stored();
+  assert.equal(s.data.t1.book[0].guest, 'Desk'); assert.deepEqual(s.data.t1.cal, {}); assert.equal(s.data.t1.rooms[0].base, 1000000); assert.equal(s.data.t1.rooms[0].total, 2); assert.deepEqual(s.users, before.users);
+});
+
+test('admin: full view without hashes, can reset and lock, cannot lose the own account or rewrite the log', async () => {
+  const c = (await login('admin1', pw.admin1)).cookie, desk = (await login('letan.moi', pw['letan.moi'])).cookie;
+  let g = await get(c); assert.equal(g.doc.tenants.length, 2); assert.ok(!/s1\$/.test(JSON.stringify(g)));
+  const hashes = (await stored()).users.map(u => u.ph);
+  g.doc.alog = [{ t: 2, u: 'someone', n: 'Fake' }]; g.doc.users.find(u => u.id === g.me).role = 'viewer'; delete g.doc.nd;
+  assert.equal(await put(c, g.v, g.doc), 200);
+  let s = await stored(); assert.deepEqual(s.users.map(u => u.ph), hashes); assert.equal(s.nd, 1);
+  assert.equal(s.users.find(u => u.id === g.me).role, 'admin'); assert.deepEqual(s.alog.map(x => x.n), ['Quản trị 1', 'X']);
+  g = await get(c); g.doc.users.find(u => u.un === 'letan.moi').status = 'locked'; assert.equal(await put(c, g.v, g.doc), 200);
+  assert.equal((await call('GET', '/api/state', null, desk)).status, 401); assert.equal((await login('letan.moi', pw['letan.moi'])).status, 403);
+  g = await get(c); g.doc.users = g.doc.users.filter(u => u.id !== g.me); assert.equal(await put(c, g.v, g.doc), 403);
+  const np = await resetPassword(st, 'admin2'); assert.equal((await login('admin2', np)).status, 200);
+  await assert.rejects(resetPassword(st, 'khong.co'), /khong co/i);
+  g = await get(c); const h = g.doc.users.find(u => u.un === 'thu.ha'); h.ph = preHash(h.id, 'Sale-12345'); assert.equal(await put(c, g.v, g.doc), 200);
+  assert.equal((await login('thu.ha', 'Sale-12345')).status, 403);                                // platform roles other than admin stay closed
+});
+
+test('repeated wrong passwords are slowed down', async () => {
+  let last; for (let i = 0; i < 11; i++) last = await login('chu.demo', 'x' + i); assert.equal(last.status, 429);
+});

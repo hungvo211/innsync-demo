@@ -207,5 +207,13 @@
  "Đã lưu hồ sơ khách": "Guest profile saved",
  "Chỉ chủ khách sạn được xóa dữ liệu cá nhân": "Only the hotel owner can delete personal data",
  "Khách đã xóa dữ liệu": "Guest (data deleted)",
- "Đã xóa dữ liệu cá nhân của khách; các đặt phòng được ẩn danh": "Guest’s personal data deleted; their bookings were anonymised"
+ "Đã xóa dữ liệu cá nhân của khách; các đặt phòng được ẩn danh": "Guest’s personal data deleted; their bookings were anonymised",
+ "Dữ liệu là dữ liệu minh họa, lưu trên máy chủ Innsync.": "The data is sample data, stored on the Innsync server.",
+ "Dữ liệu là dữ liệu minh họa, lưu trong trình duyệt của bạn.": "The data is sample data, stored in your browser.",
+ "Đây là mật khẩu ban đầu. Hãy đặt mật khẩu riêng của bạn để tiếp tục.": "This is your initial password. Set your own password to continue.",
+ "Việc đồng bộ OTA chỉ là mô phỏng, chưa kết nối OTA thật. Không nhập thông tin khách thật.": "OTA sync is simulated only, not connected to real OTAs. Do not enter real guest information.",
+ "Không đặt lại được dữ liệu thật. Hãy liên hệ quản trị viên Innsync.": "Live data cannot be reset. Contact your Innsync administrator.",
+ "Máy chủ lỗi, hãy thử lại.": "Server error, please try again.",
+ "Không kết nối được máy chủ.": "Could not reach the server.",
+ "Không lưu được:": "Could not save:"
 }

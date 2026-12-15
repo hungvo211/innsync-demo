@@ -1,0 +1,130 @@
+// Server-side login, sessions and permissions for the shared CMS state.
+// Active as soon as the stored document has nd=1 (demo accounts replaced by accounts.mjs); before that the SITE_PASSWORD gate applies.
+import { createHash, createHmac, randomBytes, scrypt as scryptCb } from 'node:crypto';
+import { promisify } from 'node:util';
+import { safeEqual } from './crypto.mjs';
+
+const scrypt = promisify(scryptCb);
+export const SHARED = ['tenants', 'users', 'data', 'plans', 'inv', 'orgs', 'pv', 'msur', 'sv', 'alog', 'nd'];
+const STAFF = ['revenue', 'front', 'hk', 'viewer'], PLATFORM = ['admin', 'dev', 'support', 'head', 'sale'];
+// Roles that may sign in. Other platform roles stay closed until their data scope is enforced here too.
+const OPEN = ['admin', 'owner', ...STAFF];
+const HEX = /^[0-9a-f]{64}$/, ID = /^[\w-]{1,40}$/, DAY = /^\d{4}-\d\d-\d\d$/;
+const bad = (m, status = 400) => Object.assign(new Error(m), { status });
+
+// ----- passwords: the app hashes in the browser (SHA-256); the server stores only scrypt of that -----
+export const preHash = (id, pw) => createHash('sha256').update(`isy1:${id}:${pw}`).digest('hex');
+export async function wrapHash(hex) { const salt = randomBytes(16); return `s1$${salt.toString('base64url')}$${(await scrypt(hex, salt, 32)).toString('base64url')}`; }
+export async function checkHash(hex, stored) {
+  const [v, salt, h] = String(stored || '').split('$');
+  if (v === 's1' && h) return safeEqual((await scrypt(hex, Buffer.from(salt, 'base64url'), 32)).toString('base64url'), h);
+  await scrypt(hex, 'no-such-user-salt', 32);                                  // same work for unknown accounts
+  return HEX.test(stored || '') && safeEqual(hex, stored);
+}
+
+// ----- sessions: signed cookie, bound to the stored password so a new password or a deleted account ends it -----
+const HOURS = 12, COOKIE = '__Host-isy';
+export function makeSessions(secret) {
+  const key = secret ? createHmac('sha256', secret).update('innsync-session-v1').digest() : randomBytes(32);
+  const sign = (u, exp) => createHmac('sha256', key).update(`${u.id}|${exp}|${u.ph}`).digest('base64url');
+  return {
+    cookie(u) { const exp = Date.now() + HOURS * 3600e3; return `${COOKIE}=${u.id}.${exp}.${sign(u, exp)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${HOURS * 3600}`; },
+    clear: `${COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0`,
+    user(req, doc) {
+      const m = String(req.headers.cookie || '').match(/(?:^|;\s*)__Host-isy=([\w-]+)\.(\d+)\.([\w-]+)/);
+      if (!m || Number(m[2]) < Date.now()) return null;
+      const u = doc.users.find(x => x.id === m[1]);
+      return u && u.ph && u.status !== 'locked' && OPEN.includes(u.role) && safeEqual(sign(u, m[2]), m[3]) ? u : null;
+    },
+  };
+}
+export const mayLogin = u => OPEN.includes(u.role);
+
+// ----- what each account may see -----
+const tenantIds = (u, doc) => u.role === 'admin' ? doc.tenants.map(t => t.id) : doc.tenants.filter(t => u.role === 'owner' ? u.org && t.org === u.org : t.id === u.t).map(t => t.id);
+const noHash = (u, me) => { const { ph, must, ...r } = u; return { ...r, ph: ph ? 1 : null, ...(must && u.id === me.id ? { must: 1 } : {}) }; };
+
+export function viewFor(me, doc) {
+  const out = {}; for (const k of SHARED) if (k in doc) out[k] = doc[k];
+  if (me.role === 'admin') return { ...out, users: doc.users.map(u => noHash(u, me)) };
+  const ids = tenantIds(me, doc), org = (doc.tenants.find(t => t.id === ids[0]) || {}).org;
+  delete out.alog;
+  out.tenants = doc.tenants.filter(t => ids.includes(t.id)).map(t => ({ ...t, note: '' }));
+  out.data = Object.fromEntries(ids.map(i => [i, doc.data[i]]));
+  out.orgs = (doc.orgs || []).filter(o => o.id === org).map(o => ({ ...o, note: '', src: '', sale: null }));
+  out.inv = me.role === 'owner' ? (doc.inv || []).filter(x => ids.includes(x.t)) : [];
+  out.users = doc.users.filter(u => u.id === me.id || ids.includes(u.t) || (me.role === 'owner' && u.role === 'owner' && u.org === me.org)).map(u => noHash(u, me));
+  return out;
+}
+
+// ----- what each account may change: start from the stored document, take over only permitted parts -----
+const KEYS = { front: ['book', 'guests', 'gv', 'rs', 'blocks', 'seq', 'log', 'dirty'], revenue: ['cal', 'rp', 'mode', 'log', 'dirty'], hk: ['rs', 'log', 'dirty'] };
+
+function checkData(d) {
+  if (!d || typeof d !== 'object' || !Array.isArray(d.rooms) || !Array.isArray(d.book) || !d.cal || typeof d.cal !== 'object') throw bad('invalid hotel data');
+  // ids and dates end up inside the page's markup: refuse anything but plain values
+  const ids = l => (l || []).every(x => x && ID.test(x.id));
+  if (![d.rooms, d.book, d.guests, d.rp].every(ids) || !d.book.every(b => DAY.test(b.ci) && DAY.test(b.co) && ID.test(b.ch) && /^[\w-]{0,30}$/.test(b.code || '') && ids(b.pay) && Array.isArray(b.rooms)) || !d.rooms.every(r => Array.isArray(r.units) && r.units.every(u => /^[A-Za-z0-9._\/-]{1,12}$/.test(u)))) throw bad('invalid hotel data');
+}
+function mergeHotel(me, old, neu) {
+  if (me.role === 'viewer' || !neu) return old;
+  let d;
+  if (me.role === 'owner') d = { ...neu, map: old.map };
+  else {
+    d = { ...old }; for (const k of KEYS[me.role]) if (k in neu) d[k] = neu[k];
+    if (me.role === 'front' && Array.isArray(neu.rooms)) d.rooms = old.rooms.map(r => { const n = neu.rooms.find(x => x && x.id === r.id); return n && Array.isArray(n.units) && n.units.length ? { ...r, units: n.units.map(String), total: n.units.length } : r; });
+  }
+  // channels: which ones are opened, commissions and the Channex link belong to the SaaS admin
+  d.ch = Object.fromEntries(Object.entries(old.ch || {}).map(([k, c]) => {
+    const n = (neu.ch || {})[k] || {}, r = { ...c, last: typeof n.last === 'string' ? n.last.slice(0, 60) : c.last };
+    if (me.role === 'owner') { r.on = !!(c.allow && n.on); r.mk = Number.isFinite(n.mk) ? n.mk : c.mk; }
+    return [k, r];
+  }));
+  if (old.cx) d.cx = { ...old.cx, ...(neu.cx || {}), url: old.cx.url, token: old.cx.token }; else delete d.cx;
+  checkData(d);
+  return d;
+}
+async function takePw(u, old, me) {
+  // u comes from the browser: ph is 1 (unchanged), null, or a new SHA-256 set by someone allowed to manage this account
+  const keep = { ph: old ? old.ph : null, ...(old && old.must ? { must: 1 } : {}) }; delete u.must; delete u.ph;
+  return { ...u, ...keep, ...(u.id !== me.id && u._ph ? { ph: await wrapHash(u._ph), must: 1 } : {}), _ph: undefined };
+}
+async function mergeUsers(me, doc, list, inScope, allow) {
+  if (!Array.isArray(list)) return doc.users;
+  const rest = doc.users.filter(u => !inScope(u)), old = new Map(doc.users.map(u => [u.id, u])), out = [];
+  for (const raw of list) {
+    if (!raw || !ID.test(raw.id) || !/^[a-z0-9._-]{3,60}$/.test(raw.un || '') || typeof raw.name !== 'string') throw bad('invalid user');
+    const o = old.get(raw.id);
+    if (o && !inScope(o)) continue;                                            // visible, but not this person's to change
+    const u = allow(raw, o); if (!u) throw bad('not allowed to manage this user', 403);
+    u._ph = HEX.test(raw.ph || '') && !(o && await checkHash(raw.ph, o.ph)) ? raw.ph : null;
+    const r = await takePw(u, o, me); delete r._ph; out.push(r);
+  }
+  const all = [...out, ...rest], uns = all.map(u => u.un), idl = all.map(u => u.id);
+  if (new Set(uns).size !== uns.length) throw bad('Tên đăng nhập đã tồn tại');
+  if (new Set(idl).size !== idl.length) throw bad('duplicate user');
+  return all;
+}
+
+export async function mergeFrom(me, doc, neu) {
+  if (me.role === 'admin') {
+    const out = {}; for (const k of SHARED) if (k in neu) out[k] = neu[k];
+    if (!neu.tenants.every(t => t && ID.test(t.id) && neu.data[t.id])) throw bad('invalid state');
+    for (const t of neu.tenants) checkData(neu.data[t.id]);
+    out.users = await mergeUsers(me, doc, neu.users, () => true, (u, o) => {
+      if (![...PLATFORM, 'owner', ...STAFF].includes(u.role)) return null;
+      return u.id === me.id ? { ...u, role: o.role, status: o.status } : { ...u };
+    });
+    if (!out.users.some(u => u.id === me.id)) throw bad('cannot delete yourself', 403);
+    // access log: append only, and always under the real account
+    const seen = new Set((doc.alog || []).map(x => x.t + '|' + x.u)), add = (neu.alog || []).filter(x => x && !seen.has(x.t + '|' + x.u)).map(x => ({ ...x, u: me.id, n: me.name }));
+    out.alog = [...add, ...(doc.alog || [])].slice(0, 1000);
+    out.nd = 1;
+    return out;
+  }
+  const ids = tenantIds(me, doc), out = { ...doc, data: { ...doc.data } };
+  for (const i of ids) out.data[i] = mergeHotel(me, doc.data[i], neu.data[i]);
+  if (me.role === 'owner') out.users = await mergeUsers(me, doc, neu.users, u => STAFF.includes(u.role) && ids.includes(u.t), (u, o) =>
+    u.id === me.id || !STAFF.includes(u.role) || !ids.includes(u.t) ? null : { id: u.id, name: u.name.slice(0, 80), un: u.un, email: String(u.email || ''), role: u.role, t: u.t, org: null, status: o ? o.status : 'active' });
+  return out;
+}
