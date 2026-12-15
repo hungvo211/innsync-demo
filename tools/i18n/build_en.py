@@ -32,7 +32,7 @@ for k in range(0,len(parts),2):
 out=''.join(parts)
 # locale & misc
 R=[("toLocaleString('vi-VN')","toLocaleString('en-US')"),("toLocaleString('vi-VN',{hour","toLocaleString('en-GB',{hour"),
-("['CN','T2','T3','T4','T5','T6','T7']","['Sun','Mon','Tue','Wed','Thu','Fri','Sat']"),('<html lang="vi">','<html lang="en">'),('hd2','hd2e')]
+("['CN','T2','T3','T4','T5','T6','T7']","['Sun','Mon','Tue','Wed','Thu','Fri','Sat']"),('<html lang="vi">','<html lang="en">')]
 for a,c in R:
     out=out.replace(a,c)
 for a,c in json.load(open(os.path.join(D,'misc.json'),encoding='utf-8')).items() if os.path.exists(os.path.join(D,'misc.json')) else []:
@@ -40,5 +40,6 @@ for a,c in json.load(open(os.path.join(D,'misc.json'),encoding='utf-8')).items()
     if n==0: print('MISC-NOHIT',a)
     out=out.replace(a,c)
 open(os.path.join(ROOT,'.build-en.html'),'w',encoding='utf-8').write(out)
+json.dump([[k,v] for k,v in m.items() if len(k)>=3 and k!=v and k!='Nguyễn Văn A'],open(os.path.join(ROOT,'.build-x.json'),'w',encoding='utf-8'),ensure_ascii=False)
 print('missing diacritic segments:',len(miss))
 for x in miss: print(repr(x[:140]))

@@ -3,5 +3,5 @@
 set -e
 cd "$(dirname "$0")/.."
 python3 tools/i18n/build_en.py
-python3 tools/i18n/build_combined.py src/app.html .build-en.html index.html
-rm -f .build-en.html
+python3 tools/i18n/build_combined.py src/app.html .build-en.html index.html .build-x.json
+rm -f .build-en.html .build-x.json

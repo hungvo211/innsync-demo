@@ -2,3 +2,4 @@ node_modules/
 *.db
 .env
 .build-en.html
+.build-x.json
