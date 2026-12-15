@@ -49,7 +49,14 @@ Thử khôi phục ít nhất một lần trước khi tin vào backup (mục 6)
 su - innsync
 cd /opt/innsync/deploy && bash deploy.sh
 ```
-Tự backup trước, tự quay về bản cũ nếu bản mới không lên.
+Tự backup trước (vào `~/backups-deploy`, giữ 14 bản), tự quay về bản cũ nếu bản mới không lên.
+
+**Tự động cập nhật** (bật một lần, user innsync):
+```
+bash install-auto-update.sh        # tắt: bash install-auto-update.sh off
+tail ~/auto-update.log             # nhật ký
+```
+Mỗi 5 phút máy chủ xem nhánh `main`; chỉ cập nhật khi bộ test trên GitHub đã đạt. Bản lỗi bị bỏ qua cho tới khi có bản mới hơn. Ai đẩy được mã lên `main` là thay đổi được trang thật: bật xác thực 2 lớp cho tài khoản GitHub. Repo chuyển sang riêng tư thì máy chủ cần khóa đọc riêng, nếu không sẽ ngừng tự cập nhật. Phiên bản đang chạy: `https://<tên miền>/healthz`.
 
 ## 6. Backup và khôi phục
 - Backup nằm ở `~/backups` (file `.enc`, mã hóa AES-256 bằng `BACKUP_PASSPHRASE`), giữ 14 bản.

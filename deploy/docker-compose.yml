@@ -35,6 +35,7 @@ services:
       PUBLIC_URL: https://${DOMAIN}
       CORS_ORIGIN: https://${DOMAIN}
       TRUST_PROXY: "1"
+      APP_VERSION: ${APP_VERSION:-}
     volumes:
       - appdata:/data
     # Khong publish cong: chi Caddy truy cap duoc app.

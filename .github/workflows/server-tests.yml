@@ -1,11 +1,8 @@
 name: Server and CMS tests
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - 'server/**'
-      - 'index.html'
-      - '.github/workflows/server-tests.yml'
+  push:          # every push: the server only updates itself to commits whose tests passed
+    branches: [main]
 permissions:
   contents: read
 jobs:
@@ -19,3 +16,5 @@ jobs:
       - name: Unit and end-to-end tests (mock Channex, no secrets needed)
         working-directory: server
         run: npm test
+      - name: Deployment scripts
+        run: bash deploy/test-auto-update.sh

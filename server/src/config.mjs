@@ -15,6 +15,7 @@ export function loadConfig(env = process.env) {
     databaseUrl: env.DATABASE_URL || '',              // postgres://... (else SQLite file at DB_PATH)
     sitePassword: env.SITE_PASSWORD || '',            // gate for the shared CMS state + web app (test deployments)
     trustProxy: env.TRUST_PROXY === '1',              // behind Caddy/Nginx: take the client IP from X-Forwarded-For (only when the app is not directly reachable)
+    version: /^[0-9a-f]{7,12}$/.test(env.APP_VERSION || '') ? env.APP_VERSION : '',   // commit shown by /healthz
     webRoot: env.WEB_ROOT || '',                      // folder holding index.html, manifest.webmanifest, icon.svg
   };
 }

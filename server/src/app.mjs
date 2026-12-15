@@ -108,7 +108,7 @@ export function createApp({ store, service, config, state }) {
     try {
       const url = new URL(req.url, 'http://x'), path = url.pathname, method = req.method;
       if (method === 'OPTIONS') return send(res, 204, {});
-      if (path === '/healthz') return send(res, 200, { ok: true });
+      if (path === '/healthz') return send(res, 200, { ok: true, ...(config.version ? { version: config.version } : {}) });
 
       // --- real accounts: server-side login, no site password ---
       const auth = (path in STATIC || /^\/api\/(state|login|logout|password|push)$/.test(path)) && await authMode();
