@@ -1,7 +1,7 @@
 import re,json,sys,os
 D=os.path.dirname(os.path.abspath(__file__))
 ROOT=os.path.abspath(os.path.join(D,'..','..'))
-src=open(os.path.join(ROOT,'index.html'),encoding='utf-8').read()
+src=open(os.path.join(ROOT,'src','app.html'),encoding='utf-8').read()
 b=json.load(open(os.path.join(D,'vn_text.json')))
 # recompute fragments from current source in case source changed since extraction
 V='àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđĐÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴ'
@@ -39,6 +39,6 @@ for a,c in json.load(open(os.path.join(D,'misc.json'),encoding='utf-8')).items()
     n=out.count(a)
     if n==0: print('MISC-NOHIT',a)
     out=out.replace(a,c)
-open(os.path.join(ROOT,'en','index.html'),'w',encoding='utf-8').write(out)
+open(os.path.join(ROOT,'.build-en.html'),'w',encoding='utf-8').write(out)
 print('missing diacritic segments:',len(miss))
 for x in miss: print(repr(x[:140]))
