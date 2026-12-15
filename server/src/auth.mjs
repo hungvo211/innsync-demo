@@ -40,6 +40,24 @@ export function makeSessions(secret) {
 }
 export const mayLogin = u => OPEN.includes(u.role);
 
+// ----- activity feed (data[hotel].ev): written only here, by comparing what was stored with what was saved -----
+// No guest names inside: the app looks the booking up, so deleting a guest or booking leaves nothing behind.
+function activity(me, old, neu) {
+  const was = new Map(old.book.map(b => [b.id, b])), E = [], left = new Set();
+  const add = (k, x) => E.push({ id: randomBytes(6).toString('hex'), t: Date.now() + E.length, u: me.id, by: me.name, r: me.role, k, ...x });
+  for (const b of neu.book) {
+    const o = was.get(b.id), x = { b: b.id, c: b.code || '', m: b.rooms.map(q => String((q && q.u) || '')).filter(Boolean).slice(0, 20) };
+    if (!o) { if (b.st !== 'x') add('new', x); continue; }
+    if (o.st !== b.st) add(b.st === 'x' ? 'cancel' : 'restore', x);
+    if ((o.ph || '') !== (b.ph || '') && (b.ph === 'in' || b.ph === 'out')) { add(b.ph, x); if (b.ph === 'out') x.m.forEach(q => left.add(q)); }
+  }
+  const st = (d, q) => ((d.rs || {})[q] || {}).st || 'clean';
+  for (const q of Object.keys(neu.rs || {})) if (st(neu, q) !== st(old, q) && !(st(neu, q) === 'dirty' && left.has(q))) add('rs', { m: [q], s: st(neu, q) });
+  const keep = Date.now() - 30 * 864e5;
+  return [...E.reverse(), ...(old.ev || []).filter(e => e.t > keep)].slice(0, 200);
+}
+const wants = (me, e) => e.u !== me.id && (me.role === 'owner' ? e.k !== 'rs' || e.r === 'hk' : me.role === 'front' ? e.k === 'rs' && e.r === 'hk' : me.role === 'hk' ? e.k === 'out' || (e.k === 'rs' && e.r !== 'hk') : false);
+
 // ----- what each account may see -----
 const tenantIds = (u, doc) => u.role === 'admin' ? doc.tenants.map(t => t.id) : doc.tenants.filter(t => u.role === 'owner' ? u.org && t.org === u.org : t.id === u.t).map(t => t.id);
 const noHash = (u, me) => { const { ph, must, ...r } = u; return { ...r, ph: ph ? 1 : null, ...(must && u.id === me.id ? { must: 1 } : {}) }; };
@@ -50,7 +68,7 @@ export function viewFor(me, doc) {
   const ids = tenantIds(me, doc), org = (doc.tenants.find(t => t.id === ids[0]) || {}).org;
   delete out.alog;
   out.tenants = doc.tenants.filter(t => ids.includes(t.id)).map(t => ({ ...t, note: '' }));
-  out.data = Object.fromEntries(ids.map(i => [i, doc.data[i]]));
+  out.data = Object.fromEntries(ids.map(i => [i, { ...doc.data[i], ev: (doc.data[i].ev || []).filter(e => wants(me, e)) }]));
   out.orgs = (doc.orgs || []).filter(o => o.id === org).map(o => ({ ...o, note: '', src: '', sale: null }));
   out.inv = me.role === 'owner' ? (doc.inv || []).filter(x => ids.includes(x.t)) : [];
   out.users = doc.users.filter(u => u.id === me.id || ids.includes(u.t) || (me.role === 'owner' && u.role === 'owner' && u.org === me.org)).map(u => noHash(u, me));
@@ -82,6 +100,8 @@ function mergeHotel(me, old, neu) {
   }));
   if (old.cx) d.cx = { ...old.cx, ...(neu.cx || {}), url: old.cx.url, token: old.cx.token }; else delete d.cx;
   checkData(d);
+  if (!Object.entries(d.rs || {}).every(([q, x]) => /^[A-Za-z0-9._\/-]{1,12}$/.test(q) && x && ['clean', 'dirty', 'repair'].includes(x.st))) throw bad('invalid room status');
+  d.ev = activity(me, old, d);
   return d;
 }
 async function takePw(u, old, me) {
@@ -110,7 +130,7 @@ export async function mergeFrom(me, doc, neu) {
   if (me.role === 'admin') {
     const out = {}; for (const k of SHARED) if (k in neu) out[k] = neu[k];
     if (!neu.tenants.every(t => t && ID.test(t.id) && neu.data[t.id])) throw bad('invalid state');
-    for (const t of neu.tenants) checkData(neu.data[t.id]);
+    for (const t of neu.tenants) { const d = neu.data[t.id], o = doc.data[t.id]; checkData(d); d.ev = o && d.book.length ? o.ev || [] : []; }
     out.users = await mergeUsers(me, doc, neu.users, () => true, (u, o) => {
       if (![...PLATFORM, 'owner', ...STAFF].includes(u.role)) return null;
       return u.id === me.id ? { ...u, role: o.role, status: o.status } : { ...u };

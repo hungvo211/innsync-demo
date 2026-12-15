@@ -89,6 +89,25 @@ test('front desk: bookings yes; prices, users and other hotels no', async () => 
   assert.equal(s.data.t1.book[0].guest, 'Desk'); assert.deepEqual(s.data.t1.cal, {}); assert.equal(s.data.t1.rooms[0].base, 1000000); assert.equal(s.data.t1.rooms[0].total, 2); assert.deepEqual(s.users, before.users);
 });
 
+test('activity feed: written by the server, each role gets only its own kind, no guest names', async () => {
+  const own = (await login('chu.demo', pw['chu.demo'])).cookie, desk = (await login('letan.moi', pw['letan.moi'])).cookie;
+  let g = await get(own); g.doc.users.push({ id: 'n9', un: 'buong.phong', name: 'HK', role: 'hk', t: 't1', ph: preHash('n9', 'Buong-123') }); assert.equal(await put(own, g.v, g.doc), 200);
+  pw['buong.phong'] = 'Buong-123'; const hk = await ready('buong.phong');
+  const act = async (c, f) => { const x = await get(c); f(x.doc.data.t1); assert.equal(await put(c, x.v, x.doc), 200); };
+  const t0 = Date.now(), feed = async c => (await get(c)).doc.data.t1.ev.filter(e => e.t >= t0).map(e => e.k + (e.s ? ':' + e.s : '')).reverse();
+  await act(desk, d => { d.book.push({ id: 'b7', code: 'BK00007', guest: 'Secret Name', ci: '2026-12-20', co: '2026-12-21', ch: 'direct', st: 'ok', ph: '', rooms: [{ t: 'r1', u: '101' }] }); d.ev = [{ id: 'fake', t: 9e15, u: 'x', k: 'new' }]; });
+  await act(desk, d => { d.book.at(-1).ph = 'in'; });
+  await act(desk, d => { d.book.at(-1).ph = 'out'; d.rs['101'] = { st: 'dirty' }; });
+  await act(hk, d => { d.rs['101'] = { st: 'clean' }; });
+  await act(desk, d => { d.rs['102'] = { st: 'dirty' }; });
+  await act(desk, d => { d.book.at(-1).st = 'x'; });
+  assert.deepEqual(await feed(own), ['new', 'in', 'out', 'rs:clean', 'cancel']);
+  assert.deepEqual(await feed(desk), ['rs:clean']);
+  assert.deepEqual(await feed(hk), ['out', 'rs:dirty']);
+  const ev = (await stored()).data.t1.ev; assert.ok(!/Secret|fake/.test(JSON.stringify(ev)));
+  const x = await get(desk); x.doc.data.t1.rs["1')"] = { st: 'dirty' }; assert.equal(await put(desk, x.v, x.doc), 400);
+});
+
 test('admin: full view without hashes, can reset and lock, cannot lose the own account or rewrite the log', async () => {
   const c = (await login('admin1', pw.admin1)).cookie, desk = (await login('letan.moi', pw['letan.moi'])).cookie;
   let g = await get(c); assert.equal(g.doc.tenants.length, 2); assert.ok(!/s1\$/.test(JSON.stringify(g)));

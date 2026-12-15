@@ -231,5 +231,17 @@
  "Xóa đặt phòng và khách:": "Deleted bookings and guests:",
  "Đã xóa property": "Property deleted",
  "Đã xóa đặt phòng và khách": "Bookings and guests deleted",
- "Tài khoản này chưa được gán khách sạn nào. Liên hệ quản trị viên Innsync.": "This account has no property assigned yet. Contact your Innsync administrator."
+ "Tài khoản này chưa được gán khách sạn nào. Liên hệ quản trị viên Innsync.": "This account has no property assigned yet. Contact your Innsync administrator.",
+ "Đặt phòng thành công": "Booking created",
+ "Xem chi tiết": "View details",
+ "Đóng": "Close",
+ "Thông báo": "Notifications",
+ "Chưa có thông báo nào.": "No notifications yet.",
+ "📋 Đặt phòng mới": "📋 New booking",
+ "❌ Hủy đặt phòng": "❌ Booking cancelled",
+ "↩️ Khôi phục đặt phòng": "↩️ Booking restored",
+ "🔑 Nhận phòng": "🔑 Checked in",
+ "🚪 Trả phòng": "🚪 Checked out",
+ "🚪 Khách đã trả phòng": "🚪 Guest checked out of room",
+ ", cần dọn": ", needs cleaning"
 }
