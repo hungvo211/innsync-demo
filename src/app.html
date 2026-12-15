@@ -242,7 +242,7 @@ if(best===null)return null;fx[best].push([i.ci,i.co]);res.set(i.x,best)}
 return res}
 function repack(rid){const m=pack(rid);if(m)m.forEach((u,x)=>x.u=u)}
 function autoPack(){let n=0,bad=[];T.rooms.forEach(r=>{const m=pack(r.id);if(!m)return bad.push(r.name);m.forEach((u,x)=>{if(x.u!==u){x.u=u;n++}})});save();render();toast(bad.length?'Không thể xếp liền mạch: '+bad.join(', '):`Đã tối ưu: ${n} thay đổi phòng`)}
-function autoSync(){if(cxOn())T.dirty++;if(T.mode!='auto')return;CHS.filter(c=>T.ch[c[0]].on).forEach(c=>{T.ch[c[0]].last=now();T.log.unshift(`${now()} · ${c[1]} · Tự động cập nhật tồn kho theo đặt phòng`)})}
+function autoSync(){if(!fo('chan'))return;if(cxOn())T.dirty++;if(T.mode!='auto')return;CHS.filter(c=>T.ch[c[0]].on).forEach(c=>{T.ch[c[0]].last=now();T.log.unshift(`${now()} · ${c[1]} · Tự động cập nhật tồn kho theo đặt phòng`)})}
 function setMode(v){T.mode=v;T.dirty++;save();render()}
 const OKID=/^[A-Za-z0-9][A-Za-z0-9._\/-]{0,11}$/,okPrice=v=>Number.isFinite(v)&&v>=1000&&v<=100000000,cln=x=>String(x).replace(/[<>"'`&\\]/g,'').trim();
 const parseUnits=v=>[...new Set(String(v).split(',').map(x=>x.trim()).filter(Boolean))];
@@ -317,7 +317,12 @@ function resetAll(){if(SRV){if(!confirm('Đặt lại TOÀN BỘ dữ liệu chu
 function toast(m){const e=$('#toast');e.textContent=m;e.className='show';clearTimeout(window._t);window._t=setTimeout(()=>e.className='',2400)}
 var U,tid,T,TN,R;
 function ctx(){U=S.users.find(u=>u.id==S.cur);if(!U||U.status=='locked'){S.cur=null;return false}tid=U.role=='owner'?ownTid():U.t=='*'?S.tsel:U.t;T=S.data[tid];TN=S.tenants.find(t=>t.id==tid);R=ROLES[U.role];return true}
-const can=m=>R.e.split(' ').includes(m)||(['cfg','users'].includes(m)&&PG()&&R.e.split(' ').includes('tenants')),see=m=>R.p.split(' ').includes(m);
+const FMS=['rates','book','board','hk','stat','chan','exp'],PFD=k=>k=='Free'?['rates','book','board','hk','stat']:FMS.slice(),PF=k=>{const P=PLANS[k];return P&&P.f?P.f:PFD(k)};
+function fv(t,m){const o=t&&t.feat&&t.feat[m];return o&&o.s&&(!o.x||o.x>=fmt(D0))?o:null}
+function fon(t,m){if(!t)return true;const o=fv(t,m);return o?o.s=='on':PF(t.plan).includes(m)}
+function fxP(t){return FMS.reduce((a,m)=>{const o=fv(t,m);return a+(o&&o.s=='on'?(+o.p||0):0)},0)}
+const fo=m=>!FMS.includes(m)||pu()||fon(TN,m);
+const can=m=>(R.e.split(' ').includes(m)||(['cfg','users'].includes(m)&&PG()&&R.e.split(' ').includes('tenants')))&&fo(m),see=m=>R.p.split(' ').includes(m)&&fo(m);
 function cell(r,k){const o=T.cal[r.id+'|'+k]||{},g=new Date(k+'T00:00').getDay(),wk=g==5||g==6;return{rate:o.rate??Math.round(r.base*(wk?1.15:1)/1000)*1000,cap:o.cap??r.total,ms:o.ms??1,cta:!!o.cta,ctd:!!o.ctd,cl:!!o.cl}}
 function login(id){S.pwm=0;S.cur=id;S.tab='dash';save();render()}
 function logout(){S.cur=null;save();render()}
@@ -575,7 +580,7 @@ function vTax(ed){const q=T.tax,d=ed?'':'disabled',N=(l,k)=>`<label class="fld">
 return `<div class="card"><b>Thuế & phí dịch vụ</b><div class="g2" style="margin-top:8px">${N('Phí dịch vụ (%)','svc')}${N('VAT hiện hành (%)','vat')}${N('VAT sau ngày đổi (%)','vat2')}<label class="fld"><span>Ngày đổi mức VAT</span><input type="date" value="${q.vatFrom}" ${d} onchange="setTax('vatFrom',this.value)"></label><label class="fld"><span>Cách tính giá</span><select ${d} onchange="setTax('incl',this.value=='1')"><option value="0" ${q.incl?'':'selected'}>Giá chưa gồm phí & VAT</option><option value="1" ${q.incl?'selected':''}>Giá đã gồm phí & VAT</option></select></label></div><div class="note">Phí dịch vụ tính trên tiền phòng và dịch vụ. VAT tính trên phần đã cộng phí dịch vụ và không được ghi nhận là doanh thu. Mức VAT chọn theo ngày trả phòng. Theo Nghị định 174/2025/NĐ-CP, mức 8% áp dụng đến hết 31/12/2026, sau đó về 10% nếu không có quy định mới. Hãy xác nhận với kế toán dịch vụ lưu trú của bạn có thuộc diện giảm hay không. Đặt phòng đã tạo giữ nguyên phí dịch vụ và cách tính giá lúc tạo.</div></div>`}
 function setTax(k,v){T.tax[k]=v;done()}
 const RG=['Miền Bắc','Miền Trung','Miền Nam'],TYPES=['Khách sạn','Resort','Villa','Homestay'],STL={active:'Đang dùng',trial:'Dùng thử',suspended:'Tạm khóa'};
-const tp=t=>t.price??planFee(t),dl=t=>Math.round((new Date(t.end+'T00:00')-D0)/864e5),used=t=>S.users.filter(u=>u.t==t.id).length,pc=v=>Math.round(v*1000)/10+'%';
+const tp=t=>(t.price??planFee(t))+fxP(t),dl=t=>Math.round((new Date(t.end+'T00:00')-D0)/864e5),used=t=>S.users.filter(u=>u.t==t.id).length,pc=v=>Math.round(v*1000)/10+'%';
 const withT=(id,fn)=>{const o=T;T=S.data[id];try{return fn(S.tenants.find(t=>t.id==id))}finally{T=o}};
 const kpi=l=>`<div class="kp">${l.map(x=>`<div><small>${x[0]}</small>${x[2]?`<small>${x[2]}</small>`:''}<b>${x[1]}</b></div>`).join('')}</div>`;
 const rowR=(l,v,b)=>`<div class="lg row"><span>${l}</span><span class="sp"></span>${b?`<b>${v}</b>`:v}</div>`;
@@ -600,16 +605,22 @@ function closeT(){S.te=null;done();window.scrollTo(0,0)}
 function setTF(k,v){S.tenants.find(x=>x.id==S.te)[k]=v;done()}
 function renew(m){const t=S.tenants.find(x=>x.id==S.te),d=new Date((dl(t)>0?t.end:fmt(D0))+'T00:00');d.setMonth(d.getMonth()+m);t.end=fmt(d);done()}
 const PG=()=>!!S.te&&S.tab=='tenants'&&pu();
-const TPS=[['info','Thông tin và gói cước'],['rooms','Phòng và giá'],['ota','Kênh OTA'],['acc','Tài khoản']];
+const TPS=[['info','Thông tin và gói cước'],['rooms','Phòng và giá'],['ota','Kênh OTA'],['feat','Tính năng'],['acc','Tài khoản']];
 function setTP(k){S.tp=k;done()}
 function vTInfo(t){
 const F=(l,h)=>`<label class="fld"><span>${l}</span>${h}</label>`,I=(k,ty)=>`<input type="${ty||'text'}" value="${esc(t[k]??'')}" onchange="setTF('${k}',this.value)">`,Sl=(k,o)=>`<select onchange="setTF('${k}',this.value)">${o.map(x=>`<option ${x==t[k]?'selected':''}>${x}</option>`).join('')}</select>`;
 return `<div class="card"><div class="sec">Thông tin</div><div class="g2">${F('Tên khách hàng',I('name'))}${F('Loại hình',Sl('type',TYPES))}${F('Khu vực',Sl('region',RG))}${F('Tỉnh / thành',I('city'))}${F('Nhóm chủ sở hữu',`<select onchange="setTF('org',this.value)">${S.orgs.map(o=>`<option value="${o.id}" ${o.id==t.org?'selected':''}>${esc(o.name)}</option>`).join('')}</select>`)}</div></div>
-<div class="card"><div class="sec">Gói cước và giá</div><div class="g2">${F('Gói',Sl('plan',Object.keys(PLANS)))}${F('Giá/tháng (₫)',`<input type="number" value="${tp(t)}" onchange="setTF('price',+this.value)">`)}${F('Chu kỳ thanh toán',Sl('cycle',['Tháng','Năm']))}${F('Trạng thái',`<select onchange="setTF('status',this.value)">${Object.keys(STL).map(k=>`<option value="${k}" ${k==t.status?'selected':''}>${STL[k]}</option>`).join('')}</select>`)}</div>${t.price!=null?`<div class="fr"><button class="btn s" onclick="setTF('price',null)">Về giá theo bảng</button></div>`:''}</div>
+<div class="card"><div class="sec">Gói cước và giá</div><div class="g2">${F('Gói',Sl('plan',Object.keys(PLANS)))}${F('Giá gói/tháng (₫)',`<input type="number" value="${t.price??planFee(t)}" onchange="setTF('price',+this.value)">`)}${F('Tính năng thêm (₫/tháng)',`<input type="number" value="${fxP(t)}" readonly>`)}${F('Chu kỳ thanh toán',Sl('cycle',['Tháng','Năm']))}${F('Trạng thái',`<select onchange="setTF('status',this.value)">${Object.keys(STL).map(k=>`<option value="${k}" ${k==t.status?'selected':''}>${STL[k]}</option>`).join('')}</select>`)}</div>${t.price!=null?`<div class="fr"><button class="btn s" onclick="setTF('price',null)">Về giá theo bảng</button></div>`:''}</div>
 <div class="card"><div class="sec">Hợp đồng</div><div class="g2">${F('Bắt đầu',I('start','date'))}${F('Kết thúc',I('end','date'))}${F('Đã thanh toán đến',I('paidTo','date'))}</div><div class="fr"><button class="btn p" onclick="renew(12)">Gia hạn +12 tháng</button><button class="btn" onclick="setTF('price',null)">Dùng giá theo gói</button><span class="mu">${dl(t)<0?'Đã hết hạn':'Còn '+dl(t)+' ngày'} · tài khoản ${used(t)}/${PLANS[t.plan].s}</span></div></div>
 <div class="card"><div class="sec">Liên hệ</div><div class="g2">${F('Người liên hệ',I('contact'))}${F('Email',I('email','email'))}</div><div class="sec">Ghi chú</div><textarea onchange="setTF('note',this.value)">${esc(t.note||'')}</textarea></div>`}
+function setFx(m,k,v){if(!can('tenants'))return toast('Bạn không có quyền');const t=S.tenants.find(x=>x.id==S.te);t.feat=t.feat||{};if(k=='s'&&!v){delete t.feat[m];return done()}const o=t.feat[m]=t.feat[m]||{s:'on',x:'',p:0};if(k=='p')v=Math.max(0,Math.min(1e8,Math.round(+v||0)));o[k]=v;if(o.s!='on')o.p=0;done()}
+function vTFeat(t){const t0=fmt(D0),add=fxP(t);
+const rows=FMS.map(m=>{const o=t.feat&&t.feat[m],inP=PF(t.plan).includes(m),a=fv(t,m),on=fon(t,m),st=o?o.s:'',ex=!!(o&&o.x&&o.x<t0);
+const chip=on?(a&&!inP?'<span class="chip in">Bật thêm</span>':'<span class="chip ok">Đang bật</span>'):'<span class="chip bad">Đang tắt</span>',op=(v,l)=>`<option value="${v}" ${st==v?'selected':''}>${l}</option>`;
+return `<div class="card"><div class="row"><b>${MODS[m]}</b><span class="sp"></span>${chip}</div><small class="mu">${inP?'Có trong gói '+esc(t.plan):'Không có trong gói '+esc(t.plan)}${ex?' · ghi đè đã hết hạn':''}</small><div class="g2"><label class="fld"><span>Trạng thái</span><select onchange="setFx('${m}','s',this.value)">${op('','Theo gói')}${op('on','Bật thêm')}${op('off','Tắt')}</select></label><label class="fld"><span>Hết hạn (trống = vô thời hạn)</span><input type="date" value="${esc(o?o.x||'':'')}" ${st?'':'disabled'} onchange="setFx('${m}','x',this.value)"></label><label class="fld"><span>Giá thêm/tháng (₫)</span><input type="number" min="0" value="${st=='on'?o.p||0:0}" ${st=='on'?'':'disabled'} onchange="setFx('${m}','p',this.value)"></label></div></div>`}).join('');
+return kpi([['Gói',t.plan],['Tính năng thêm (₫/tháng)',vnd(add)],['Giá/tháng (₫)',vnd(tp(t))]])+rows}
 function vTenPage(){const t=S.tenants.find(x=>x.id==S.te);if(!t||!S.data[t.id]){S.te=null;return vTen()}
-const k=TPS.some(x=>x[0]==S.tp)?S.tp:'info',rm=rmN(t),body=k=='info'?vTInfo(t):k=='rooms'?vCfg():k=='ota'?`<div class="card">${vCxA(t)}<div class="sec">Ánh xạ phòng và rate plan</div>${vMap(S.data[t.id],t.id,cxAdm(),true)}</div>`:vUsers();
+const k=TPS.some(x=>x[0]==S.tp)?S.tp:'info',rm=rmN(t),body=k=='info'?vTInfo(t):k=='rooms'?vCfg():k=='ota'?`<div class="card">${vCxA(t)}<div class="sec">Ánh xạ phòng và rate plan</div>${vMap(S.data[t.id],t.id,cxAdm(),true)}</div>`:k=='feat'?vTFeat(t):vUsers();
 return `<div class="row" style="margin-bottom:8px"><button class="btn" onclick="closeT()">← Khách hàng</button><span class="sp"></span><span class="chip ${t.status=='active'?'ok':'bad'}">${STL[t.status]}</span></div>
 <div class="card"><b style="font-size:18px">${esc(t.name)}</b><br><small>${t.type} · ${esc(t.city||'')} · ${t.region} · ${rm} phòng</small></div>
 ${kpi([['Gói',t.plan],['Giá/tháng (₫)',vnd(tp(t))],['Số phòng',rm],['Còn lại (ngày)',dl(t)<0?'0':dl(t)]])}
@@ -737,11 +748,13 @@ const over=S.tenants.filter(t=>t.status=='active'&&due(t)<t0);
 return kpi([['Số gói',C.length],['Khách đang dùng',S.tenants.filter(t=>t.status=='active').length],['Quá hạn thanh toán',over.length],['Cần thu',vnd(over.reduce((a,t)=>a+amt(t),0))]])+
 `<div class="card"><b>Danh mục gói cước (VND)</b><div class="sc"><table><tr><th>Gói</th><th>Phí nền/tháng</th><th>₫/phòng</th><th>₫/phòng từ phòng ${TIER+1}</th><th>Tài khoản</th><th>Kênh OTA</th><th>Phòng tối đa</th><th>Mô tả</th><th>Khách</th><th>MRR</th><th></th></tr>${cat}</table></div>${ed?`<div class="fr"><input id="npn" placeholder="Tên gói mới"><input id="npp" type="number" placeholder="Phí nền (₫)" style="width:120px"><input id="npr" type="number" placeholder="₫/phòng" style="width:100px"><input id="nps" type="number" class="sm" placeholder="Tài khoản"><input id="npc" type="number" class="sm" placeholder="Kênh OTA"><button class="btn p" onclick="addPlan()">Thêm gói</button></div>`:''}
 <div class="fr"><label class="mu">Phụ thu khi trả theo tháng (%) <input type="number" class="sm" value="${S.msur??20}" ${d} onchange="S.msur=+this.value;done()"></label></div></div>
+<div class="card"><b>Tính năng có trong gói</b><div class="sc"><table><tr><th>Gói</th>${FMS.map(m=>`<th>${MODS[m]}</th>`).join('')}</tr>${C.map(k=>`<tr><td><b>${esc(k)}</b></td>${FMS.map(m=>`<td><input type="checkbox" ${PF(k).includes(m)?'checked':''} ${d} onchange="setPF('${k}','${m}',this.checked)"></td>`).join('')}</tr>`).join('')}</table></div></div>
 <div class="card"><b>Thanh toán đăng ký</b><div class="sc"><table><tr><th>Khách hàng</th><th>Gói · chu kỳ</th><th>Số tiền kỳ tới</th><th>Đến hạn</th><th></th></tr>${bl}</table></div></div>
 <div class="card"><b>Hóa đơn đã thu gần đây</b>${S.inv.slice(-8).reverse().map(i=>rowR(`${esc((S.tenants.find(t=>t.id==i.t)||{name:'?'}).name)} · ${i.per}`,`${vnd(i.amt)} · ${i.date}`)).join('')||'<p class="mu">Chưa có.</p>'}</div>`}
 function addPlan(){const n=$('#npn').value.trim(),p=+$('#npp').value,r=+$('#npr').value,s=+$('#nps').value,c=+$('#npc').value;if(!n||!s||p<0||r<0||PLANS[n])return toast('Nhập tên (chưa trùng), phí nền, đơn giá/phòng, số tài khoản, số kênh');PLANS[n]={p,r,r2:r,s,c,mx:0,d:''};S.plans=PLANS;done()}
 
 function vRPrice(W){const ps=T.rp.filter(p=>p.on&&p.id!='bar');if(!ps.length)return '';return `<div class="card"><b>Giá theo rate plan</b> <small>(nghìn ₫, tính từ giá BAR)</small><div class="sc"><table class="g"><tr><th></th>${W.map(d=>`<th>${d.getDate()}/${d.getMonth()+1}</th>`).join('')}</tr>`+T.rooms.map(r=>ps.map(p=>`<tr><th class="rn">${esc(r.name)}<br><small>${esc(p.name)}</small></th>`+W.map(d=>`<td>${Math.round(rpPrice(r.id,fmt(d),p.id)/1000)}</td>`).join('')+'</tr>').join('')).join('')+'</table></div></div>'}
+function setPF(k,m,v){if(!can('plans'))return toast('Bạn không có quyền');const f=PF(k).filter(x=>x!=m);if(v)f.push(m);PLANS[k].f=FMS.filter(x=>f.includes(x));S.plans=PLANS;done()}
 function setPlan(k,f,v){PLANS[k][f]=v;S.plans=PLANS;done()}
 function delPlan(k){if(S.tenants.some(t=>t.plan==k))return toast('Còn khách hàng đang dùng gói này');if(Object.keys(PLANS).length<2)return toast('Cần ít nhất 1 gói');delete PLANS[k];done()}
 function payT(id){const t=S.tenants.find(x=>x.id==id),dd=due(t),nx=addMo(dd,mo(t.cycle));S.inv.push({id:uid(),t:id,amt:amt(t),date:fmt(D0),per:dd+' → '+nx});t.paidTo=nx;if(t.status=='trial')t.status='active';done()}
