@@ -243,5 +243,18 @@
  "🔑 Nhận phòng": "🔑 Checked in",
  "🚪 Trả phòng": "🚪 Checked out",
  "🚪 Khách đã trả phòng": "🚪 Guest checked out of room",
- ", cần dọn": ", needs cleaning"
+ ", cần dọn": ", needs cleaning",
+ "🔔 Bật thông báo để nhận tin cả khi đã đóng app hoặc khóa màn hình": "🔔 Turn on notifications to get them even when the app is closed or the screen is locked",
+ "Chưa bật được thông báo. Hãy kiểm tra mạng rồi thử lại.": "Could not turn on notifications. Check the connection and try again.",
+ "Đã gửi thông báo thử": "Test notification sent",
+ "Không gửi được. Hãy tắt rồi bật lại thông báo.": "Could not send. Turn notifications off and on again.",
+ "Đang bật trên thiết bị này, nhận được cả khi đã đóng app.": "On for this device, also when the app is closed.",
+ "Nhận thông báo cả khi đã đóng app hoặc khóa màn hình.": "Get notifications even when the app is closed or the screen is locked.",
+ "Trình duyệt đang chặn thông báo. Mở cài đặt của trang này trong trình duyệt, cho phép Thông báo rồi tải lại trang.": "The browser is blocking notifications. Open this site's settings in the browser, allow Notifications and reload.",
+ "Trên iPhone và iPad: mở trang bằng Safari, bấm nút Chia sẻ, chọn Thêm vào Màn hình chính, rồi mở Innsync từ biểu tượng vừa tạo và bật thông báo tại đây.": "On iPhone and iPad: open this page in Safari, tap Share, choose Add to Home Screen, then open Innsync from the new icon and turn on notifications here.",
+ "Trình duyệt này không hỗ trợ thông báo khi đã đóng app. Hãy dùng Chrome, Edge hoặc Safari bản mới.": "This browser does not support notifications while the app is closed. Use a recent Chrome, Edge or Safari.",
+ "Thông báo trên thiết bị này": "Notifications on this device",
+ "Bật thông báo": "Turn on notifications",
+ "Gửi thử": "Send test",
+ "Âm thanh báo": "Notification sound"
 }

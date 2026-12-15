@@ -86,5 +86,8 @@ docker compose exec app node --disable-warning=ExperimentalWarning src/accounts.
 - Đăng nhập được: Quản trị SaaS, Chủ khách sạn, nhân viên khách sạn. Các vai trò Dev, Hỗ trợ, Trưởng nhóm Sale, Sale chưa mở cho đến khi máy chủ giới hạn được dữ liệu của họ.
 - Khôi phục bản backup tạo **trước** khi có tài khoản thật sẽ đưa tài khoản demo và lớp `SITE_PASSWORD` trở lại; khi đó chạy lại `replace-demo`.
 
-## 10. Bí mật
+## 10. Thông báo đẩy
+Không cần cấu hình thêm: khóa gửi được tạo từ `DATA_KEY` (đổi `DATA_KEY` thì mọi thiết bị phải bật lại thông báo). Máy chủ cần ra được internet (HTTPS) tới Google, Apple, Mozilla, Microsoft. Kiểm tra lỗi: `docker compose logs app | grep push`.
+
+## 11. Bí mật
 Không gửi `.env`, `SITE_PASSWORD`, `DATA_KEY`, `BACKUP_PASSPHRASE`, mật khẩu root hay khóa riêng cho bất kỳ ai, kể cả trong chat. Khi cần hỗ trợ, dán log đã xóa các giá trị bí mật.

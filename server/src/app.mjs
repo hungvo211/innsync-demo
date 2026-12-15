@@ -3,10 +3,11 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { sha256, safeEqual } from './crypto.mjs';
 import { checkHash, makeSessions, mayLogin, mergeFrom, preHash, viewFor, wrapHash } from './auth.mjs';
+import { makePush, validSub } from './push.mjs';
 
 const MAX_BODY = 2 * 1024 * 1024;
 const MAX_STATE = 25 * 1024 * 1024;
-const STATIC = { '/': ['index.html', 'text/html; charset=utf-8'], '/index.html': ['index.html', 'text/html; charset=utf-8'], '/manifest.webmanifest': ['manifest.webmanifest', 'application/manifest+json'], '/icon.svg': ['icon.svg', 'image/svg+xml'] };
+const STATIC = { '/': ['index.html', 'text/html; charset=utf-8'], '/index.html': ['index.html', 'text/html; charset=utf-8'], '/manifest.webmanifest': ['manifest.webmanifest', 'application/manifest+json'], '/icon.svg': ['icon.svg', 'image/svg+xml'], '/icon-192.png': ['icon-192.png', 'image/png'], '/icon-512.png': ['icon-512.png', 'image/png'], '/sw.js': ['sw.js', 'text/javascript; charset=utf-8'] };
 
 function readJson(req, max = MAX_BODY) {
   return new Promise((resolve, reject) => {
@@ -35,6 +36,7 @@ export function createApp({ store, service, config, state }) {
   const badGate = limiter(10, 60_000);
   const tryIp = limiter(20, 300_000), tryUser = limiter(10, 300_000);
   const sessions = makeSessions(config.dataKey);
+  const push = state && state.subs ? makePush({ state, secret: config.dataKey, contact: /^https:/.test(config.publicUrl || '') ? config.publicUrl : 'https://innsync.vn', send: config.pushSend }) : null;
   const load = async () => { const cur = await state.get(); return { v: cur.v, doc: cur.doc ? JSON.parse(cur.doc) : null }; };
   let authOn = false;                                   // becomes true for good once real accounts exist
   const authMode = async () => authOn || (authOn = !!(state && ((await load()).doc || {}).nd));
@@ -67,6 +69,18 @@ export function createApp({ store, service, config, state }) {
       const r = await state.put(cur.v, JSON.stringify(cur.doc));
       return r.ok ? send(res, 200, { v: r.v }, { 'Set-Cookie': sessions.cookie(me) }) : send(res, 409, { error: 'Dữ liệu vừa thay đổi, hãy thử lại' });
     }
+    if (path === '/api/push' && push) {
+      if (method === 'GET') return send(res, 200, { key: push.key });
+      if (method !== 'POST') return send(res, 405, { error: 'method not allowed' });
+      if (!allow('push|' + me.id)) return send(res, 429, { error: 'too many requests' });
+      const b = await readJson(req, 8192);
+      if (b.remove) { if ((await state.subs.of([me.id])).some(r => r.endpoint === b.remove)) await state.subs.remove(b.remove); return send(res, 200, { ok: true }); }
+      if (b.test) return send(res, 200, { sent: await push.test(me.id) });
+      if (!validSub(b.sub)) return send(res, 400, { error: 'invalid subscription' });
+      await state.subs.save(me.id, { endpoint: b.sub.endpoint, keys: { p256dh: b.sub.keys.p256dh, auth: b.sub.keys.auth } });
+      for (const r of (await state.subs.of([me.id])).slice(10)) await state.subs.remove(r.endpoint);      // 10 newest devices per person
+      return send(res, 200, { ok: true });
+    }
     if (path !== '/api/state') return send(res, 404, { error: 'not found' });
     if (method === 'GET') {
       const want = url.searchParams.get('v');
@@ -78,7 +92,8 @@ export function createApp({ store, service, config, state }) {
     const b = await readJson(req, MAX_STATE), d = b.doc;
     if (!validState(b)) return send(res, 400, { error: 'invalid state' });
     if (b.v !== cur.v) return send(res, 409, { error: 'conflict', v: cur.v });
-    const r = await state.put(cur.v, JSON.stringify(await mergeFrom(me, cur.doc, d)));
+    const next = await mergeFrom(me, cur.doc, d), r = await state.put(cur.v, JSON.stringify(next));
+    if (r.ok && push) push.changed(cur.doc, next).catch(e => console.error('push failed:', e.message));
     return r.ok ? send(res, 200, { v: r.v }) : send(res, 409, { error: 'conflict', v: r.v });
   }
   const send = (res, status, body, extra = {}) => {
@@ -96,7 +111,7 @@ export function createApp({ store, service, config, state }) {
       if (path === '/healthz') return send(res, 200, { ok: true });
 
       // --- real accounts: server-side login, no site password ---
-      const auth = (path in STATIC || /^\/api\/(state|login|logout|password)$/.test(path)) && await authMode();
+      const auth = (path in STATIC || /^\/api\/(state|login|logout|password|push)$/.test(path)) && await authMode();
       if (auth && path.startsWith('/api/')) return await authApi(req, res, path, method, url);
 
       // --- web app + shared state (demo accounts only: gated by SITE_PASSWORD) ---

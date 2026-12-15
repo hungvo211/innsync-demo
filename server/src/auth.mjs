@@ -56,10 +56,11 @@ function activity(me, old, neu) {
   const keep = Date.now() - 30 * 864e5;
   return [...E.reverse(), ...(old.ev || []).filter(e => e.t > keep)].slice(0, 200);
 }
-const wants = (me, e) => e.u !== me.id && (me.role === 'owner' ? e.k !== 'rs' || e.r === 'hk' : me.role === 'front' ? e.k === 'rs' && e.r === 'hk' : me.role === 'hk' ? e.k === 'out' || (e.k === 'rs' && e.r !== 'hk') : false);
+export const wants = (me, e) => e.u !== me.id && (me.role === 'owner' ? e.k !== 'rs' || e.r === 'hk' : me.role === 'front' ? e.k === 'rs' && e.r === 'hk' : me.role === 'hk' ? e.k === 'out' || (e.k === 'rs' && e.r !== 'hk') : false);
 
 // ----- what each account may see -----
 const tenantIds = (u, doc) => u.role === 'admin' ? doc.tenants.map(t => t.id) : doc.tenants.filter(t => u.role === 'owner' ? u.org && t.org === u.org : t.id === u.t).map(t => t.id);
+export const hotelsOf = (u, doc) => u.role === 'owner' || STAFF.includes(u.role) ? tenantIds(u, doc) : [];
 const noHash = (u, me) => { const { ph, must, ...r } = u; return { ...r, ph: ph ? 1 : null, ...(must && u.id === me.id ? { must: 1 } : {}) }; };
 
 export function viewFor(me, doc) {

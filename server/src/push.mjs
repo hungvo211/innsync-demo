@@ -1,0 +1,49 @@
+// Web Push: sends the activity feed to phones, tablets and browsers, also while the app is closed.
+// The content is end-to-end encrypted for the device and holds no guest names (it passes Google/Apple/Mozilla/Microsoft servers).
+import { createECDH, createHmac, randomBytes } from 'node:crypto';
+import { wants, hotelsOf } from './auth.mjs';
+
+const HOSTS = /^(fcm\.googleapis\.com|[\w.-]+\.push\.services\.mozilla\.com|([\w-]+\.)?push\.apple\.com|[\w.-]+\.notify\.windows\.com)$/;
+export function validSub(s) {
+  try { const u = new URL(s.endpoint); return u.protocol === 'https:' && !u.port && HOSTS.test(u.hostname) && s.endpoint.length < 1000 && /^[\w-]{80,100}=?$/.test(s.keys.p256dh) && /^[\w-]{16,30}={0,2}$/.test(s.keys.auth); } catch { return false; }
+}
+const ST = { dirty: 'Chưa dọn', clean: 'Đã dọn', repair: 'Cần sửa chữa' };
+export function message(e, role, hotel) {
+  const m = (e.m || []).join(', '), L = { new: 'Đặt phòng mới', cancel: 'Hủy đặt phòng', restore: 'Khôi phục đặt phòng', in: 'Nhận phòng', out: 'Trả phòng' };
+  const title = e.k === 'rs' ? `Phòng ${m}: ${ST[e.s] || ''}` : role === 'hk' ? `Phòng ${m} đã trả, cần dọn` : `${L[e.k] || 'Innsync'} ${e.c || ''}`.trim();
+  return { id: e.id, title, body: [e.k !== 'rs' && role !== 'hk' && m ? 'Phòng ' + m : '', e.by, hotel].filter(Boolean).join(' · ') };
+}
+
+export function makePush({ state, secret, contact, send }) {
+  // the key pair comes from DATA_KEY, so it survives updates and needs no extra setting
+  const priv = secret ? createHmac('sha256', secret).update('innsync-vapid-v1').digest() : randomBytes(32);
+  const ec = createECDH('prime256v1'); ec.setPrivateKey(priv);
+  const pub = ec.getPublicKey('base64url'), vapidDetails = { subject: contact, publicKey: pub, privateKey: priv.toString('base64url') };
+  let wp; send ||= async (sub, body) => { wp ||= (await import('web-push')).default; return wp.sendNotification(sub, body, { vapidDetails, TTL: 3600, urgency: 'high', timeout: 10000 }); };
+  const one = async (row, msg) => {
+    try { await send(JSON.parse(row.sub), JSON.stringify(msg)); return true; }
+    catch (e) { if (e.statusCode === 404 || e.statusCode === 410) await state.subs.remove(row.endpoint); else console.error('push failed:', e.statusCode || e.code || e.message); return false; }
+  };
+  return {
+    key: pub, vapidDetails,
+    async test(uid) { let n = 0; for (const r of await state.subs.of([uid])) if (await one(r, { id: 'test' + Date.now(), test: 1, title: 'Innsync', body: 'Thông báo đã hoạt động trên thiết bị này.' })) n++; return n; },
+    // after a save: every new feed entry goes to the people it concerns
+    async changed(before, after) {
+      const jobs = [];
+      for (const t of after.tenants) {
+        const old = new Set(((before.data[t.id] || {}).ev || []).map(e => e.id)), add = ((after.data[t.id] || {}).ev || []).filter(e => !old.has(e.id));
+        if (!add.length) continue;
+        for (const u of after.users) {
+          if (u.status === 'locked' || !hotelsOf(u, after).includes(t.id)) continue;
+          const mine = add.filter(e => wants(u, e)); if (!mine.length) continue;
+          const msgs = mine.slice(0, 3).map(e => message(e, u.role, t.name));
+          if (mine.length > 3) msgs[2] = { id: mine[2].id, title: `${mine.length - 2} thông báo khác`, body: t.name };
+          jobs.push([u.id, msgs]);
+        }
+      }
+      if (!jobs.length) return;
+      const rows = await state.subs.of(jobs.map(j => j[0]));
+      await Promise.all(rows.flatMap(r => jobs.filter(j => j[0] === r.uid).flatMap(j => j[1].map(m => one(r, m)))));
+    },
+  };
+}

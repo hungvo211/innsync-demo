@@ -11,8 +11,9 @@ const hotel = g => ({ rooms: [{ id: 'r1', name: 'Deluxe', base: 1000000, units: 
 const demo = () => ({ users: [{ id: 'u0', un: 'admin', name: 'A', role: 'admin', ph: 'a'.repeat(64) }, { id: 'u10', un: 'sale.quan', name: 'Q', role: 'sale' }, { id: 'real1', un: 'thu.ha', name: 'H', role: 'sale', mgr: 'u9' }],
   tenants: [{ id: 't1', org: 'o1', name: 'One', note: 'internal' }, { id: 't2', org: 'o2', name: 'Two' }], orgs: [{ id: 'o1', sale: 'u10', note: 'secret note' }, { id: 'o2', sale: 'real1' }],
   inv: [{ id: 'i1', t: 't1' }, { id: 'i2', t: 't2' }], alog: [{ t: 1, u: 'x', n: 'X' }], plans: {}, data: { t1: hotel('G1'), t2: hotel('G2') } });
+const sent = [];
 const st = sqliteState(':memory:');
-const app = createApp({ store: null, service: null, state: st, config: { corsOrigin: '*', channexKey: '', sitePassword: 'gate', webRoot: new URL('../../', import.meta.url).pathname, dataKey: 'k'.repeat(40) } });
+const app = createApp({ store: null, service: null, state: st, config: { corsOrigin: '*', channexKey: '', sitePassword: 'gate', webRoot: new URL('../../', import.meta.url).pathname, dataKey: 'k'.repeat(40), pushSend: async (sub, body) => { if (/gone/.test(sub.endpoint)) throw Object.assign(new Error('gone'), { statusCode: 410 }); sent.push([sub.endpoint.split('/').pop(), JSON.parse(body)]); } } });
 await new Promise(r => app.listen(0, '127.0.0.1', r));
 const base = 'http://127.0.0.1:' + app.address().port;
 after(() => app.close());
@@ -106,6 +107,21 @@ test('activity feed: written by the server, each role gets only its own kind, no
   assert.deepEqual(await feed(hk), ['out', 'rs:dirty']);
   const ev = (await stored()).data.t1.ev; assert.ok(!/Secret|fake/.test(JSON.stringify(ev)));
   const x = await get(desk); x.doc.data.t1.rs["1')"] = { st: 'dirty' }; assert.equal(await put(desk, x.v, x.doc), 400);
+});
+
+test('push: goes only to the people concerned, without guest names; foreign addresses refused', async () => {
+  const own = (await login('chu.demo', pw['chu.demo'])).cookie, desk = (await login('letan.moi', pw['letan.moi'])).cookie, hk = (await login('buong.phong', pw['buong.phong'])).cookie;
+  const sub = n => ({ endpoint: 'https://fcm.googleapis.com/fcm/send/' + n, keys: { p256dh: 'B'.repeat(87), auth: 'A'.repeat(22) } }), post = async (c, b) => (await call('POST', '/api/push', b, c)).status;
+  assert.equal((await call('GET', '/api/push')).status, 401); assert.match((await (await call('GET', '/api/push', null, hk)).json()).key, /^B[\w-]{86}$/);
+  for (const e of ['http://fcm.googleapis.com/x', 'https://localhost/x', 'https://169.254.169.254/x', 'https://fcm.googleapis.com.evil.example/x']) assert.equal(await post(hk, { sub: { ...sub('x'), endpoint: e } }), 400);
+  assert.equal(await post(own, { sub: sub('own') }), 200); assert.equal(await post(desk, { sub: sub('desk') }), 200); assert.equal(await post(hk, { sub: sub('hk') }), 200); assert.equal(await post(hk, { sub: sub('gone') }), 200);
+  const act = async (c, f) => { const x = await get(c); f(x.doc.data.t1); sent.length = 0; assert.equal(await put(c, x.v, x.doc), 200); await new Promise(r => setTimeout(r, 60)); return sent.map(x => x[0] + ': ' + x[1].title).sort(); };
+  assert.deepEqual(await act(desk, d => d.book.push({ id: 'b8', code: 'BK00008', guest: 'Secret Name', ci: '2026-12-20', co: '2026-12-21', ch: 'direct', st: 'ok', ph: 'in', rooms: [{ t: 'r1', u: '101' }] })), ['own: Đặt phòng mới BK00008']);
+  assert.deepEqual(await act(desk, d => { d.book.at(-1).ph = 'out'; d.rs['101'] = { st: 'dirty' }; }), ['hk: Phòng 101 đã trả, cần dọn', 'own: Trả phòng BK00008']);
+  assert.ok(!/Secret/.test(JSON.stringify(sent))); assert.equal((await st.subs.of([(await get(hk)).me])).length, 1);          // dead address dropped
+  assert.deepEqual(await act(hk, d => { d.rs['101'] = { st: 'clean' }; }), ['desk: Phòng 101: Đã dọn', 'own: Phòng 101: Đã dọn']);
+  assert.equal(await post(desk, { remove: sub('hk').endpoint }), 200); assert.equal((await st.subs.of([(await get(hk)).me])).length, 1);   // not somebody else's
+  assert.equal(await post(desk, { remove: sub('desk').endpoint }), 200); assert.deepEqual(await act(hk, d => { d.rs['101'] = { st: 'repair' }; }), ['own: Phòng 101: Cần sửa chữa']);
 });
 
 test('admin: full view without hashes, can reset and lock, cannot lose the own account or rewrite the log', async () => {

@@ -4,7 +4,7 @@ WORKDIR /app
 COPY server/package.json server/package-lock.json ./
 RUN npm ci --omit=dev
 COPY server/src ./src
-COPY index.html manifest.webmanifest icon.svg ./web/
+COPY index.html manifest.webmanifest icon.svg icon-192.png icon-512.png sw.js ./web/
 RUN mkdir -p /data && chown node:node /data
 ENV NODE_ENV=production WEB_ROOT=/app/web DB_PATH=/data/innsync.db PORT=10000
 USER node

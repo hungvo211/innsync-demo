@@ -8,8 +8,14 @@ export function sqliteState(path) {
   if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
   const db = new DatabaseSync(path);
   db.exec('CREATE TABLE IF NOT EXISTS app_state (id INTEGER PRIMARY KEY CHECK (id=1), v INTEGER NOT NULL, doc TEXT NOT NULL)');
+  db.exec('CREATE TABLE IF NOT EXISTS push_subs (endpoint TEXT PRIMARY KEY, uid TEXT NOT NULL, sub TEXT NOT NULL, at INTEGER NOT NULL)');
   return {
     kind: 'sqlite',
+    subs: {
+      async save(uid, sub) { db.prepare('INSERT INTO push_subs (endpoint, uid, sub, at) VALUES (?, ?, ?, ?) ON CONFLICT (endpoint) DO UPDATE SET uid=excluded.uid, sub=excluded.sub, at=excluded.at').run(sub.endpoint, uid, JSON.stringify(sub), Date.now()); },
+      async remove(endpoint) { db.prepare('DELETE FROM push_subs WHERE endpoint=?').run(endpoint); },
+      async of(uids) { return uids.length ? db.prepare(`SELECT endpoint, uid, sub FROM push_subs WHERE uid IN (${uids.map(() => '?').join(',')}) ORDER BY at DESC`).all(...uids) : []; },
+    },
     async get() { const r = db.prepare('SELECT v, doc FROM app_state WHERE id=1').get(); return r ? { v: r.v, doc: r.doc } : { v: 0, doc: null }; },
     async put(expected, doc) {
       db.exec('BEGIN IMMEDIATE');
@@ -33,8 +39,14 @@ export async function pgState(url) {
   // Idle connections drop when Postgres restarts; without this handler Node exits. The pool reconnects on the next query.
   pool.on('error', e => console.error('postgres connection lost:', e.message));
   await pool.query('CREATE TABLE IF NOT EXISTS app_state (id INTEGER PRIMARY KEY CHECK (id=1), v INTEGER NOT NULL, doc TEXT NOT NULL)');
+  await pool.query('CREATE TABLE IF NOT EXISTS push_subs (endpoint TEXT PRIMARY KEY, uid TEXT NOT NULL, sub TEXT NOT NULL, at BIGINT NOT NULL)');
   return {
     kind: 'postgres',
+    subs: {
+      async save(uid, sub) { await pool.query('INSERT INTO push_subs (endpoint, uid, sub, at) VALUES ($1, $2, $3, $4) ON CONFLICT (endpoint) DO UPDATE SET uid=excluded.uid, sub=excluded.sub, at=excluded.at', [sub.endpoint, uid, JSON.stringify(sub), Date.now()]); },
+      async remove(endpoint) { await pool.query('DELETE FROM push_subs WHERE endpoint=$1', [endpoint]); },
+      async of(uids) { return (await pool.query('SELECT endpoint, uid, sub FROM push_subs WHERE uid = ANY($1) ORDER BY at DESC', [uids])).rows; },
+    },
     async get() { const r = await pool.query('SELECT v, doc FROM app_state WHERE id=1'); return r.rows[0] ? { v: r.rows[0].v, doc: r.rows[0].doc } : { v: 0, doc: null }; },
     async put(expected, doc) {
       if (expected === 0) {
