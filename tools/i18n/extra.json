@@ -256,10 +256,15 @@
  "Bật thông báo": "Turn on notifications",
  "Gửi thử": "Send test",
  "Âm thanh báo": "Notification sound",
- "🔔 Bật thông báo khi đã đóng app": "🔔 Get notifications when the app is closed",
+ "🔔 Bật thông báo khi đã đóng app": "🔔 Turn on notifications",
  "Nhận tin cả khi khóa màn hình": "Also while the screen is locked",
  "thông báo mới": "new notifications",
  "thông báo khác": "more notifications",
  "Và $": "And $",
- "Và": "And"
+ "Và": "And",
+ "Nhập sai nhiều lần. Vui lòng thử lại sau 5 phút.": "Too many attempts. Please try again in 5 minutes.",
+ "Vai trò này chưa được mở trên hệ thống thật.": "This role is not open on the live system yet.",
+ "Mật khẩu mới tối thiểu 8 ký tự và phải khác mật khẩu cũ": "The new password needs at least 8 characters and must differ from the old one",
+ "Dữ liệu vừa thay đổi, hãy thử lại": "The data has just changed, please try again",
+ "Hãy đổi mật khẩu ban đầu trước": "Change the initial password first"
 }

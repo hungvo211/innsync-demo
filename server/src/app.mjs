@@ -77,7 +77,7 @@ export function createApp({ store, service, config, state }) {
       if (b.remove) { if ((await state.subs.of([me.id])).some(r => r.endpoint === b.remove)) await state.subs.remove(b.remove); return send(res, 200, { ok: true }); }
       if (b.test) return send(res, 200, { sent: await push.test(me.id) });
       if (!validSub(b.sub)) return send(res, 400, { error: 'invalid subscription' });
-      await state.subs.save(me.id, { endpoint: b.sub.endpoint, keys: { p256dh: b.sub.keys.p256dh, auth: b.sub.keys.auth } });
+      await state.subs.save(me.id, { endpoint: b.sub.endpoint, keys: { p256dh: b.sub.keys.p256dh, auth: b.sub.keys.auth }, lang: b.lang === 'en' ? 'en' : 'vi' });
       for (const r of (await state.subs.of([me.id])).slice(10)) await state.subs.remove(r.endpoint);      // 10 newest devices per person
       return send(res, 200, { ok: true });
     }

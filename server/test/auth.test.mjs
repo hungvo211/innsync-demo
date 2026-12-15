@@ -114,12 +114,12 @@ test('push: goes only to the people concerned, without guest names; foreign addr
   const sub = n => ({ endpoint: 'https://fcm.googleapis.com/fcm/send/' + n, keys: { p256dh: 'B'.repeat(87), auth: 'A'.repeat(22) } }), post = async (c, b) => (await call('POST', '/api/push', b, c)).status;
   assert.equal((await call('GET', '/api/push')).status, 401); assert.match((await (await call('GET', '/api/push', null, hk)).json()).key, /^B[\w-]{86}$/);
   for (const e of ['http://fcm.googleapis.com/x', 'https://localhost/x', 'https://169.254.169.254/x', 'https://fcm.googleapis.com.evil.example/x']) assert.equal(await post(hk, { sub: { ...sub('x'), endpoint: e } }), 400);
-  assert.equal(await post(own, { sub: sub('own') }), 200); assert.equal(await post(desk, { sub: sub('desk') }), 200); assert.equal(await post(hk, { sub: sub('hk') }), 200); assert.equal(await post(hk, { sub: sub('gone') }), 200);
+  assert.equal(await post(own, { sub: sub('own') }), 200); assert.equal(await post(desk, { sub: sub('desk'), lang: 'en' }), 200); assert.equal(await post(hk, { sub: sub('hk') }), 200); assert.equal(await post(hk, { sub: sub('gone') }), 200);
   const act = async (c, f) => { const x = await get(c); f(x.doc.data.t1); sent.length = 0; assert.equal(await put(c, x.v, x.doc), 200); await new Promise(r => setTimeout(r, 60)); return sent.map(x => x[0] + ': ' + x[1].title).sort(); };
   assert.deepEqual(await act(desk, d => d.book.push({ id: 'b8', code: 'BK00008', guest: 'Secret Name', ci: '2026-12-20', co: '2026-12-21', ch: 'direct', st: 'ok', ph: 'in', rooms: [{ t: 'r1', u: '101' }] })), ['own: Đặt phòng mới BK00008']);
   assert.deepEqual(await act(desk, d => { d.book.at(-1).ph = 'out'; d.rs['101'] = { st: 'dirty' }; }), ['hk: Phòng 101 đã trả, cần dọn', 'own: Trả phòng BK00008']);
   assert.ok(!/Secret/.test(JSON.stringify(sent))); assert.equal((await st.subs.of([(await get(hk)).me])).length, 1);          // dead address dropped
-  assert.deepEqual(await act(hk, d => { d.rs['101'] = { st: 'clean' }; }), ['desk: Phòng 101: Đã dọn', 'own: Phòng 101: Đã dọn']);
+  assert.deepEqual(await act(hk, d => { d.rs['101'] = { st: 'clean' }; }), ['desk: Room 101: Clean', 'own: Phòng 101: Đã dọn']);
   assert.equal(await post(desk, { remove: sub('hk').endpoint }), 200); assert.equal((await st.subs.of([(await get(hk)).me])).length, 1);   // not somebody else's
   assert.equal(await post(desk, { remove: sub('desk').endpoint }), 200); assert.deepEqual(await act(hk, d => { d.rs['101'] = { st: 'repair' }; }), ['own: Phòng 101: Cần sửa chữa']);
 });

@@ -139,7 +139,7 @@ html{-webkit-tap-highlight-color:transparent}body{overscroll-behavior-y:none}.bt
 .tab{width:100%;text-align:left;border-radius:12px;box-shadow:none;border-color:transparent;background:transparent}.tab:hover{transform:none;background:var(--as)}.tab.on{box-shadow:0 4px 12px rgba(15,118,110,.25)}
 main{grid-area:main;max-width:1200px;width:100%;margin:0;padding:16px 20px}}
 @media(max-width:640px){
-.tabs{display:none}.top .chip,.top>.btn:not(.bell){display:none}.bell{min-width:44px;min-height:40px}.top{padding:10px 12px calc(10px)}
+.tabs{display:none}.top .chip,.top>.btn:not(.bell),.top>.btn.lgb{display:none!important}.top{flex-wrap:nowrap}.bell{min-width:44px;min-height:40px}.top{padding:10px 12px calc(10px)}
 #app{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
 .bn{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:12;background:var(--cd);border-top:1px solid var(--bd);padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 16px rgba(16,24,40,.08)}
 .bn button{flex:1;border:0;background:none;color:var(--mu);font:inherit;font-size:11px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;border-radius:12px;min-width:0}
@@ -327,7 +327,7 @@ const pshFlag=v=>{try{if(v===undefined)return localStorage.getItem('hd2.push');l
 iOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1),pshCan=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 async function pshSub(){const g=await navigator.serviceWorker.ready,k=(await(await pshApi()).json()).key,raw=Uint8Array.from(atob(k.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));let s=await g.pushManager.getSubscription();
 if(s&&s.options.applicationServerKey&&String(new Uint8Array(s.options.applicationServerKey))!=String(raw)){await s.unsubscribe();s=null}
-if(!s)s=await g.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:raw});const r=await pshApi({sub:s.toJSON()});if(r.status!=200)throw new Error('sub');PSH='on';pshFlag('1')}
+if(!s)s=await g.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:raw});const r=await pshApi({sub:s.toJSON(),lang:window.__L||'vi'});if(r.status!=200)throw new Error('sub');PSH='on';pshFlag('1')}
 async function pshInit(){if(!ntOn())return;['pointerdown','keydown'].forEach(v=>document.addEventListener(v,sndGo,true));ntTitle();
 if(!pshCan()){PSH=iOS()?'ios':'none';return}
 try{await navigator.serviceWorker.register('/sw.js');navigator.serviceWorker.addEventListener('message',e=>{const d=e.data||{};if(d.innsync=='refresh')srvPoll();if(d.innsync=='open')srvPoll().then(()=>d.id?ntGo(d.id):ntOpen())})}catch(e){PSH='none';return}
@@ -378,10 +378,20 @@ const IDLE=30*60*1000;let S,BROKEN=false,RAW=null;
 const SHARED=['tenants','users','data','plans','inv','orgs','pv','msur','sv','alog','nd'];
 let SRV=false,SV=0,SLAST='',SPEND=null,SBUSY=false,SIT=0,SJ=null,ME=null,NEED=false;
 try{if(typeof XMLHttpRequest!='undefined'&&typeof location!='undefined'&&/^https?:/.test(location.protocol)){const x=new XMLHttpRequest();x.open('GET','/api/state',false);x.send();if(x.status==200&&/json/.test(x.getResponseHeader('Content-Type')||'')){const j=JSON.parse(x.responseText);if(j&&typeof j.v=='number'&&'doc' in j){SJ=j;SRV=true;SV=j.v;ME=j.me||null}}else if(x.status==401&&/json/.test(x.getResponseHeader('Content-Type')||'')&&JSON.parse(x.responseText).login){SJ={v:0,doc:null};SRV=NEED=true}}}catch(e){}
+// Shared data is always stored in Vietnamese; the English screen converts the fixed choices (not typed text) on the way in and out.
+// LV is written with escapes so that the English build leaves it alone; LC is the same list in the language of this build.
+const LV=['Mi\u1ec1n B\u1eafc','Mi\u1ec1n Trung','Mi\u1ec1n Nam','Kh\u00e1ch s\u1ea1n','Gi\u1edbi thi\u1ec7u','Sale ch\u1ee7 \u0111\u1ed9ng','\u0110\u1ed1i t\u00e1c / \u0110\u1ea1i l\u00fd','S\u1ef1 ki\u1ec7n','Kh\u00e1c','Th\u00e1ng','Qu\u00fd','N\u0103m','Chuy\u1ec3n kho\u1ea3n','Ti\u1ec1n m\u1eb7t','Th\u1ebb','OTA thu h\u1ed9','H\u1ec7 th\u1ed1ng'],LC=['Miền Bắc','Miền Trung','Miền Nam','Khách sạn','Giới thiệu','Sale chủ động','Đối tác / Đại lý','Sự kiện','Khác','Tháng','Quý','Năm','Chuyển khoản','Tiền mặt','Thẻ','OTA thu hộ','Hệ thống'];
+function lngMap(o,from,to){if(LV[0]===LC[0]||!o)return o;const g=v=>{const i=from.indexOf(v);return i<0?v:to[i]},O={...o};
+if(o.tenants)O.tenants=o.tenants.map(t=>({...t,region:g(t.region),type:g(t.type),cycle:g(t.cycle)}));
+if(o.orgs)O.orgs=o.orgs.map(x=>({...x,src:g(x.src)}));
+if(o.data)O.data=Object.fromEntries(Object.entries(o.data).map(([k,d])=>[k,{...d,...(d.book?{book:d.book.map(b=>b.pay?{...b,pay:b.pay.map(q=>({...q,m:g(q.m)}))}:b)}:{}),...(d.rs?{rs:Object.fromEntries(Object.entries(d.rs).map(([u,x])=>[u,{...x,by:g(x.by)}]))}:{})}]));return O}
+const lngIn=o=>lngMap(o,LV,LC),lngOut=o=>lngMap(o,LC,LV);
+// texts that come from the server
+const trS=m=>{if(LV[0]===LC[0]||!window.__X)return m;const x=window.__X.find(a=>a[0]==m);return x?x[1]:m};
 const uiLoad=()=>{try{return JSON.parse(localStorage.getItem('hd2.ui'))||{}}catch(e){return{}}};
 const uiKeys=()=>{const u={};for(const k in S)if(!SHARED.includes(k))u[k]=S[k];return u};
-const shStr=()=>{const o={};SHARED.forEach(k=>{if(k in S)o[k]=S[k]});return JSON.stringify(o)};
-try{RAW=SRV?(SJ.doc?JSON.stringify(SJ.doc):null):localStorage.getItem('hd2');if(RAW){S=JSON.parse(RAW);if(!S||!Array.isArray(S.users)||!Array.isArray(S.tenants)||!S.data||typeof S.data!='object'||!S.tenants.every(t=>{const d=S.data[t.id];return d&&Array.isArray(d.rooms)&&Array.isArray(d.book)&&d.cal&&typeof d.cal=='object'}))throw 0}}catch(e){BROKEN=true;S=null}
+const shStr=()=>{const o={};SHARED.forEach(k=>{if(k in S)o[k]=S[k]});return JSON.stringify(SRV?lngOut(o):o)};
+try{RAW=SRV?(SJ.doc?JSON.stringify(lngIn(SJ.doc)):null):localStorage.getItem('hd2');if(RAW){S=JSON.parse(RAW);if(!S||!Array.isArray(S.users)||!Array.isArray(S.tenants)||!S.data||typeof S.data!='object'||!S.tenants.every(t=>{const d=S.data[t.id];return d&&Array.isArray(d.rooms)&&Array.isArray(d.book)&&d.cal&&typeof d.cal=='object'}))throw 0}}catch(e){BROKEN=true;S=null}
 if(!S)S=seed();
 if(NEED){S.users=[];S.nd=1}
 if(SRV&&!BROKEN)S=Object.assign(S,{cur:null,tab:'dash',tsel:(S.tenants[0]||{}).id,sel:null},uiLoad());
@@ -396,7 +406,7 @@ if(window.__XD)save();
 function warnSrv(m){try{let e=document.getElementById('sv');if(m&&!e){e=document.createElement('div');e.id='sv';e.style.cssText='position:fixed;left:0;right:0;top:0;z-index:98;background:#b3261e;color:#fff;padding:8px 12px;font:600 13px Inter,sans-serif;text-align:center';document.body.appendChild(e)}if(m)e.textContent=m;else if(e)e.remove()}catch(e){}}
 async function srvOut(){const out=()=>{try{localStorage.removeItem('hd2.ui')}catch(e){}location.reload()};try{if(SPEND!==null)await srvFlush();await fetch('/api/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})}catch(e){}out()}
 function srvQueue(){if(!SRV||NEED)return;const n=shStr();if(n===SLAST&&SPEND===null)return;SPEND=n===SLAST?null:n;clearTimeout(SIT);if(SPEND!==null)SIT=setTimeout(srvFlush,300)}
-function srvApply(j,msg){const ui=uiKeys();S=Object.assign({},j.doc,ui);try{mig()}catch(e){}SV=j.v;SLAST=shStr();SPEND=null;if(msg)toast(msg);render();ntPop()}
+function srvApply(j,msg){const ui=uiKeys();S=Object.assign({},lngIn(j.doc),ui);try{mig()}catch(e){}SV=j.v;SLAST=shStr();SPEND=null;if(msg)toast(msg);render();ntPop()}
 // base = last version both sides knew, mine = this screen, rem = what somebody else saved meanwhile. null = both changed the same thing
 function srvMerge(base,mine,rem){const J=JSON.stringify,soft=['dirty','log','ch','cx','gv'],out={...rem};
 const pick=(b,m,r)=>{const x=J(m),y=J(b),z=J(r);return x===y?r:z===y||x===z?m:undefined};
@@ -406,15 +416,15 @@ if(!b||!m||!r){const v=pick(b,m,r);if(v===undefined&&(b||m)&&J(b)!==J(m))return 
 const d=out.data[id]={...r};for(const k of Object.keys(m)){if(k=='ev')continue;let v=pick(b[k],m[k],r[k]);if(v===undefined&&J(m[k])!==undefined){if(soft.includes(k))v=m[k];
 else if(k=='rs'){v={...r.rs};for(const u of Object.keys(m.rs)){const q=pick((b.rs||{})[u],m.rs[u],(r.rs||{})[u]);if(q===undefined)return null;v[u]=q}}else return null}
 if(v!==undefined)d[k]=v}}return out}
-function srvRebase(g){try{const mine=JSON.parse(shStr()),base=JSON.parse(SLAST),ui=uiKeys(),keep=S;S=Object.assign({},g.doc,ui);mig();const rs=shStr(),m=srvMerge(base,mine,JSON.parse(rs));if(!m){S=keep;return false}
-S=Object.assign({},m,ui);mig();SV=g.v;SLAST=rs;SPEND=shStr();render();ntPop();return true}catch(e){return false}}
+function srvRebase(g){try{const mine=JSON.parse(shStr()),base=JSON.parse(SLAST),ui=uiKeys(),keep=S;S=Object.assign({},lngIn(g.doc),ui);mig();const rs=shStr(),m=srvMerge(base,mine,JSON.parse(rs));if(!m){S=keep;return false}
+S=Object.assign({},lngIn(m),ui);mig();SV=g.v;SLAST=rs;SPEND=shStr();render();ntPop();return true}catch(e){return false}}
 let STRY=0;
 async function srvFlush(){if(!SRV||SBUSY||SPEND===null||(ME&&U&&U.must))return;SBUSY=true;const js=SPEND;let again=false;
 try{const r=await fetch('/api/state',{method:'PUT',headers:{'Content-Type':'application/json'},body:'{"v":'+SV+',"doc":'+js+'}'});
 if(r.status==200){const j=await r.json();SV=j.v;STRY=0;SLAST=js;if(SPEND===js)SPEND=null;else again=true;warnSrv(null)}
 else if(r.status==409){const g=await(await fetch('/api/state')).json();SBUSY=false;if(!g.doc){if(ME)return srvOut();throw 0}if(ME&&STRY++<5&&srvRebase(g))return srvFlush();STRY=0;SPEND=null;srvApply(g,'Dữ liệu vừa được người khác cập nhật nên đã tải lại bản mới. Hãy thực hiện lại thao tác vừa rồi.');return}
 else if(r.status==401&&ME){SPEND=null;SBUSY=false;return srvOut()}
-else if(ME&&(r.status==400||r.status==403)){SPEND=null;const er=(await r.json()).error,g=await(await fetch('/api/state')).json();SBUSY=false;if(g.doc)srvApply(g,'Không lưu được: '+er);return}
+else if(ME&&(r.status==400||r.status==403)){SPEND=null;const er=(await r.json()).error,g=await(await fetch('/api/state')).json();SBUSY=false;if(g.doc)srvApply(g,'Không lưu được: '+trS(er));return}
 else if(r.status==401)warnSrv('Phiên truy cập hết hạn, hãy tải lại trang và nhập lại mật khẩu truy cập');
 else warnSrv('Máy chủ lỗi '+r.status+': thay đổi chưa được lưu, đang thử lại')}
 catch(e){warnSrv('Mất kết nối máy chủ: thay đổi chưa được lưu, đang thử lại')}
@@ -451,14 +461,14 @@ function quick(un){$('#lu').value=un;$('#lp').value=DEMOPW;doLogin()}
 async function doLogin(e){if(e)e.preventDefault();const er=$('#lerr'),un=$('#lu').value.trim().toLowerCase(),pw=$('#lp').value;er.textContent='';
 if(Date.now()<FAILS.until){er.textContent='Nhập sai nhiều lần. Vui lòng thử lại sau '+Math.ceil((FAILS.until-Date.now())/1000)+' giây.';return}
 if(!un||!pw){er.textContent='Nhập tên đăng nhập và mật khẩu.';return}
-if(NEED){$('#lgo').disabled=true;try{const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({un,pw})});if(r.status==200){localStorage.setItem('hd2.ui','{}');location.reload();return}er.textContent=(await r.json()).error||'Máy chủ lỗi, hãy thử lại.'}catch(e){er.textContent='Không kết nối được máy chủ.'}$('#lgo').disabled=false;return}
+if(NEED){$('#lgo').disabled=true;try{const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({un,pw})});if(r.status==200){localStorage.setItem('hd2.ui','{}');location.reload();return}er.textContent=trS((await r.json()).error)||'Máy chủ lỗi, hãy thử lại.'}catch(e){er.textContent='Không kết nối được máy chủ.'}$('#lgo').disabled=false;return}
 if(!(window.crypto&&crypto.subtle)){er.textContent='Trình duyệt này không hỗ trợ đăng nhập an toàn. Hãy mở bằng liên kết https.';return}
 const u=S.users.find(x=>x.un==un),ok=u&&u.ph&&(await H(u.id,pw))===u.ph;
 if(!ok){FAILS.n++;if(FAILS.n>=5){FAILS.until=Date.now()+30000;FAILS.n=0}svF();er.textContent='Sai tên đăng nhập hoặc mật khẩu.';return}
 if(u.status=='locked'){er.textContent='Tài khoản đang bị khóa. Liên hệ quản trị viên Innsync.';return}
 FAILS.n=0;svF();login(u.id)}
 function vPwm(){return `<div class="mo" onclick="if(event.target===this&&!U.must){S.pwm=0;done()}"><div class="md" style="max-width:420px"><div class="mh"><div style="flex:1"><b>Đổi mật khẩu</b><br><small>${esc(U.name)} · @${esc(U.un||'')}</small></div>${U.must?`<button class="btn s" onclick="logout()">Thoát</button>`:`<button class="btn s" onclick="S.pwm=0;done()">✕</button>`}</div><div class="mb">${U.must?`<div class="note">Đây là mật khẩu ban đầu. Hãy đặt mật khẩu riêng của bạn để tiếp tục.</div>`:''}<div class="g2" style="grid-template-columns:1fr"><label class="fld"><span>Mật khẩu hiện tại</span><input id="pw0" type="password" autocomplete="current-password"></label><label class="fld"><span>Mật khẩu mới (tối thiểu 8 ký tự)</span><input id="pw1" type="password" autocomplete="new-password"></label><label class="fld"><span>Nhập lại mật khẩu mới</span><input id="pw2" type="password" autocomplete="new-password"></label></div></div><div class="mf"><span class="sp"></span><button class="btn p" onclick="savePw()">Lưu mật khẩu</button></div></div></div>`}
-async function savePw(){const a=$('#pw0').value,b=$('#pw1').value,c=$('#pw2').value;if(!ME&&(!U.ph||(await H(U.id,a))!==U.ph))return toast('Mật khẩu hiện tại không đúng');if(b.length<8)return toast('Mật khẩu mới tối thiểu 8 ký tự');if(b!==c)return toast('Nhập lại mật khẩu chưa khớp');if(b===a)return toast('Mật khẩu mới phải khác mật khẩu cũ');if(ME){try{if(SPEND!==null&&!U.must)await srvFlush();const r=await fetch('/api/password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({old:a,new:b})});if(r.status!=200)return toast((await r.json()).error||'Máy chủ lỗi, hãy thử lại.');S.pwm=0;localStorage.setItem('hd2.ui',JSON.stringify(uiKeys()));location.reload()}catch(e){toast('Không kết nối được máy chủ.')}return}
+async function savePw(){const a=$('#pw0').value,b=$('#pw1').value,c=$('#pw2').value;if(!ME&&(!U.ph||(await H(U.id,a))!==U.ph))return toast('Mật khẩu hiện tại không đúng');if(b.length<8)return toast('Mật khẩu mới tối thiểu 8 ký tự');if(b!==c)return toast('Nhập lại mật khẩu chưa khớp');if(b===a)return toast('Mật khẩu mới phải khác mật khẩu cũ');if(ME){try{if(SPEND!==null&&!U.must)await srvFlush();const r=await fetch('/api/password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({old:a,new:b})});if(r.status!=200)return toast(trS((await r.json()).error)||'Máy chủ lỗi, hãy thử lại.');S.pwm=0;localStorage.setItem('hd2.ui',JSON.stringify(uiKeys()));location.reload()}catch(e){toast('Không kết nối được máy chủ.')}return}
 U.ph=await H(U.id,b);delete U.must;S.pwm=0;done();toast('Đã đổi mật khẩu')}
 const ovdList=()=>{const t0=fmt(D0),r=[];T.book.forEach(b=>{if(b.st!='ok'||b.co>=t0)return;const due=Math.round(fin(b).due);if(due<=0)return;if(colOf(b)=='ota')return;r.push({b,d:nights(b.co,t0),due})});return r.sort((x,y)=>y.d-x.d)};
 const vOvd=lim=>{const L=ovdList(),sum=L.reduce((a,x)=>a+x.due,0);return `<div class="card ovd"><div class="row"><b>⚠️ Quá hạn chưa thanh toán (${L.length})</b><span class="sp"></span>${L.length?`<b>${vnd(sum)}</b>`:''}</div>`+(L.length?L.slice(0,lim||L.length).map(x=>`<div class="lg" style="cursor:pointer" onclick="openB('${x.b.id}')"><b>${x.b.code}</b> · ${esc(x.b.guest)}<br><small>Khách chưa thanh toán đủ · quá hạn ${x.d} ngày · còn ${vnd(x.due)}</small></div>`).join('')+(lim&&L.length>lim?`<small>và ${L.length-lim} booking khác, xem ở tab Đặt phòng</small>`:''):'<p class="mu">Không có booking nào quá hạn chưa thanh toán.</p>')+'</div>'};
@@ -1074,8 +1084,8 @@ ${c.err?`<div class="note" style="border-color:var(--bad)"><b>Lỗi:</b> ${esc(c
 <div class="fr"><button class="btn p" ${d} onclick="cxPush()">Đồng bộ giá & tồn kho ngay</button><button class="btn" ${d} onclick="cxPull()">Nhận booking ngay</button></div></div>`}
 setInterval(()=>{try{if(!S||BROKEN||!S.cur||!T||!cxOn()||!T.cx.auto||T.cx.busy)return;if(T.dirty)cxPush(true);cxPull(true)}catch(e){}},60000);
 let MORE=0;
-const LANGBTN=c=>SRV?'':`<button type="button" class="btn lgb" onclick="setLang()" title="Language / Ngôn ngữ">🌐 ${c?(window.__L=='en'?'VI':'EN'):(window.__L=='en'?'Tiếng Việt':'English')}</button>`;
-function setLang(){try{save()}catch(e){}try{localStorage.setItem('hd.lang',window.__L=='en'?'vi':'en')}catch(e){}location.reload()}
+const LANGBTN=c=>`<button type="button" class="btn lgb" onclick="setLang()" title="Language / Ngôn ngữ">🌐 ${c?(window.__L=='en'?'VI':'EN'):(window.__L=='en'?'Tiếng Việt':'English')}</button>`;
+async function setLang(){if(ME){try{if(SPEND!==null)await srvFlush();localStorage.setItem('hd2.ui',JSON.stringify({act:Date.now(),tab:S.tab,tsel:S.tsel,otid:S.otid}))}catch(e){}}else try{if(!NEED)save()}catch(e){}try{localStorage.setItem('hd.lang',window.__L=='en'?'vi':'en')}catch(e){}location.reload()}
 const BNS={guest:'Khách lưu trú',tenants:'Khách',plans:'Gói cước',users:'Người dùng',exp:'Dữ liệu'};
 const ti=m=>{const t=MODS[m],i=t.indexOf(' ');return[t.slice(0,i),t.slice(i+1)]};
 function goTab(m){S.tab=m;MORE=0;save();render();window.scrollTo(0,0)}

@@ -7,11 +7,11 @@ const HOSTS = /^(fcm\.googleapis\.com|[\w.-]+\.push\.services\.mozilla\.com|([\w
 export function validSub(s) {
   try { const u = new URL(s.endpoint); return u.protocol === 'https:' && !u.port && HOSTS.test(u.hostname) && s.endpoint.length < 1000 && /^[\w-]{80,100}=?$/.test(s.keys.p256dh) && /^[\w-]{16,30}={0,2}$/.test(s.keys.auth); } catch { return false; }
 }
-const ST = { dirty: 'Chưa dọn', clean: 'Đã dọn', repair: 'Cần sửa chữa' };
-export function message(e, role, hotel) {
-  const m = (e.m || []).join(', '), L = { new: 'Đặt phòng mới', cancel: 'Hủy đặt phòng', restore: 'Khôi phục đặt phòng', in: 'Nhận phòng', out: 'Trả phòng' };
-  const title = e.k === 'rs' ? `Phòng ${m}: ${ST[e.s] || ''}` : role === 'hk' ? `Phòng ${m} đã trả, cần dọn` : `${L[e.k] || 'Innsync'} ${e.c || ''}`.trim();
-  return { id: e.id, title, body: [e.k !== 'rs' && role !== 'hk' && m ? 'Phòng ' + m : '', e.by, hotel].filter(Boolean).join(' · ') };
+const ST = { vi: { dirty: 'Chưa dọn', clean: 'Đã dọn', repair: 'Cần sửa chữa' }, en: { dirty: 'Not cleaned', clean: 'Clean', repair: 'Needs repair' } };
+export function message(e, role, hotel, lang = 'vi') {
+  const en = lang === 'en', room = en ? 'Room' : 'Phòng', m = (e.m || []).join(', '), L = en ? { new: 'New booking', cancel: 'Booking cancelled', restore: 'Booking restored', in: 'Checked in', out: 'Checked out' } : { new: 'Đặt phòng mới', cancel: 'Hủy đặt phòng', restore: 'Khôi phục đặt phòng', in: 'Nhận phòng', out: 'Trả phòng' };
+  const title = e.k === 'rs' ? `${room} ${m}: ${ST[en ? 'en' : 'vi'][e.s] || ''}` : role === 'hk' ? (en ? `Room ${m} checked out, needs cleaning` : `Phòng ${m} đã trả, cần dọn`) : `${L[e.k] || 'Innsync'} ${e.c || ''}`.trim();
+  return { id: e.id, title, body: [e.k !== 'rs' && role !== 'hk' && m ? room + ' ' + m : '', e.by, hotel].filter(Boolean).join(' · ') };
 }
 
 export function makePush({ state, secret, contact, send }) {
@@ -21,12 +21,12 @@ export function makePush({ state, secret, contact, send }) {
   const pub = ec.getPublicKey('base64url'), vapidDetails = { subject: contact, publicKey: pub, privateKey: priv.toString('base64url') };
   let wp; send ||= async (sub, body) => { wp ||= (await import('web-push')).default; return wp.sendNotification(sub, body, { vapidDetails, TTL: 3600, urgency: 'high', timeout: 10000 }); };
   const one = async (row, msg) => {
-    try { await send(JSON.parse(row.sub), JSON.stringify(msg)); return true; }
+    try { const { lang, ...sub } = JSON.parse(row.sub); await send(sub, JSON.stringify(msg(lang))); return true; }
     catch (e) { if (e.statusCode === 404 || e.statusCode === 410) await state.subs.remove(row.endpoint); else console.error('push failed:', e.statusCode || e.code || e.message); return false; }
   };
   return {
     key: pub, vapidDetails,
-    async test(uid) { let n = 0; for (const r of await state.subs.of([uid])) if (await one(r, { id: 'test' + Date.now(), test: 1, title: 'Innsync', body: 'Thông báo đã hoạt động trên thiết bị này.' })) n++; return n; },
+    async test(uid) { let n = 0; for (const r of await state.subs.of([uid])) if (await one(r, lang => ({ id: 'test' + Date.now(), test: 1, title: 'Innsync', body: lang === 'en' ? 'Notifications are working on this device.' : 'Thông báo đã hoạt động trên thiết bị này.' }))) n++; return n; },
     // after a save: every new feed entry goes to the people it concerns
     async changed(before, after) {
       const jobs = [];
@@ -36,8 +36,8 @@ export function makePush({ state, secret, contact, send }) {
         for (const u of after.users) {
           if (u.status === 'locked' || !hotelsOf(u, after).includes(t.id)) continue;
           const mine = add.filter(e => wants(u, e)); if (!mine.length) continue;
-          const msgs = mine.slice(0, 3).map(e => message(e, u.role, t.name));
-          if (mine.length > 3) msgs[2] = { id: mine[2].id, title: `${mine.length - 2} thông báo khác`, body: t.name };
+          const msgs = mine.slice(0, 3).map(e => lang => message(e, u.role, t.name, lang));
+          if (mine.length > 3) msgs[2] = lang => ({ id: mine[2].id, title: lang === 'en' ? `${mine.length - 2} more notifications` : `${mine.length - 2} thông báo khác`, body: t.name });
           jobs.push([u.id, msgs]);
         }
       }
