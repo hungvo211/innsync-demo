@@ -126,5 +126,17 @@
  "Không tìm thấy người dùng": "User not found",
  "Bạn không được tạo vai trò này": "You can’t create this role",
  "Nhập tên property": "Enter property name",
- "Đã tạo property": "Property created"
+ "Đã tạo property": "Property created",
+ "Không tìm thấy hạng phòng": "Room type not found",
+ "Ngày nhận phòng đã qua": "Check-in date is in the past",
+ "đã có đặt phòng hoặc bị khóa trong khoảng này": "already has a booking or is blocked in this range",
+ "đêm · ước tính": "nights · estimated",
+ "· phòng": "· room",
+ "Tạo đặt phòng": "Create booking",
+ "Nhập tên khách": "Enter the guest name",
+ "Không giữ được phòng này vì các đặt phòng khác sẽ không xếp được. Hãy chọn phòng khác.": "Can’t hold this room because other bookings could not be placed. Choose another room.",
+ "Đã tạo": "Created",
+ "Chạm ô ngày trả phòng cùng hàng. Chạm lại ô này để đặt 1 đêm.": "Tap the check-out cell in the same row. Tap this cell again for 1 night.",
+ "Chạm ô nhận phòng rồi chạm ô trả phòng để đặt": "Tap the check-in cell, then the check-out cell, to book",
+ "Kéo trên ô trống để đặt phòng": "Drag across empty cells to book"
 }
