@@ -9,8 +9,15 @@ export function sqliteState(path) {
   const db = new DatabaseSync(path);
   db.exec('CREATE TABLE IF NOT EXISTS app_state (id INTEGER PRIMARY KEY CHECK (id=1), v INTEGER NOT NULL, doc TEXT NOT NULL)');
   db.exec('CREATE TABLE IF NOT EXISTS push_subs (endpoint TEXT PRIMARY KEY, uid TEXT NOT NULL, sub TEXT NOT NULL, at INTEGER NOT NULL)');
+  db.exec('CREATE TABLE IF NOT EXISTS leads (id TEXT PRIMARY KEY, at INTEGER NOT NULL, name TEXT NOT NULL, email TEXT NOT NULL, phone TEXT NOT NULL, lang TEXT NOT NULL)');
   return {
     kind: 'sqlite',
+    leads: {
+      async add(l) { db.prepare('INSERT INTO leads (id, at, name, email, phone, lang) VALUES (?, ?, ?, ?, ?, ?)').run(l.id, l.at, l.name, l.email, l.phone, l.lang); },
+      async list() { return db.prepare('SELECT id, at, name, email, phone, lang FROM leads ORDER BY at DESC LIMIT 500').all(); },
+      async remove(id) { db.prepare('DELETE FROM leads WHERE id=?').run(id); },
+      async purge(before) { db.prepare('DELETE FROM leads WHERE at<?').run(before); },
+    },
     subs: {
       async save(uid, sub) { db.prepare('INSERT INTO push_subs (endpoint, uid, sub, at) VALUES (?, ?, ?, ?) ON CONFLICT (endpoint) DO UPDATE SET uid=excluded.uid, sub=excluded.sub, at=excluded.at').run(sub.endpoint, uid, JSON.stringify(sub), Date.now()); },
       async remove(endpoint) { db.prepare('DELETE FROM push_subs WHERE endpoint=?').run(endpoint); },
@@ -40,8 +47,15 @@ export async function pgState(url) {
   pool.on('error', e => console.error('postgres connection lost:', e.message));
   await pool.query('CREATE TABLE IF NOT EXISTS app_state (id INTEGER PRIMARY KEY CHECK (id=1), v INTEGER NOT NULL, doc TEXT NOT NULL)');
   await pool.query('CREATE TABLE IF NOT EXISTS push_subs (endpoint TEXT PRIMARY KEY, uid TEXT NOT NULL, sub TEXT NOT NULL, at BIGINT NOT NULL)');
+  await pool.query('CREATE TABLE IF NOT EXISTS leads (id TEXT PRIMARY KEY, at BIGINT NOT NULL, name TEXT NOT NULL, email TEXT NOT NULL, phone TEXT NOT NULL, lang TEXT NOT NULL)');
   return {
     kind: 'postgres',
+    leads: {
+      async add(l) { await pool.query('INSERT INTO leads (id, at, name, email, phone, lang) VALUES ($1, $2, $3, $4, $5, $6)', [l.id, l.at, l.name, l.email, l.phone, l.lang]); },
+      async list() { return (await pool.query('SELECT id, at, name, email, phone, lang FROM leads ORDER BY at DESC LIMIT 500')).rows.map(r => ({ ...r, at: Number(r.at) })); },
+      async remove(id) { await pool.query('DELETE FROM leads WHERE id=$1', [id]); },
+      async purge(before) { await pool.query('DELETE FROM leads WHERE at<$1', [before]); },
+    },
     subs: {
       async save(uid, sub) { await pool.query('INSERT INTO push_subs (endpoint, uid, sub, at) VALUES ($1, $2, $3, $4) ON CONFLICT (endpoint) DO UPDATE SET uid=excluded.uid, sub=excluded.sub, at=excluded.at', [sub.endpoint, uid, JSON.stringify(sub), Date.now()]); },
       async remove(endpoint) { await pool.query('DELETE FROM push_subs WHERE endpoint=$1', [endpoint]); },

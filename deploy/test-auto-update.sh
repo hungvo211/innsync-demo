@@ -11,7 +11,7 @@ R="$(git rev-parse --show-toplevel)"; V="$(cat "$R/version")"; echo "$*" >> "$HO
 case "$*" in
   *"up -d --build"*) [ "$V" != nobuild ] || exit 1; echo "$V" > "$HOME/running";;
   *wget*) [ "$(cat "$HOME/running")" != sick ];;
-  *"ps --status running"*) echo db;;
+  *"ps --status running"*) [ "$(cat "$HOME/running")" = badweb ] && echo db || echo "db caddy";;
 esac
 D
 cat > "$W/bin/curl" <<'D'
@@ -41,6 +41,7 @@ is "co backup rieng truoc khi cap nhat" "$(cat "$HOME/backup.log")" "backup $HOM
 push sick; auto; is "ban loi: quay ve ban cu" "$(run) $(cat "$W/srv/version")" "v2 v2"
 n=$(wc -l < "$HOME/docker.log"); auto; is "khong thu lai ban loi" "$(wc -l < "$HOME/docker.log")" "$n"
 push nobuild; auto; is "build hong: quay ve ban cu" "$(run) $(cat "$W/srv/version")" "v2 v2"
+push badweb; auto; is "web (Caddy) khong len: quay ve ban cu" "$(run) $(cat "$W/srv/version")" "v2 v2"
 push v3; auto; is "ban sua loi: cap nhat tiep duoc" "$(run) $(cat "$W/srv/version")" "v3 v3"
 push v4; (cd "$W/srv/deploy" && bash ./deploy.sh > /dev/null); is "chay tay van duoc" "$(run)" v4
 cd "$W/up"; git reset -q --hard HEAD~2; push evil; auto; is "lich su main bi sua: khong cap nhat" "$(run)" v4

@@ -96,5 +96,10 @@ docker compose exec app node --disable-warning=ExperimentalWarning src/accounts.
 ## 10. Thông báo đẩy
 Không cần cấu hình thêm: khóa gửi được tạo từ `DATA_KEY` (đổi `DATA_KEY` thì mọi thiết bị phải bật lại thông báo). Máy chủ cần ra được internet (HTTPS) tới Google, Apple, Mozilla, Microsoft. Kiểm tra lỗi: `docker compose logs app | grep push`.
 
-## 11. Bí mật
+## 11. Trang giới thiệu innsync.vn
+- Tệp tĩnh trong `site/` (tiếng Việt ở `/`, tiếng Anh ở `/en/`), Caddy phục vụ; `www` chuyển về tên miền gốc. Tên miền khác: đặt `SITE_DOMAIN` trong `.env`.
+- Sửa nội dung: `tools/site/design.dc.html` (tiếng Việt), `tools/site/content.py` (bản dịch), `tools/site/privacy.*.html`, rồi chạy `python3 tools/site/build.py`.
+- Mẫu đăng ký gửi vào bảng `leads`; Quản trị SaaS xem ở tab Khách hàng. Tự xóa sau 12 tháng, đúng như chính sách bảo mật đã công bố.
+
+## 12. Bí mật
 Không gửi `.env`, `SITE_PASSWORD`, `DATA_KEY`, `BACKUP_PASSPHRASE`, mật khẩu root hay khóa riêng cho bất kỳ ai, kể cả trong chat. Khi cần hỗ trợ, dán log đã xóa các giá trị bí mật.

@@ -9,16 +9,21 @@ exec 9>"$HOME/.innsync-deploy.lock"; flock -w 600 9 || { echo "Dang co lan cap n
 set -a; . ./.env; set +a
 
 health() { for _ in $(seq 1 30); do docker compose exec -T app wget -qO- http://127.0.0.1:10000/healthz >/dev/null 2>&1 && return 0; sleep "${HEALTH_WAIT:-3}"; done; return 1; }
-up() { APP_VERSION="$(git rev-parse --short HEAD)"; export APP_VERSION; docker compose up -d --build 9>&-; }
+up() {
+  APP_VERSION="$(git rev-parse --short HEAD)"; export APP_VERSION; docker compose up -d --build 9>&- || return 1
+  # Caddyfile la mot tep don: container chi thay ban moi khi duoc tao lai
+  git diff --quiet "$PREV" "$TOP" -- Caddyfile || docker compose up -d --no-deps --force-recreate caddy 9>&-
+}
+web() { sleep "${HEALTH_WAIT:-3}"; docker compose ps --status running caddy 2>/dev/null | grep -q caddy; }
 
 PREV="$(git rev-parse HEAD)"
 if docker compose ps --status running db 2>/dev/null | grep -q db; then
   # De rieng, khong day cac ban backup hang ngay ra khoi danh sach 14 ban
   echo "== Backup truoc khi cap nhat"; BACKUP_DIR="$HOME/backups-deploy" bash ./backup.sh
 fi
-echo "== Lay ma moi"; git fetch -q origin main; git merge --ff-only "${1:-FETCH_HEAD}"
+echo "== Lay ma moi"; git fetch -q origin main; git merge --ff-only "${1:-FETCH_HEAD}"; TOP="$(git rev-parse HEAD)"
 echo "== Build va chay"
-if up && health; then
+if up && health && web; then
   echo "== OK: app tra loi /healthz (ban $(git rev-parse --short HEAD))"; docker image prune -f >/dev/null
   echo "Thu mo: https://$DOMAIN"
 else

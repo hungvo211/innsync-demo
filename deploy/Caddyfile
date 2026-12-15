@@ -14,3 +14,35 @@
 	}
 	reverse_proxy app:10000
 }
+
+# Trang gioi thieu innsync.vn (tep tinh trong site/, xay bang tools/site/build.py)
+{$SITE_DOMAIN} {
+	encode gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		Content-Security-Policy "default-src 'none'; img-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+		-Server
+	}
+	@static path /fonts/* /img/*
+	header @static Cache-Control "public, max-age=604800"
+	handle /api/lead {
+		request_body {
+			max_size 16KB
+		}
+		reverse_proxy app:10000
+	}
+	handle {
+		root * /srv/site
+		file_server
+	}
+	handle_errors {
+		redir * / 302
+	}
+}
+
+www.{$SITE_DOMAIN} {
+	redir https://{$SITE_DOMAIN}{uri} permanent
+}

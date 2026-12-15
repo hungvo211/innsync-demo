@@ -1,0 +1,6 @@
+// Trial request form
+(function(){var f=document.getElementById('lead');if(!f)return;var en=document.documentElement.lang=='en',m=document.getElementById('lm'),b=f.querySelector('button');
+var T=en?{ok:'Thank you. We have received your request and will contact you soon.',wait:'Sending...',rate:'Too many requests. Please call or email us.',bad:'Please check the property name, email and phone number.',err:'Could not send. Please try again, or call or email us.'}:{ok:'Cảm ơn bạn. Chúng tôi đã nhận đăng ký và sẽ sớm liên hệ.',wait:'Đang gửi...',rate:'Gửi quá nhiều lần. Vui lòng gọi điện hoặc gửi email cho chúng tôi.',bad:'Vui lòng kiểm tra tên cơ sở, email và số điện thoại.',err:'Chưa gửi được. Vui lòng thử lại, hoặc gọi điện, gửi email cho chúng tôi.'};
+function say(t,c){m.textContent=t;m.className=c}
+f.addEventListener('submit',function(e){e.preventDefault();var d={lang:en?'en':'vi'};['name','email','phone','website'].forEach(function(k){d[k]=f.elements[k].value});d.consent=f.elements.consent.checked;b.disabled=true;say(T.wait,'');
+fetch('/api/lead',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).then(function(r){if(r.ok){f.reset();say(T.ok,'ok')}else say(r.status==429?T.rate:r.status==400?T.bad:T.err,'er')}).catch(function(){say(T.err,'er')}).then(function(){b.disabled=false})})})();

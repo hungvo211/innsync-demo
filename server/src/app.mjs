@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { randomUUID } from 'node:crypto';
 import { sha256, safeEqual } from './crypto.mjs';
 import { checkHash, makeSessions, mayLogin, mergeFrom, preHash, viewFor, wrapHash } from './auth.mjs';
 import { makePush, validSub } from './push.mjs';
@@ -35,6 +36,7 @@ export function createApp({ store, service, config, state }) {
   const allow = limiter(240, 60_000);
   const badGate = limiter(10, 60_000);
   const tryIp = limiter(20, 300_000), tryUser = limiter(10, 300_000);
+  const leadIp = limiter(5, 3600_000), leadAll = limiter(200, 86400_000);
   const sessions = makeSessions(config.dataKey);
   const push = state && state.subs ? makePush({ state, secret: config.dataKey, contact: /^https:/.test(config.publicUrl || '') ? config.publicUrl : 'https://innsync.vn', send: config.pushSend }) : null;
   const load = async () => { const cur = await state.get(); return { v: cur.v, doc: cur.doc ? JSON.parse(cur.doc) : null }; };
@@ -68,6 +70,11 @@ export function createApp({ store, service, config, state }) {
       me.ph = await wrapHash(preHash(me.id, pw)); delete me.must;
       const r = await state.put(cur.v, JSON.stringify(cur.doc));
       return r.ok ? send(res, 200, { v: r.v }, { 'Set-Cookie': sessions.cookie(me) }) : send(res, 409, { error: 'Dữ liệu vừa thay đổi, hãy thử lại' });
+    }
+    if (path === '/api/leads' && state.leads) {
+      if (me.role !== 'admin') return send(res, 403, { error: 'forbidden' });
+      if (method === 'POST') { const b = await readJson(req, 1024); await state.leads.remove(String(b.remove || '')); }
+      return send(res, 200, { leads: await state.leads.list() });
     }
     if (path === '/api/push' && push) {
       if (method === 'GET') return send(res, 200, { key: push.key });
@@ -110,8 +117,20 @@ export function createApp({ store, service, config, state }) {
       if (method === 'OPTIONS') return send(res, 204, {});
       if (path === '/healthz') return send(res, 200, { ok: true, ...(config.version ? { version: config.version } : {}) });
 
+      // --- trial requests from the public website (innsync.vn); SaaS admins read them in the app ---
+      if (path === '/api/lead' && method === 'POST' && state && state.leads) {
+        let host = ''; try { host = new URL(req.headers.origin).host; } catch {}
+        if (host !== req.headers.host || !/^application\/json/.test(req.headers['content-type'] || '')) return send(res, 403, { error: 'forbidden' });
+        const b = await readJson(req, 4096), t = (v, n) => String(v || '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, n);
+        const l = { id: randomUUID(), at: Date.now(), name: t(b.name, 120), email: t(b.email, 120).toLowerCase(), phone: t(b.phone, 30), lang: b.lang === 'en' ? 'en' : 'vi' };
+        if (b.consent !== true || l.name.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(l.email) || !/^\+?[\d\s().-]{8,20}$/.test(l.phone)) return send(res, 400, { error: 'invalid request' });
+        if (b.website) return send(res, 200, { ok: true });                    // hidden field: only bots fill it in
+        if (!leadIp(clientIp(req)) || !leadAll('all')) return send(res, 429, { error: 'too many requests' });
+        await state.leads.add(l); return send(res, 200, { ok: true });
+      }
+
       // --- real accounts: server-side login, no site password ---
-      const auth = (path in STATIC || /^\/api\/(state|login|logout|password|push)$/.test(path)) && await authMode();
+      const auth = (path in STATIC || /^\/api\/(state|login|logout|password|push|leads)$/.test(path)) && await authMode();
       if (auth && path.startsWith('/api/')) return await authApi(req, res, path, method, url);
 
       // --- web app + shared state (demo accounts only: gated by SITE_PASSWORD) ---

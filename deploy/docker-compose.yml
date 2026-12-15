@@ -50,8 +50,10 @@ services:
       - "443:443"
     environment:
       DOMAIN: ${DOMAIN:?thieu DOMAIN trong .env}
+      SITE_DOMAIN: ${SITE_DOMAIN:-innsync.vn}   # trang gioi thieu (thu muc site/)
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ../site:/srv/site:ro
       - caddy_data:/data
       - caddy_config:/config
 

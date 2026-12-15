@@ -266,5 +266,11 @@
  "Vai trò này chưa được mở trên hệ thống thật.": "This role is not open on the live system yet.",
  "Mật khẩu mới tối thiểu 8 ký tự và phải khác mật khẩu cũ": "The new password needs at least 8 characters and must differ from the old one",
  "Dữ liệu vừa thay đổi, hãy thử lại": "The data has just changed, please try again",
- "Hãy đổi mật khẩu ban đầu trước": "Change the initial password first"
+ "Hãy đổi mật khẩu ban đầu trước": "Change the initial password first",
+ "Đăng ký dùng thử từ innsync.vn ($": "Trial requests from innsync.vn ($",
+ "Đăng ký dùng thử từ innsync.vn (": "Trial requests from innsync.vn (",
+ "Cơ sở": "Property",
+ "Liên hệ": "Contact",
+ "Bấm lần nữa để xóa": "Click again to delete",
+ "Chỉ dùng để liên hệ tư vấn. Tự xóa sau 12 tháng.": "Only for contacting the sender. Deleted after 12 months."
 }

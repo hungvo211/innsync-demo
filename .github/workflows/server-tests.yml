@@ -18,3 +18,7 @@ jobs:
         run: npm test
       - name: Deployment scripts
         run: bash deploy/test-auto-update.sh
+      - name: Web server configuration
+        run: docker run --rm -e DOMAIN=app.example.com -e SITE_DOMAIN=example.com -v "$PWD/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile
+      - name: Website is built from its source
+        run: python3 tools/site/build.py && git diff --exit-code -- site
