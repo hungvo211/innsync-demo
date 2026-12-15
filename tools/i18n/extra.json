@@ -215,5 +215,21 @@
  "Không đặt lại được dữ liệu thật. Hãy liên hệ quản trị viên Innsync.": "Live data cannot be reset. Contact your Innsync administrator.",
  "Máy chủ lỗi, hãy thử lại.": "Server error, please try again.",
  "Không kết nối được máy chủ.": "Could not reach the server.",
- "Không lưu được:": "Could not save:"
+ "Không lưu được:": "Could not save:",
+ "Bản demo.": "Demo version.",
+ "Dữ liệu là dữ liệu minh họa, lưu trong trình duyệt của bạn. Việc đồng bộ OTA chỉ là mô phỏng, chưa kết nối OTA thật. Không nhập thông tin khách thật.": "The data is sample data, stored in your browser. OTA sync is simulated only, not connected to real OTAs. Do not enter real guest information.",
+ "Xóa dữ liệu": "Delete data",
+ "Đang có $": "Currently $",
+ "Đang có": "Currently",
+ "đặt phòng,": "bookings,",
+ "khách lưu trú,": "guests,",
+ "tài khoản nhân viên. Không hoàn tác được trong phần mềm. Gõ đúng tên property để xác nhận.": "staff accounts. This cannot be undone in the app. Type the exact property name to confirm.",
+ "Xóa đặt phòng và khách": "Delete bookings and guests",
+ "Xóa property": "Delete property",
+ "Tên property chưa khớp": "The property name does not match",
+ "Xóa property:": "Deleted property:",
+ "Xóa đặt phòng và khách:": "Deleted bookings and guests:",
+ "Đã xóa property": "Property deleted",
+ "Đã xóa đặt phòng và khách": "Bookings and guests deleted",
+ "Tài khoản này chưa được gán khách sạn nào. Liên hệ quản trị viên Innsync.": "This account has no property assigned yet. Contact your Innsync administrator."
 }
