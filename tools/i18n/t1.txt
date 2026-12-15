@@ -1,0 +1,380 @@
+0|(not linked to Channex)
+1|(unassigned)
+2|(picking a room number pins it 📌)
+3|(guests
+4|(all properties)
+5|(thousand ₫, from BAR rate)
+6|(separated by commas)
+7|), moved to housekeeping. It reopens for sale once cleaned
+8|), from
+9|). Change or cancel those bookings first.
+10|+ Add
+11|+ Add another room type
+12|+ Add room
+13|+ Increase prepaid guest money (not yet checked out)
+14|+ Output VAT incurred in period
+15|, skipped
+16|, needs cleaning afterwards
+17|, rearranged
+18|, actual
+19|. Tap an account to sign in instantly.
+20|. Warning: there are
+21|. The room has been released for resale.
+22|. Tick
+23|/year
+24|/night
+25|1 night
+26|2. Cash received
+27|3. Receivables
+28|Last 30 days
+29|Last 7 days
+30|7 days ›
+31|: not enough
+32|: changes not saved, retrying
+33|: minimum
+34|: closed for sale on
+35|: closed to arrival on
+36|: closed to departure on
+37|= Cash received after refunds
+38|Market ADR
+39|ARPA (avg. price/customer)
+40|Collected by
+41|BAR – Flexible rate
+42|Housekeeping
+43|Revenue and cash flow reports
+44|You do not have permission to cancel bookings
+45|You do not have permission to manage users
+46|You do not have permission to edit the room list
+47|You do not have permission to edit rates
+48|You do not have permission to edit rates & inventory
+49|You cancelled the download
+50|Demo version.
+51|Tap again to confirm cancellation
+52|On
+53|Start
+54|Ignore sales restrictions
+55|Ignore sales restrictions (CTA/CTD, minimum stay)
+56|Filters
+57|Browser storage is full or blocked: new data is NOT being saved. Export your data (Data & export tab) and contact your administrator.
+58|Costs
+59|Costs & OTA commission
+60|Incidental costs
+61|Price details
+62|Cycle
+63|Billing cycle
+64|Bank transfer
+65|Cancellation policy
+66|Not yet
+67|None yet
+68|No costs yet.
+69|No services yet.
+70|No data yet.
+71|No properties yet
+72|None yet.
+73|Not configured
+74|Not cleaned
+75|Not cleaned, room vacant
+76|Not connected
+77|No OTA channel connected
+78|Server address and access token not entered
+79|Not set up
+80|Unassigned
+81|Unassigned rooms (
+82|Room and rate plan mapping is not set for any channel. Go to OTA channels to map.
+83|The provider has not enabled this for this property
+84|Only SaaS Admin can grant platform roles
+85|Only SaaS Admin can act on SaaS Admin accounts
+86|Only SaaS Admin can create platform accounts
+87|Only SaaS Admin can edit mapping
+88|Only keep the fee for cancelled bookings
+89|Shown only once. Send it to the user through a secure channel and ask them to change the password.
+90|Manual only
+91|View only
+92|Select a valid date range
+93|Select a check-in date
+94|Quick pick…
+95|Select at least 1 room
+96|Hotel owner
+97|Owner
+98|An owner must be assigned to an owner group
+99|New owner
+100|Closed to Arrival: no guests may arrive on this date
+101|Closed to Departure: guests may not check out on this date
+102|End of period
+103|Price adjustment
+104|Pricing basis
+105|Remaining:
+106|Customers are still using this plan
+107|Days left
+108|Outstanding
+109|Outstanding (OTA)
+110|Outstanding (OTA, net of commission)
+111|Outstanding (incl. VAT)
+112|Outstanding (guests)
+113|Outstanding from OTA (net of commission
+114|Bookings still use this rate plan
+115|Bookings still belong to this room type
+116|Yes
+117|Occupancy
+118|Occupancy %
+119|Occupancy next 14 days
+120|Occupancy today
+121|Market occupancy
+122|Sales channel mix (by room value)
+123|Market-wide sales channel mix
+124|Upgrade opportunities
+125|Needs a high-floor room
+126|Needs repair
+127|Needs repair, notify front desk
+128|To collect
+129|At least 1 plan is required
+130|At least 1 room type is required
+131|At least 1 room is required
+132|Updated by
+133|Deposits / prepayments held
+134|30% deposit
+135|Deposit at booking
+136|Plan catalog (VND)
+137|Revenue (ex-VAT)
+138|Recognized revenue
+139|Upcoming revenue
+140|Net cash flow
+141|Used
+142|Use plan price
+143|Trial
+144|Trial / Suspended
+145|Use a demo account
+146|Use the account issued by your Innsync administrator.
+147|Seafood allergy
+148|Services
+149|Services & combos
+150|Add-on service / combo
+151|Add-on services
+152|In-room services & combos
+153|New service
+154|Clean after guest checks out at
+155|Clean before
+156|Data
+157|This is sample data stored in your browser. OTA sync is only simulated; no real OTA is connected. Do not enter real guest information.
+158|Data in the browser is corrupted or has the wrong structure. Old data has not been deleted. You can download a copy to send to support, then reset to demo data.
+159|Data and file export
+160|The data was just updated by someone else, so the latest version was reloaded. Please repeat your last action.
+161|Expected
+162|Notes
+163|Guest requests
+164|Guest request notes
+165|Room note (damage, repairs...)
+166|Record
+167|Renew +12 months
+168|Price
+169|Rates & inventory
+170|Rates & inventory in one place
+171|Excl. fees & VAT
+172|Fixed price
+173|Price must be between 1,000₫ and 100,000,000₫
+174|Price by rate plan
+175|Value
+176|New value
+177|Booking value
+178|Booking value by channel
+179|Incl. fees & VAT
+180|Price/month (VND)
+181|Price/month (₫)
+182|Laundry
+183|Outside laundry
+184|Expected arrival time
+185|Expected departure time
+186|Keep as cancellation fee
+187|No change
+188|Plan
+189|Combo packages
+190|Plans
+191|Plans and pricing
+192|Plan · cycle
+193|Show
+194|Performance by property (reporting period)
+195|Commission
+196|Commission (%)
+197|Commission from 0 to 50%
+198|Flowers, wine, 60-minute spa
+199|Homestay up to 8 rooms, no OTA connection
+200|Partial refund
+201|Refund
+202|Refund to guest (deducted in the Refunds card)
+203|Refunds in period
+204|Active
+205|Ha (Front desk)
+206|Hanoi
+207|Recently collected invoices
+208|Today
+209|Today 08:00
+210|OTA payment term (days)
+211|New type
+212|Room type
+213|Room types and room numbers
+214|Room types, room numbers and default rates
+215|Expired
+216|Sold out
+217|System
+218|Customer support
+219|Contract
+220|New contracts by month (12 months)
+221|Contracts expiring within 90 days
+222|Cancel
+223|Cancel booking
+224|Innsync is a CMS and channel manager sample for hotels and resorts. Users see an overview, edit daily rates and inventory, manage bookings, switch OTA channels such as Booking.com and Agoda on or off, and assign staff permissions. An admin area lets you sell account plans to many hotels. The dashboard is available in light or dark.
+225|Innsync – Hotel CMS and OTA channel manager
+226|Expense
+227|Invalid date range
+228|Region
+229|Guest
+230|OTA guest
+231|Customers
+232|Customers (
+233|SaaS customers and contracts
+234|Hotel
+235|Small hotel, up to 3 OTA channels
+236|Hotel collects
+237|Guest checks out today, please create a new booking
+238|Guest checks out at
+239|Guests using
+240|In-house guests
+241|In-house until
+242|Block
+243|Block room
+244|Block rooms & room status
+245|Restore booking
+246|No new bookings
+247|Nothing is waiting for an OTA payout.
+248|No changes to push
+249|None.
+250|Cannot reduce: date
+251|Non-refundable
+252|Cannot restore: sold out on
+253|No add-on service/combo
+254|Cannot reach the server (
+255|Cannot remove or rename a room with a guest in-house
+256|Cannot refund more than collected (
+257|You cannot delete yourself
+258|You cannot change your own role or lock yourself
+259|Cannot place side by side:
+260|Could not load the file
+261|Could not read the saved data
+262|Test connection
+263|Connection test failed:
+264|Connection test: OK
+265|With breakfast
+266|Channel
+267|OTA channels
+268|Sales channel
+269|This channel has not been enabled for your property by the provider
+270|Distribution channels
+271|Connect
+272|Channex and OTA channel connection (SaaS Admin only)
+273|Connected:
+274|End
+275|Reporting period
+276|Lan (Owner)
+277|Contact
+278|Type
+279|Romantic
+280|Reason (repair...)
+281|Save password
+282|Note on sales restrictions:
+283|Front desk
+284|Error
+285|HTTP error
+286|Error:
+287|Gross profit
+288|Permission matrix
+289|Minh (Pricing)
+290|North
+291|South
+292|Central
+293|Free cancellation until
+294|Server error
+295|Code
+296|Booking code
+297|OTA booking code
+298|OTA room code
+299|OTA rate plan code
+300|Property access token
+301|Description
+302|Lost connection to the server: changes not saved, retrying
+303|Password
+304|Initial password (≥ 8 characters)
+305|Initial password must be at least 8 characters
+306|Shared demo account password:
+307|Current password
+308|Current password is incorrect
+309|New password (at least 8 characters)
+310|New password must differ from the old one
+311|New password must be at least 8 characters
+312|Temporary password for @
+313|All room types
+314|Every room channel.
+315|One dashboard.
+316|Open for sale
+317|Unlock
+318|Open for arrival
+319|Open for departure
+320|Account usage
+321|Nga (Housekeeping)
+322|Thousand ₫ or %
+323|Nguyen Van A
+324|Check-in date
+325|Invalid check-in/check-out dates
+326|Check-out date
+327|VAT change date
+328|Users
+329|Contact person
+330|Disconnect
+331|Stop selling this room type for the whole day
+332|Multiple properties, API, unlimited accounts
+333|Demand next 14 days by region
+334|SaaS provider
+335|Developer
+336|Staff must be assigned to a property
+337|Group
+338|Owner group
+339|Owner group (for Owners)
+340|The group still has properties or accounts
+341|Fetch bookings now
+342|Deposit / prepayment received
+343|Check-in
+344|Check-ins today
+345|Received from OTA channel:
+346|Enter a price, rooms for sale or a sales restriction
+347|Enter the expense and amount
+348|Password confirmation does not match
+349|Re-enter new password
+350|Too many failed attempts. Please try again after
+351|Enter an amount
+352|Enter the amount the OTA paid
+353|Enter a name
+354|Enter a unique name, base fee, price per room, accounts and channels
+355|Enter the customer name
+356|Enter the guest name and valid dates
+357|Enter a username
+358|Enter a group name
+359|Enter a rate plan name
+360|Enter the combo name and price
+361|Enter the service name and price
+362|Enter your username and password.
+363|Enter name, price and room numbers
+364|Sync log
+365|Year
+366|This year
+367|If any
+368|Platform
+369|Contents
+370|Unlimited OTAs, financial reports, booking engine
+371|OTA collects
+372|Your session expired. Reload the page and re-enter the access password
+373|Development (Dev)
+374|Permissions by role
+375|Service charge
+376|Service charge (
+377|Service charge (%)
+378|The service charge is applied to room and service amounts. VAT is calculated on the amount including service charge and is not recognized as revenue. The VAT rate is chosen by check-out date. Under Decree 174/2025/ND-CP, the 8% rate applies until 31/12/2026, then returns to 10% unless new rules apply. Confirm with your accountant whether lodging services qualify for the reduction. Existing bookings keep the service charge and pricing basis from when they were created.
+379|Cancellation fee kept

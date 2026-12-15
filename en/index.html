@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Innsync – Hotel CMS and OTA channel manager</title>
+<meta name="claude:search" content="Innsync is a CMS and channel manager sample for hotels and resorts. Users see an overview, edit daily rates and inventory, manage bookings, switch OTA channels such as Booking.com and Agoda on or off, and assign staff permissions. An admin area lets you sell account plans to many hotels. The dashboard is available in light or dark.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#0F4C5C"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Innsync"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon.svg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230F4C5C'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='white' stroke-width='5' stroke-linecap='round' stroke-dasharray='49 14' transform='rotate(-62 32 32)'/%3E%3Crect x='29.5' y='30' width='5' height='14' rx='2.5' fill='white'/%3E%3Ccircle cx='32' cy='23.5' r='3.4' fill='%23F2A93B'/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f6f8;--cd:#fff;--tx:#101828;--mu:#667085;--bd:#e4e7ec;--ac:#0f766e;--as:#d5f5ee;--bad:#b42318;--ok:#067647;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1117;--cd:#161b22;--tx:#e6edf3;--mu:#8b98a9;--bd:#2a3340;--ac:#2dd4bf;--as:#0f3a36;--bad:#f97066;--ok:#47cd89}}
+:root[data-theme="dark"]{--bg:#0d1117;--cd:#161b22;--tx:#e6edf3;--mu:#8b98a9;--bd:#2a3340;--ac:#2dd4bf;--as:#0f3a36;--bad:#f97066;--ok:#47cd89}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{padding:10px;max-width:1100px;margin:0 auto}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px;background:var(--cd);border-bottom:1px solid var(--bd)}
+.brand{font-size:16px}.sp{flex:1}.mu{color:var(--mu)}small{color:var(--mu)}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:8px 10px}
+.tab{white-space:nowrap;border:1px solid var(--bd);background:var(--cd);color:var(--tx);border-radius:18px;padding:6px 12px;font:inherit}
+.tab.on{background:var(--ac);color:var(--bg);border-color:var(--ac)}
+.card{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:10px}
+.kp{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px}
+@media(min-width:700px){.kp{grid-template-columns:repeat(4,1fr)}}
+.kp div{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:10px}.kp b{display:block;font-size:20px}
+.btn{border:1px solid var(--bd);background:var(--cd);color:var(--tx);border-radius:8px;padding:7px 12px;font:inherit}
+.btn.p{background:var(--ac);color:var(--bg);border-color:var(--ac)}.btn.s{padding:3px 8px}.btn.wide{display:block;width:100%;text-align:left;margin-top:8px}
+.btn:disabled,input:disabled,select:disabled{opacity:.5}
+input,select{border:1px solid var(--bd);background:var(--bg);color:var(--tx);border-radius:8px;padding:7px;font:inherit;max-width:100%}
+input.sm{width:62px;padding:4px}
+.fr{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.lg{flex-wrap:nowrap!important;gap:12px;align-items:flex-start}.lg>span:first-child{flex:1 1 auto;min-width:0}.lg .sp{display:none}.lg>b,.lg>span:last-child:not(:first-child){white-space:nowrap;flex:none}
+@media(max-width:699px){.kp>div:last-child:nth-child(odd){grid-column:1/-1}}
+.g3c{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:2px 0 10px 26px}.g3c .fld input,.g3c .fld select{width:100%}
+.dd{position:relative}.dds{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;border:1px solid var(--bd);background:var(--bg);color:var(--tx);border-radius:8px;padding:7px 10px;font:inherit;min-height:42px;cursor:pointer;text-align:left}.ddt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ddp{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;background:var(--cd);border:1px solid var(--bd);border-radius:12px;box-shadow:0 8px 24px rgba(16,24,40,.16);padding:6px;max-height:50vh;overflow:auto}.ddr{display:flex;align-items:center;justify-content:flex-start!important;text-align:left;gap:10px;width:100%;box-sizing:border-box;min-height:44px;padding:4px 8px;border-radius:8px;cursor:pointer}.ddr:hover{background:var(--as)}.fld .ddr input,.ddr input{width:20px!important;min-width:20px;height:20px;min-height:0!important;flex:none;margin:0}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sc{overflow-x:auto}table{border-collapse:collapse;width:100%}
+th,td{padding:6px;border-bottom:1px solid var(--bd);text-align:left;white-space:nowrap}
+.g th,.g td{text-align:center;padding:3px}.g input{width:58px;padding:4px;text-align:right}
+.g th.rn{position:sticky;left:0;background:var(--cd);text-align:left;min-width:96px}
+.chip{display:inline-block;border-radius:12px;padding:2px 9px;background:var(--as);color:var(--ac);font-size:12px}
+.chip.ok{color:var(--ok)}.chip.bad{color:var(--bad);background:transparent;border:1px solid var(--bad)}
+.dim{opacity:.55}.note{background:var(--as);border-radius:8px;padding:8px;margin:8px 0}
+.ch{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--bd)}
+.lg{padding:4px 0;border-top:1px solid var(--bd);font-size:13px}
+.bar{height:8px;background:var(--bd);border-radius:4px;flex:1}.bar span{display:block;height:8px;background:var(--ac);border-radius:4px}
+.spark{display:flex;align-items:flex-end;gap:3px;height:70px}.spark.tip{height:110px;padding-top:34px}.spark.tip i{position:relative}.spark.tip i:hover{filter:brightness(1.25)}.spark.tip i:hover::after{content:attr(data-t);position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);background:var(--tx,#12343b);color:#fff;font:600 11px/1.3 inherit;padding:4px 7px;border-radius:6px;white-space:pre;text-align:center;z-index:5;pointer-events:none}.spark.tip i:first-child:hover::after{left:0;transform:none}.spark.tip i:last-child:hover::after{left:auto;right:0;transform:none}.spark i{flex:1;background:var(--ac);border-radius:3px 3px 0 0;min-height:2px}
+#toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:8px 14px;border-radius:20px;opacity:0;pointer-events:none;transition:.2s;max-width:90%}
+#toast.show{opacity:1}
+.bd td{height:26px;min-width:46px;padding:0;font-size:11px}
+.oc{background:var(--as);color:var(--ac);cursor:pointer;border:1px solid var(--bg)}.oc.in{background:var(--ac);color:var(--bg)}
+.th{background:var(--bg);font-weight:600;text-align:left!important;padding:4px 6px!important}
+textarea{width:100%;min-height:56px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);border-radius:8px;padding:7px;font:inherit}
+tr[onclick]{cursor:pointer}
+.mo{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-start;justify-content:center;padding:calc(12px + env(safe-area-inset-top,0px)) 10px calc(12px + env(safe-area-inset-bottom,0px));z-index:20}
+.md{background:var(--cd);border-radius:14px;max-width:720px;width:100%;max-height:100%;overflow:auto;padding:14px}
+body{background:radial-gradient(1000px 360px at 8% -8%,var(--as),transparent),var(--bg)}
+.top{background:linear-gradient(120deg,#0f766e,#0e7490 60%,#4f46e5);color:#fff;border:0;padding:12px 14px;box-shadow:0 4px 14px rgba(15,118,110,.25)}
+.top .brand{font-size:18px}.top select{background:rgba(255,255,255,.16);color:#fff;border-color:rgba(255,255,255,.3)}.top option{color:#101828}
+.top .chip{background:rgba(255,255,255,.2);color:#fff}.top .btn{background:rgba(255,255,255,.16);color:#fff;border-color:rgba(255,255,255,.35)}
+.tabs{padding:12px 12px 4px;gap:8px}.tab{border-radius:14px;padding:8px 14px;box-shadow:0 1px 2px rgba(16,24,40,.06);transition:.15s}.tab:hover{transform:translateY(-1px)}
+.tab.on{background:linear-gradient(135deg,#0f766e,#0e7490);color:#fff;border-color:transparent;box-shadow:0 4px 12px rgba(15,118,110,.3)}
+.card{border-radius:16px;box-shadow:0 2px 8px rgba(16,24,40,.06);padding:14px}
+.kp div{position:relative;border-radius:16px;box-shadow:0 2px 8px rgba(16,24,40,.06);padding:12px 14px 12px 18px}
+.kp div::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:4px;border-radius:4px;background:var(--ac)}
+.kp div:nth-child(2)::before{background:#f59e0b}.kp div:nth-child(3)::before{background:#6366f1}.kp div:nth-child(4)::before{background:#ec4899}
+.kp b{font-size:22px;margin-top:2px}.btn{border-radius:10px;transition:.15s}.btn:hover{filter:brightness(.96)}
+.btn.p{background:linear-gradient(135deg,#0f766e,#0e7490);color:#fff;border:0;box-shadow:0 2px 8px rgba(15,118,110,.3)}
+.chip.in{background:rgba(59,130,246,.18);color:#3b82f6}.chip.mu2{background:var(--bd);color:var(--mu)}.chip.ok{background:rgba(18,183,106,.16);color:var(--ok)}.chip.bad{background:rgba(240,68,56,.14);color:var(--bad);border:0}
+.note{border-left:4px solid var(--ac);border-radius:10px}tr.bk:hover{background:var(--as)}th{font-weight:600;color:var(--mu);font-size:12px}
+.spark i{background:linear-gradient(180deg,#14b8a6,#0e7490)}.bar span{background:linear-gradient(90deg,#14b8a6,#6366f1)}.oc{border-radius:6px}.md{box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.bl{background:repeating-linear-gradient(45deg,var(--bd),var(--bd) 4px,transparent 4px,transparent 8px);text-align:center}
+.md{padding:0;display:flex;flex-direction:column;overflow:hidden;max-width:760px}
+.mh{padding:14px 16px;border-bottom:1px solid var(--bd);display:flex;gap:10px;align-items:flex-start}
+.mt{display:flex;gap:4px;padding:0 10px;border-bottom:1px solid var(--bd);overflow-x:auto;overflow-y:hidden;flex:none}.mh,.mf{flex:none}
+.mt button{flex:none;line-height:1.3;border:0;background:none;color:var(--mu);padding:10px 12px;font:inherit;border-bottom:3px solid transparent;white-space:nowrap;cursor:pointer}.mt button.on{color:var(--ac);border-color:var(--ac);font-weight:600}
+.mb{padding:14px 16px;overflow:auto;flex:1}.mf{padding:10px 16px;border-top:1px solid var(--bd);display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--bg)}
+.g2{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.fld{display:flex;flex-direction:column;gap:4px}.fld span{font-size:12px;color:var(--mu)}.fld input,.fld select{width:100%}
+.sec{font-weight:600;margin:16px 0 8px}.sec:first-child{margin-top:0}.rm{display:grid;grid-template-columns:1fr 1fr 40px;gap:8px;margin-bottom:8px}
+:root{--bg:#F6FAFA;--cd:#fff;--tx:#0B1F26;--mu:#4A6368;--bd:#DCE7E7;--ac:#0F4C5C;--as:#EAF3F3;--ok:#2BB673;--bad:#b42318;--tile-dark:#0F4C5C}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0A1417;--cd:#10222A;--tx:#EAF3F3;--mu:#9DB4B8;--bd:#1F3A42;--ac:#7FD1D6;--as:#14303A;--ok:#2BB673;--bad:#f97066;--tile-dark:#06242C}}
+:root[data-theme="dark"]{--bg:#0A1417;--cd:#10222A;--tx:#EAF3F3;--mu:#9DB4B8;--bd:#1F3A42;--ac:#7FD1D6;--as:#14303A;--ok:#2BB673;--bad:#f97066;--tile-dark:#06242C}
+.top{background:var(--tile-dark);box-shadow:0 2px 10px rgba(6,36,44,.25)}
+.top .brand{display:flex;align-items:center;gap:8px;font-size:20px}.top .brand svg{width:28px;height:28px;color:#fff;flex:none}
+.top .wm{font:800 21px "Plus Jakarta Sans",Inter,sans-serif;letter-spacing:-.03em;color:#fff;line-height:1}.top .wm b{color:#7FD1D6;font-weight:500}
+.tagl{font:700 20px/1.25 "Plus Jakarta Sans",Inter,sans-serif;margin-bottom:10px;color:var(--ac)}
+.tab.on{background:var(--ac);color:var(--bg);box-shadow:0 4px 12px rgba(15,76,92,.25)}
+.btn.p{background:var(--ac);color:var(--bg);box-shadow:0 2px 8px rgba(15,76,92,.25)}
+.kp div::before{background:#1B9AA0}.kp div:nth-child(2)::before{background:#F2A93B}.kp div:nth-child(3)::before{background:var(--ac)}.kp div:nth-child(4)::before{background:#2BB673}
+.kp b,.card>b:first-child,.card>.row>b:first-child,.tagl{font-family:"Plus Jakarta Sans",Inter,sans-serif}.kp b{font-weight:800}
+.chip.in{background:rgba(27,154,160,.16);color:#1B9AA0}
+.spark i{background:linear-gradient(180deg,#1B9AA0,#0F4C5C)}.bar span{background:linear-gradient(90deg,#1B9AA0,#F2A93B)}
+body{background:radial-gradient(1000px 360px at 8% -8%,var(--as),transparent),var(--bg)}
+.ro .btn,.ro input,.ro select,.ro textarea{pointer-events:none;opacity:.6}
+.kp div{display:flex;flex-direction:column;justify-content:flex-start;gap:6px}.kp small{line-height:1.3}.kp>div>small:first-child{order:1}.kp>div>small:not(:first-child){order:2;margin-top:-2px}.kp>div>b{order:3;margin-top:auto}
+
+.ls{min-height:100vh;display:grid;grid-template-columns:1.1fr .9fr;background:var(--bg)}
+.ls-hero{background:radial-gradient(120% 90% at 85% 0,#17707a 0,transparent 55%),linear-gradient(160deg,#0F4C5C 0%,#0b3a47 60%,#06242C);color:#fff;padding:34px 44px;display:flex;flex-direction:column;gap:18px;justify-content:center}
+.ls-hero .lk{display:flex;align-items:center;gap:10px}.ls-hero .lk svg{width:40px;height:40px;color:#fff;flex:none}
+.ls-hero .wm{font:800 30px "Plus Jakarta Sans",Inter,sans-serif;letter-spacing:-.03em;line-height:1}.ls-hero .wm b{color:#7FD1D6;font-weight:500}
+.ls-hero h1{font:800 34px/1.15 "Plus Jakarta Sans",Inter,sans-serif;letter-spacing:-.02em;margin:6px 0 0}.ls-hero h1 em{font-style:normal;color:#F2A93B}
+.ls-hero p{margin:0;color:#cfe6e8;max-width:46ch;line-height:1.55}
+.ls-art svg{width:100%;height:auto;display:block;border-radius:20px;box-shadow:0 18px 40px rgba(0,0,0,.28)}
+.ls-ft{display:flex;gap:8px;flex-wrap:wrap}.ls-ft span{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:6px 12px;font-size:13px}
+.ls-form{display:flex;align-items:center;justify-content:center;padding:32px 20px}.ls-card{width:100%;max-width:410px}
+.ls-card h2{font:800 26px "Plus Jakarta Sans",Inter,sans-serif;letter-spacing:-.02em;margin:0 0 4px;color:var(--tx)}.ls-card .sub{color:var(--mu);margin:0 0 18px}
+.ls-card label{display:block;font-weight:600;font-size:13px;margin:12px 0 5px}.ls-card input{width:100%;padding:11px 12px;font-size:15px}
+.ls-pw{position:relative}.ls-pw input{padding-right:64px}.ls-pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--ac);font-weight:600;cursor:pointer;padding:6px 8px}
+.ls-err{color:var(--bad);font-size:13px;min-height:20px;margin:8px 0}
+.ls-go{width:100%;padding:12px;font-size:16px;font-weight:700;border-radius:12px;background:var(--tile-dark);color:#fff;border:0;cursor:pointer}.ls-go:hover{filter:brightness(1.15)}.ls-go:disabled{opacity:.6}
+.ls-demo{margin-top:20px;border:1px dashed var(--bd);border-radius:14px;padding:10px 12px;background:var(--cd)}.ls-demo summary{cursor:pointer;font-weight:600;color:var(--ac)}
+.ls-dg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.ls-dg button{text-align:left;border:1px solid var(--bd);background:var(--bg);color:var(--tx);border-radius:10px;padding:8px 10px;cursor:pointer;font:inherit;font-size:13px}.ls-dg button:hover{border-color:var(--ac)}.ls-dg small{display:block}
+.ls-note{margin-top:14px;font-size:12px;color:var(--mu);line-height:1.5}
+@media(max-width:860px){.ls{grid-template-columns:1fr}.ls-hero{padding:22px 20px;gap:12px}.ls-hero h1{font-size:24px}.ls-art,.ls-ft{display:none}.ls-dg{grid-template-columns:1fr}}
+/* responsive v23 */
+@media(pointer:coarse){.btn,.tab{min-height:42px}.btn.s{min-height:36px;padding:6px 10px}input,select,textarea{font-size:16px}input,select{min-height:42px}input.sm{min-height:38px}.bd td{height:34px;min-width:52px}.g input{width:72px;min-height:38px}}
+@media(min-width:641px) and (max-width:1100px){main{max-width:none;padding:14px 18px}.tabs{padding-left:18px;padding-right:18px}.md{max-width:820px}.kp b{font-size:24px}}
+@media(max-width:640px){
+main{padding:8px 8px 24px}
+.top{padding:10px 12px;gap:6px}.top .btn{padding:6px 10px;font-size:13px}.top select{flex:1 1 150px;min-width:0}
+.tabs{position:sticky;top:0;z-index:15;background:var(--bg);padding:8px 10px;gap:6px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none;box-shadow:0 1px 0 var(--bd)}
+.tabs::-webkit-scrollbar{display:none}.tab{flex:none;scroll-snap-align:start;padding:8px 12px}
+.card{padding:12px;border-radius:14px}.kp div{padding:10px 12px 10px 16px}.kp b{font-size:19px}
+.fr>input,.fr>select{flex:1 1 140px;min-width:0}.fr>input.sm{flex:0 0 70px}
+.mo{padding:0}.md{max-width:none;border-radius:0;height:100%}.mh{padding:12px}.mb{padding:12px}.mf{padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))}.mf .btn{flex:1 1 auto}
+tr.bk{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 2px;border-bottom:1px solid var(--bd)}
+tr.bk td{display:block;padding:0;border:0}tr.bk td:nth-child(1){grid-column:1;grid-row:1}tr.bk td:nth-child(7){grid-column:2;grid-row:1;justify-self:end}
+tr.bk td:nth-child(2){grid-column:1/3;font-weight:600}tr.bk td:nth-child(3){grid-column:1/3;color:var(--mu);font-size:13px}
+tr.bk td:nth-child(4){grid-column:1;font-size:13px}tr.bk td:nth-child(5){grid-column:2;grid-row:4;justify-self:end;font-size:13px;color:var(--mu)}tr.bk td:nth-child(6){grid-column:1/3;font-weight:600}
+#toast{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+}
+@media(max-height:480px) and (orientation:landscape){.mo{padding:0}.md{max-width:none;border-radius:0;height:100%}}
+/* app shell v24 */
+html{-webkit-tap-highlight-color:transparent}body{overscroll-behavior-y:none}.btn,.tab,.bn button{-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.btn:active,.tab:active{transform:scale(.97)}.mb,.md{overscroll-behavior:contain}
+.bn,.sh{display:none}
+@media(min-width:900px){#app.shell{display:grid;grid-template-columns:224px minmax(0,1fr);grid-template-areas:"top top" "tabs main";align-items:start}
+.top{grid-area:top}.tabs{grid-area:tabs;flex-direction:column;overflow:visible;position:sticky;top:0;padding:14px 12px;gap:4px;align-self:start}
+.tab{width:100%;text-align:left;border-radius:12px;box-shadow:none;border-color:transparent;background:transparent}.tab:hover{transform:none;background:var(--as)}.tab.on{box-shadow:0 4px 12px rgba(15,118,110,.25)}
+main{grid-area:main;max-width:1200px;width:100%;margin:0;padding:16px 20px}}
+@media(max-width:640px){
+.tabs{display:none}.top .chip,.top>.btn{display:none}.top{padding:10px 12px calc(10px)}
+#app{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+.bn{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:12;background:var(--cd);border-top:1px solid var(--bd);padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 16px rgba(16,24,40,.08)}
+.bn button{flex:1;border:0;background:none;color:var(--mu);font:inherit;font-size:11px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;border-radius:12px;min-width:0}
+.bn button i{font-style:normal;font-size:20px;line-height:1}.bn button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.bn button.on{color:var(--ac);font-weight:600}.bn button.on i{transform:translateY(-1px)}
+.sh{display:block;position:fixed;inset:0;z-index:18;background:rgba(0,0,0,.45);animation:fi .15s}
+.sh>div{position:absolute;left:0;right:0;bottom:0;background:var(--cd);border-radius:20px 20px 0 0;padding:8px 12px calc(14px + env(safe-area-inset-bottom,0px));max-height:80%;overflow:auto;animation:su .2s ease-out}
+.sh .gr{width:40px;height:4px;border-radius:2px;background:var(--bd);margin:4px auto 10px}
+.sh .lst{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.sh .lst button{border:1px solid var(--bd);background:var(--bg);color:var(--tx);border-radius:14px;padding:12px 4px;font:inherit;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.sh .lst button i{font-style:normal;font-size:22px}.sh .lst button.on{border-color:var(--ac);color:var(--ac)}
+.sh .acc{margin-top:12px;border-top:1px solid var(--bd);padding-top:10px;display:flex;flex-direction:column;gap:8px}.sh .acc .btn{width:100%;text-align:left}
+#toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
+@keyframes fi{from{opacity:0}}@keyframes su{from{transform:translateY(100%)}}
+/* forms v25 */
+input[type=date],input[type=time]{min-width:0;max-width:100%;width:100%;-webkit-appearance:none;appearance:none;text-align:left;min-height:40px}
+.g2>*,.fld{min-width:0}.fld input,.fld select,.fld textarea{width:100%;min-width:0}.lbl{font-size:12px;color:var(--mu);margin:12px 0 4px}
+.wb{width:100%;padding:10px 12px}.fld>span{font-weight:500}
+.fr>.fld{flex:1 1 150px}
+/* uniform controls v26 */
+input:not([type=checkbox]):not([type=radio]),select,.fr>.btn,.row>.btn,.g2 .btn{height:42px;box-sizing:border-box}
+.g input:not([type=checkbox]){height:36px}input.sm{height:42px}textarea{box-sizing:border-box}
+input[type=date],input[type=time]{height:42px;line-height:normal;white-space:nowrap;font-size:15px;padding-top:0;padding-bottom:0}
+input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left;white-space:nowrap;min-height:1.2em;margin:0}
+input[type=date]::-webkit-datetime-edit,input[type=time]::-webkit-datetime-edit{white-space:nowrap}
+.fld>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.3em}
+.g2,.fr{align-items:end}.fr>.fld,.g2>.fld{align-self:end}
+@media(pointer:coarse){input:not([type=checkbox]):not([type=radio]),select,.fr>.btn,.row>.btn,.g2 .btn{height:44px}.g input:not([type=checkbox]){height:38px}input[type=date],input[type=time]{height:44px}}
+.fr.rl>*{height:44px}
+/* date wrapper v27 */
+.dtw{position:relative;display:block;width:100%;min-width:0;height:42px}
+.dtw>span{font:inherit;font-size:16px;display:flex;align-items:center;height:100%;box-sizing:border-box;padding:0 34px 0 12px;border:1px solid var(--bd);border-radius:8px;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238b98a9' stroke-width='2'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M16 3v4M8 3v4M3 10h18'/%3E%3C/svg%3E") no-repeat right 10px center;color:var(--tx);white-space:nowrap;overflow:hidden}
+.dtw>span.ph{color:var(--mu)}.dtw.off{opacity:.5}
+.dtw>input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;padding:0;border:0;font-size:16px;min-height:0}
+.fr>.dtw{flex:1 1 140px}.row>.dtw{flex:1 1 140px;max-width:220px}
+@media(pointer:coarse){.dtw{height:44px}}
+/* v28 */
+.bulk{background:color-mix(in srgb,var(--ac) 9%,var(--cd));border:1px solid color-mix(in srgb,var(--ac) 35%,var(--bd));border-left:4px solid var(--ac);border-radius:14px;padding:14px 16px;margin:16px 0 18px;box-shadow:0 2px 10px rgba(16,24,40,.07)}
+.bulk>b{display:block;font-size:15px;margin-bottom:2px}
+.bulk input:not([type=checkbox]),.bulk select,.bulk .dtw>span{background-color:var(--cd);border-color:color-mix(in srgb,var(--ac) 30%,var(--bd))}
+.g th.rn{z-index:2;box-shadow:1px 0 0 var(--bd)}.g td{position:relative;z-index:0}
+.g td small,.g td .mu{display:block;white-space:nowrap}
+.g input:not([type=checkbox]){width:70px;padding:4px 6px}
+.lg>input{min-width:0;width:auto}.lg>small{min-width:0;flex:0 1 auto;overflow-wrap:anywhere}.lg>.btn{flex:none}
+.kp br{display:none}.spark{margin-top:10px}.bn button{font-size:10.5px}
+@media(min-width:700px){.kp>div:last-child:nth-child(4n+1){grid-column:1/-1}}
+</style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="mark" viewBox="0 0 64 64"><circle cx="32" cy="32" r="22" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="54 15.2" transform="rotate(-62 32 32)"/><rect x="29.5" y="30" width="5" height="14" rx="2.5" fill="currentColor"/><circle cx="32" cy="23.5" r="3.4" fill="#F2A93B"/></symbol></svg><div id="app"></div><div id="toast"></div>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),vnd=n=>Math.round(n).toLocaleString('en-US')+'₫',uid=()=>Math.random().toString(36).slice(2,8);
+const fmt=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const D0=new Date();D0.setHours(0,0,0,0);
+const addD=n=>{const d=new Date(D0);d.setDate(d.getDate()+n);return d};
+const dayAdd=(s,i)=>{const d=new Date(s+'T00:00');d.setDate(d.getDate()+i);return fmt(d)};
+const days=[...Array(14)].map((_,i)=>addD(i));
+const nights=(a,b)=>Math.round((new Date(b+'T00:00')-new Date(a+'T00:00'))/864e5);
+const now=()=>new Date().toLocaleString('en-GB',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'});
+const ROLES={
+admin:{n:'SaaS Admin',p:'tenants plans users stat exp',e:'tenants plans users exp'},
+dev:{n:'Developer',p:'tenants plans users stat exp',e:'users exp'},
+support:{n:'Customer support',p:'tenants users',e:'users'},
+owner:{n:'Hotel owner',p:'dash rates book board hk stat cfg chan users',e:'rates book board hk cfg chan users'},
+revenue:{n:'Rate management',p:'dash rates stat cfg chan',e:'rates'},
+front:{n:'Front desk',p:'dash book board hk',e:'book board hk'},
+hk:{n:'Housekeeping',p:'hk board',e:'hk'},
+viewer:{n:'View only',p:'dash rates book board stat',e:''}};
+const MODS={tenants:'🏢 Customers',plans:'💳 Plans',dash:'📊 Overview',rates:'💰 Rates & inventory',book:'📋 Bookings',board:'🛏️ Room chart',hk:'🧹 Housekeeping',stat:'📈 Statistics',cfg:'⚙️ Settings',chan:'🔗 OTA channels',users:'👥 Users',exp:'📤 Data & export'};
+const PDEF=()=>({Free:{p:0,r:0,r2:0,s:2,c:0,mx:8,d:'Homestay up to 8 rooms, no OTA connection'},Starter:{p:390000,r:25000,r2:25000,s:3,c:3,mx:0,d:'Small hotel, up to 3 OTA channels'},Pro:{p:590000,r:35000,r2:35000,s:10,c:99,mx:0,d:'Unlimited OTAs, financial reports, booking engine'},'Resort & Group':{p:990000,r:40000,r2:20000,s:99,c:99,mx:0,d:'Multiple properties, API, unlimited accounts'}});
+const PLANS=PDEF();
+const CHS=[['booking','Booking.com'],['agoda','Agoda'],['expedia','Expedia'],['traveloka','Traveloka'],['airbnb','Airbnb']];
+const chn=id=>id=='direct'?'Direct':(CHS.find(c=>c[0]==id)||[0,id])[1];
+const COM={booking:.15,agoda:.18,expedia:.17,traveloka:.15,airbnb:.03,direct:0};
+const act=()=>T.book.filter(b=>b.st!='x');
+const booked=(rid,k)=>act().reduce((a,b)=>a+((b.ci<=k&&k<b.co&&!(b.rel&&k>=b.rel))?b.rooms.filter(x=>x.t==rid).length:0),0);
+const rn=id=>(T.rooms.find(r=>r.id==id)||{}).name;
+const cap0=(r,k)=>Math.max(0,(T.mode=='manual'?cell(r,k).cap:r.total)-blk(r,k));
+// phòng cần sửa, hoặc phòng vừa nhả (trả sớm, đổi phòng) chưa dọn xong: chưa bán được trong hôm nay. Khách trả phòng đúng hạn vẫn tính là phòng trống
+const held=(r,k)=>k!=fmt(D0)?0:r.units.filter(u=>{const st=rsOf(u).st;return (st=='repair'||(st=='dirty'&&rsOf(u).early))&&!T.blocks.some(x=>x.rid==r.id&&x.u==u&&x.from<=k&&k<=x.to)&&!act().some(b=>b.ph!='out'&&b.ci<=k&&k<b.co&&b.rooms.some(x=>x.t==r.id&&x.u==u))}).length;
+const cap=(r,k)=>Math.max(0,cap0(r,k)-held(r,k));
+const rrev=b=>b.rooms.reduce((a,x)=>{const r=T.rooms.find(r=>r.id==x.t);let s=0;for(let i=0;i<nights(b.ci,b.co);i++)s+=rpPrice(r.id,dayAdd(b.ci,i),b.rp);return a+s},0);
+const svcT=b=>b.svc.reduce((a,s)=>a+s.p*s.q,0),costT=b=>b.cost.reduce((a,c)=>a+c.a,0),comRate=ch=>{const c=T.ch[ch];return c&&typeof c.comm=='number'?c.comm/100:(COM[ch]||0)},colOf=b=>b.col||(T.ch[b.ch]||{}).col||'prop',comT=b=>Math.round(b.total*tf(b).k*comRate(b.ch));
+const stl=b=>b.st=='x'?'Cancelled':b.ph=='in'?'In-house':b.ph=='out'?'Checked out':'Confirm';
+const conflict=(rid,u,ci,co,skip)=>T.blocks.some(x=>x.rid==rid&&x.u==u&&x.from<co&&ci<=x.to)||T.book.some(b=>b.st!='x'&&b.ci<co&&ci<b.co&&b.rooms.some(x=>x!==skip&&x.t==rid&&x.u==u));
+function mk(){const ch={};CHS.forEach(c=>ch[c[0]]={on:false,allow:false,mk:0,last:''});const gen=(p,n)=>[...Array(n)].map((_,i)=>p+String(i+1).padStart(2,'0'));
+return{mode:'auto',rp:RPD(),map:{},rooms:[{id:'r1',name:'Deluxe',base:1200000,units:gen('1',6)},{id:'r2',name:'Suite',base:2500000,units:gen('2',3)},{id:'r3',name:'Family',base:1800000,units:gen('3',4)}].map(r=>({...r,total:r.units.length})),cal:{},book:[],ch,log:[],dirty:0,blocks:[],rs:{},tax:{svc:5,vat:8,vat2:10,vatFrom:'2027-01-01',incl:false},seq:0,combos:[{n:'Breakfast + transfer',p:450000,d:'Breakfast for 2 and airport transfer'}],cat:[{n:'Breakfast',p:150000},{n:'Laundry',p:80000},{n:'Airport transfer',p:350000},{n:'Minibar',p:120000},{n:'Spa',p:500000}]}}
+function seed(){const S={cur:null,tab:'dash',tsel:'t1',sel:null,
+tenants:[{id:'t1',name:'Sunrise Beach Resort',plan:'Pro',status:'active'},{id:'t2',name:'Hanoi Boutique Hotel',plan:'Starter',status:'active'},{id:'t3',name:'Dalat Pine Villa',plan:'Pro',status:'suspended'}],
+users:[{id:'u0',name:'Admin Innsync',role:'admin',t:'*'},{id:'u1',name:'Lan (Owner)',role:'owner',t:'t1'},{id:'u2',name:'Minh (Pricing)',role:'revenue',t:'t1'},{id:'u3',name:'Ha (Front desk)',role:'front',t:'t1'},{id:'u4',name:'Tuan (Owner)',role:'owner',t:'t2'},{id:'u5',name:'Vy (Viewer)',role:'viewer',t:'t1'}],
+data:{t1:mk(),t2:mk(),t3:mk()}};
+T=S.data.t1;T.ch.booking={on:true,allow:true,mk:15,last:'Today 08:00'};T.ch.agoda={on:true,allow:true,mk:12,last:'Today 08:00'};T.ch.expedia.allow=true;
+[['Nguyen Van A',['r1'],0,2,'booking','Needs a high-floor room'],['Tran Thi B',['r2'],1,3,'agoda'],['John Smith',['r1','r1'],2,4,'expedia','Group of 2 adjoining rooms'],['Le Van C',['r3'],0,1,'direct'],['Pham D',['r1'],3,2,'booking'],['Maria Garcia',['r3'],4,3,'airbnb','Seafood allergy'],['Hoang E',['r2'],6,2,'direct']].forEach(x=>T.book.push({id:uid(),guest:x[0],rooms:x[1].map(t=>({t,u:null})),ci:fmt(addD(x[2])),co:fmt(addD(x[2]+x[3])),ch:x[4],st:'ok',ph:'',note:x[5]||'',svc:[],cost:[]}));
+T.book.forEach(b=>b.total=rrev(b));T.rooms.forEach(r=>repack(r.id));
+T.book[1].pay=[{id:uid(),k:'dep',a:2000000,d:fmt(addD(-1)),m:'Bank transfer',n:'30% deposit'}];T.book[2].pay=[{id:uid(),k:'dep',a:3000000,d:fmt(addD(-2)),m:'Card',n:''},{id:uid(),k:'ref',a:500000,d:fmt(addD(-1)),m:'Card',n:'Partial refund'}];const b0=T.book[0];b0.ph='in';T.rs={'104':{st:'dirty',note:'',by:'System',at:'today'},'201':{st:'repair',note:'Leaking shower',by:'Nga',at:'today'}};b0.svc=[{n:'Breakfast',p:150000,q:2}];b0.cost=[{n:'Outside laundry',a:50000}];
+return S}
+function pack(rid,extra){const r=T.rooms.find(x=>x.id==rid),it=[],fx={};r.units.forEach(u=>fx[u]=[]);T.blocks.forEach(x=>{if(x.rid==rid&&fx[x.u])fx[x.u].push([x.from,dayAdd(x.to,1)])});
+T.book.forEach(b=>{if(b.st=='x'||b.ph=='out')return;b.rooms.forEach(x=>{if(x.t!=rid)return;if(b.ph=='in'||x.lock){if(fx[x.u])fx[x.u].push([b.ci,b.co])}else it.push({x,ci:b.ci,co:b.co})})});
+(extra||[]).forEach(e=>it.push(e));it.sort((a,b)=>a.ci<b.ci?-1:a.ci>b.ci?1:a.co<b.co?1:-1);
+const res=new Map();
+for(const i of it){let best=null,bs='';
+for(const u of r.units){const L=fx[u];if(L.some(s=>s[0]<i.co&&i.ci<s[1]))continue;let pe='';L.forEach(s=>{if(s[1]<=i.ci&&s[1]>pe)pe=s[1]});if(best===null||pe>bs){best=u;bs=pe}}
+if(best===null)return null;fx[best].push([i.ci,i.co]);res.set(i.x,best)}
+return res}
+function repack(rid){const m=pack(rid);if(m)m.forEach((u,x)=>x.u=u)}
+function autoPack(){let n=0,bad=[];T.rooms.forEach(r=>{const m=pack(r.id);if(!m)return bad.push(r.name);m.forEach((u,x)=>{if(x.u!==u){x.u=u;n++}})});save();render();toast(bad.length?'Cannot place side by side: '+bad.join(', '):`Optimized: ${n} room changes`)}
+function autoSync(){if(cxOn())T.dirty++;if(T.mode!='auto')return;CHS.filter(c=>T.ch[c[0]].on).forEach(c=>{T.ch[c[0]].last=now();T.log.unshift(`${now()} · ${c[1]} · Inventory updates automatically with bookings`)})}
+function setMode(v){T.mode=v;T.dirty++;save();render()}
+const OKID=/^[A-Za-z0-9][A-Za-z0-9._\/-]{0,11}$/,okPrice=v=>Number.isFinite(v)&&v>=1000&&v<=100000000,cln=x=>String(x).replace(/[<>"'`&\\]/g,'').trim();
+const parseUnits=v=>[...new Set(String(v).split(',').map(x=>x.trim()).filter(Boolean))];
+function setC(rid,k,f,v){if(!can('rates'))return toast('You do not have permission to edit rates & inventory');const r=T.rooms.find(x=>x.id==rid),key=rid+'|'+k;v=+v;
+if(f=='rate'&&!okPrice(v)){toast('Price must be between 1,000₫ and 100,000,000₫');return render()}
+if((f=='cap'||f=='rem')&&!(Number.isFinite(v)&&v>=0)){return render()}
+if(f=='ms')v=Math.max(1,Math.min(30,Math.round(v)||1));if(f=='rem'){f='cap';v=Math.min(r.total,Math.max(0,v)+booked(rid,k)+blk(r,k)+held(r,k))}T.cal[key]={...T.cal[key],[f]:v};T.dirty++;save();render()}
+const gb=id=>T.book.find(b=>b.id==id),done=()=>{save();render()};
+let CX=null;
+function restoreB(id){if(!can('book'))return;const b=gb(id);b.st='ok';const bad=[];for(let k=b.ci;k<b.co;k=dayAdd(k,1))b.rooms.forEach(x=>{const r=T.rooms.find(q=>q.id==x.t);if(!r||booked(r.id,k)>cap(r,k))bad.push(k)});
+if(bad.length){b.st='x';return toast('Cannot restore: sold out on '+bad[0])}b.u=null;repack&&b.rooms.forEach(x=>x.t&&repack(x.t));autoSync();done();toast('Booking restored')}
+function cancelB(id){if(!can('book'))return toast('You do not have permission to cancel bookings');if(CX!=id){CX=id;render();clearTimeout(window._cx);window._cx=setTimeout(()=>{CX=null;render()},6000);return}CX=null;const b=gb(id),p=rpOf(b.rp);b.st='x';autoSync();done();if(p&&p.cxl<0)toast('Non-refundable rate plan: record the penalty or keep the deposit in the Payment tab')}
+function relUnit(b,old,why){if(b.ph=='in'&&old){T.rs[old]={...rsOf(old),st:'dirty',by:'System',at:now(),early:true};T.dirty++;autoSync();toast(`Room ${old} released (${why}), moved to housekeeping. It reopens for sale once cleaned`)}}
+function setUnit(id,i,u){const b=gb(id),x=b.rooms[i],old=x.u;x.u=u||null;x.lock=!!u;if(!u)repack(x.t);if(old&&old!==x.u)relUnit(b,old,'room changes');done()}
+function setNote(id,v){gb(id).note=v;save()}
+function delSvc(id,i){gb(id).svc.splice(i,1);done()}
+function addCost(id){const n=$('#cn').value.trim(),a=+$('#ca').value;if(!n||!a)return toast('Enter the expense and amount');gb(id).cost.push({d:fmt(D0),n,a});done()}
+function delCost(id,i){gb(id).cost.splice(i,1);done()}
+function addCat(){const n=$('#cn2').value.trim(),p=+$('#cp2').value;if(!n||!p)return toast('Enter the service name and price');T.cat.push({n,p});done()}
+function setUnits(rid,v){if(!can('board'))return toast('You do not have permission to edit the room list');const r=T.rooms.find(x=>x.id==rid),l=parseUnits(v);if(!l.length){toast('At least 1 room is required');return render()}
+const bad=l.find(u=>!OKID.test(u));if(bad){toast('Room name "'+bad.slice(0,12)+'" is invalid: use only letters, digits, . _ / - (max 12 characters)');return render()}
+const mx=PLANS[TN.plan].mx;if(mx&&T.rooms.reduce((a,q)=>a+(q.id==rid?l.length:q.total),0)>mx){toast('Plan '+TN.plan+' allows max '+mx+' rooms');return render()}
+if(T.book.some(b=>b.st!='x'&&b.ph=='in'&&b.rooms.some(x=>x.t==rid&&x.u&&!l.includes(x.u)))){toast('Cannot remove or rename a room with a guest in-house');return render()}
+if(l.length<r.total){let last=fmt(D0);act().forEach(b=>{if(b.co>last)last=b.co});for(let k=fmt(D0);k<=last;k=dayAdd(k,1)){if(booked(rid,k)>l.length){toast('Cannot reduce: on '+k+' there are already '+booked(rid,k)+' rooms booked (remaining '+l.length+'). Change or cancel those bookings first.');return render()}}}
+r.units=l;r.total=l.length;T.book.forEach(b=>b.rooms.forEach(x=>{if(x.t==rid&&!l.includes(x.u)){x.u=null;x.lock=false}}));repack(rid);done()}
+function vBoard(){const ed=can('board'),t0=fmt(days[0]);
+const occ=(r,u,k)=>T.book.find(b=>b.st!='x'&&b.ci<=k&&k<b.co&&b.rooms.some(x=>x.t==r.id&&x.u==u));
+const fr=T.rooms.map(r=>{const f=r.units.filter(u=>!occ(r,u,t0)&&!isBlk(r.id,u,t0));return `${r.name}: ${f.length?f.join(', '):'ends'}`}).join(' · ');
+const un=T.book.filter(b=>b.st!='x'&&b.rooms.some(x=>!x.u));
+let h=`<div class="card"><div class="row"><b>14-day room chart</b><span class="sp"></span>${ed?`<button class="btn p" onclick="autoPack()">Smart arrange</button>`:''}</div><div class="note"><b>Vacant today</b><br>${fr}</div><div class="sc" style="margin-top:8px"><table class="g bd"><tr><th class="rn"></th>${days.map(d=>`<th>${d.getDate()}/${d.getMonth()+1}</th>`).join('')}</tr>`;
+T.rooms.forEach(r=>{h+=`<tr><td class="th" colspan="15">${r.name} (${r.total} rooms)</td></tr>`;
+r.units.forEach(u=>{h+=`<tr><th class="rn">${rsDot(u)} ${esc(u)}</th>`+days.map((d,i)=>{const k=fmt(d),b=occ(r,u,k);return b?`<td class="oc ${b.ph=='in'?'in':''}" onclick="openB('${b.id}')">${k==b.ci||!i?esc(b.guest.split(' ').pop().slice(0,6)):''}</td>`:T.blocks.some(x=>x.rid==r.id&&x.u==u&&x.from<=k&&k<=x.to)?'<td class="bl">🔒</td>':'<td></td>'}).join('')+'</tr>'})});
+h+='</table></div></div>';
+if(un.length)h+=`<div class="card"><b>Unassigned rooms (${un.length})</b>${un.map(b=>`<div class="lg" onclick="openB('${b.id}')" style="cursor:pointer">${esc(b.guest)} · ${b.rooms.filter(x=>!x.u).map(x=>rn(x.t)).join(', ')} · ${b.ci.slice(5)} → ${b.co.slice(5)}</div>`).join('')}</div>`;
+h+=vLock(ed);if(ed)h+=`<div class="card"><b>Manage room numbers</b><small> (separated by commas)</small>${T.rooms.map(r=>`<div class="fr"><span style="width:70px">${r.name}</span><input value="${esc(r.units.join(', '))}" onchange="setUnits('${r.id}',this.value)" style="flex:1"></div>`).join('')}</div>`;
+return h}
+const IDLE=30*60*1000;let S,BROKEN=false,RAW=null;
+// ===== Chế độ máy chủ: dữ liệu dùng chung nhiều thiết bị (nếu trang được phục vụ bởi máy chủ Innsync) =====
+const SHARED=['tenants','users','data','plans','inv','orgs','pv','msur'];
+let SRV=false,SV=0,SLAST='',SPEND=null,SBUSY=false,SIT=0,SJ=null;
+try{if(typeof XMLHttpRequest!='undefined'&&typeof location!='undefined'&&/^https?:/.test(location.protocol)){const x=new XMLHttpRequest();x.open('GET','/api/state',false);x.send();if(x.status==200&&/json/.test(x.getResponseHeader('Content-Type')||'')){const j=JSON.parse(x.responseText);if(j&&typeof j.v=='number'&&'doc' in j){SJ=j;SRV=true;SV=j.v}}}}catch(e){}
+const uiLoad=()=>{try{return JSON.parse(localStorage.getItem('hd2e.ui'))||{}}catch(e){return{}}};
+const uiKeys=()=>{const u={};for(const k in S)if(!SHARED.includes(k))u[k]=S[k];return u};
+const shStr=()=>{const o={};SHARED.forEach(k=>{if(k in S)o[k]=S[k]});return JSON.stringify(o)};
+try{RAW=SRV?(SJ.doc?JSON.stringify(SJ.doc):null):localStorage.getItem('hd2e');if(RAW){S=JSON.parse(RAW);if(!S||!Array.isArray(S.users)||!Array.isArray(S.tenants)||!S.data||typeof S.data!='object'||!S.tenants.every(t=>{const d=S.data[t.id];return d&&Array.isArray(d.rooms)&&Array.isArray(d.book)&&d.cal&&typeof d.cal=='object'}))throw 0}}catch(e){BROKEN=true;S=null}
+if(!S)S=seed();
+if(SRV&&!BROKEN)S=Object.assign(S,{cur:null,tab:'dash',tsel:(S.tenants[0]||{}).id,sel:null},uiLoad());
+try{mig()}catch(e){if(RAW){BROKEN=true;S=seed();mig()}}
+if(SRV&&!BROKEN)SLAST=SJ.doc?shStr():'';
+if(!BROKEN&&S.cur&&S.act&&Date.now()-S.act>IDLE)S.cur=null;
+function warnSave(on){try{let e=document.getElementById('sw');if(on&&!e){e=document.createElement('div');e.id='sw';e.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99;background:#b3261e;color:#fff;padding:8px 12px;font:600 13px Inter,sans-serif;text-align:center';e.textContent='Browser storage is full or blocked: new data is NOT being saved. Export your data (Data & export tab) and contact your administrator.';document.body.appendChild(e)}else if(!on&&e)e.remove()}catch(e){}}
+const save=()=>{if(BROKEN)return;try{if(S.cur)S.act=Date.now();if(SRV){localStorage.setItem('hd2e.ui',JSON.stringify(uiKeys()));srvQueue()}else localStorage.setItem('hd2e',JSON.stringify(S));warnSave(false)}catch(e){warnSave(true)}};
+function warnSrv(m){try{let e=document.getElementById('sv');if(m&&!e){e=document.createElement('div');e.id='sv';e.style.cssText='position:fixed;left:0;right:0;top:0;z-index:98;background:#b3261e;color:#fff;padding:8px 12px;font:600 13px Inter,sans-serif;text-align:center';document.body.appendChild(e)}if(m)e.textContent=m;else if(e)e.remove()}catch(e){}}
+function srvQueue(){if(!SRV)return;const n=shStr();if(n===SLAST&&SPEND===null)return;SPEND=n===SLAST?null:n;clearTimeout(SIT);if(SPEND!==null)SIT=setTimeout(srvFlush,300)}
+function srvApply(j,msg){const ui=uiKeys();S=Object.assign({},j.doc,ui);try{mig()}catch(e){}SV=j.v;SLAST=shStr();SPEND=null;if(msg)toast(msg);render()}
+async function srvFlush(){if(!SRV||SBUSY||SPEND===null)return;SBUSY=true;const js=SPEND;let again=false;
+try{const r=await fetch('/api/state',{method:'PUT',headers:{'Content-Type':'application/json'},body:'{"v":'+SV+',"doc":'+js+'}'});
+if(r.status==200){const j=await r.json();SV=j.v;SLAST=js;if(SPEND===js)SPEND=null;else again=true;warnSrv(null)}
+else if(r.status==409){SPEND=null;const g=await(await fetch('/api/state')).json();SBUSY=false;srvApply(g,'The data was just updated by someone else, so the latest version was reloaded. Please repeat your last action.');return}
+else if(r.status==401)warnSrv('Your session expired. Reload the page and re-enter the access password');
+else warnSrv('Server error '+r.status+': changes not saved, retrying')}
+catch(e){warnSrv('Lost connection to the server: changes not saved, retrying')}
+SBUSY=false;if(again)setTimeout(srvFlush,0);else if(SPEND!==null)setTimeout(srvFlush,4000)}
+async function srvPoll(){if(!SRV||BROKEN||SBUSY||SPEND!==null||(typeof document!='undefined'&&document.hidden))return;
+const a=document.activeElement;if(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))return;
+try{const r=await fetch('/api/state?v='+SV);if(r.status!=200)return;const j=await r.json();if(j.same||!j.doc||SPEND!==null||SBUSY)return;srvApply(j)}catch(e){}}
+function vRecover(){return `<div class="card" style="max-width:520px;margin:40px auto"><b>Could not read the saved data</b><p class="mu">Data in the browser is corrupted or has the wrong structure. Old data has not been deleted. You can download a copy to send to support, then reset to demo data.</p><div class="fr"><button class="btn" onclick="dlRaw()">Download copy of corrupted data</button><button class="btn p" onclick="resetAll()">Reset demo data</button></div></div>`}
+function dlRaw(){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([RAW||''],{type:'application/json'}));a.download='innsync-corrupted-data.json';document.body.appendChild(a);a.click();a.remove()}catch(e){}}
+function resetAll(){if(SRV){if(!confirm('Reset ALL shared data on the server to demo data?'))return;const d=seed();SHARED.forEach(k=>{});const o={};SHARED.forEach(k=>{if(k in d)o[k]=d[k]});fetch('/api/state',{method:'PUT',headers:{'Content-Type':'application/json'},body:'{"v":'+SV+',"doc":'+JSON.stringify(o)+'}'}).then(()=>location.reload());return}try{if(RAW)localStorage.setItem('hd2e.bak',RAW);localStorage.removeItem('hd2e')}catch(e){}location.reload()}
+function toast(m){const e=$('#toast');e.textContent=m;e.className='show';clearTimeout(window._t);window._t=setTimeout(()=>e.className='',2400)}
+var U,tid,T,TN,R;
+function ctx(){U=S.users.find(u=>u.id==S.cur);if(!U||U.status=='locked'){S.cur=null;return false}tid=U.role=='owner'?ownTid():U.t=='*'?S.tsel:U.t;T=S.data[tid];TN=S.tenants.find(t=>t.id==tid);R=ROLES[U.role];return true}
+const can=m=>R.e.split(' ').includes(m),see=m=>R.p.split(' ').includes(m);
+function cell(r,k){const o=T.cal[r.id+'|'+k]||{},g=new Date(k+'T00:00').getDay(),wk=g==5||g==6;return{rate:o.rate??Math.round(r.base*(wk?1.15:1)/1000)*1000,cap:o.cap??r.total,ms:o.ms??1,cta:!!o.cta,ctd:!!o.ctd,cl:!!o.cl}}
+function login(id){S.pwm=0;S.cur=id;S.tab='dash';save();render()}
+function logout(){S.cur=null;save();render()}
+const DEMOPW='Demo@2026',DEMOIDS=['u1','u2','u3','u4','u5','u6','u7','u8'];
+function vLogin(){const du=DEMOIDS.map(i=>S.users.find(u=>u.id==i)).filter(u=>u&&u.un);
+return `<div class="ls"><section class="ls-hero"><div class="lk"><svg role="img" aria-label="Innsync"><use href="#mark"/></svg><span class="wm">inn<b>sync</b></span></div><h1>One dashboard.<br><em>Every room channel.</em></h1><p>Manage rooms, rates and bookings, and sync to Booking.com, Agoda, Expedia, Airbnb and Traveloka. No more double bookings.</p><div class="ls-art"><svg viewBox="0 0 560 320" role="img" aria-label="Beachfront resort connected to OTA channels"><defs><linearGradient id="gs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0F4C5C"/><stop offset="1" stop-color="#1B9AA0"/></linearGradient><linearGradient id="gw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1B9AA0"/><stop offset="1" stop-color="#0b3a47"/></linearGradient></defs><rect width="560" height="320" fill="url(#gs)"/><circle cx="452" cy="96" r="58" fill="#F2A93B" opacity=".18"/><circle cx="452" cy="96" r="34" fill="#F2A93B"/><ellipse cx="90" cy="70" rx="46" ry="11" fill="#fff" opacity=".14"/><ellipse cx="130" cy="84" rx="34" ry="8" fill="#fff" opacity=".1"/><rect y="214" width="560" height="106" fill="url(#gw)"/><path d="M0 232q35-9 70 0t70 0 70 0 70 0 70 0 70 0 70 0 70 0" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="2"/><path d="M0 256q35-9 70 0t70 0 70 0 70 0 70 0 70 0 70 0 70 0" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="2"/><path d="M0 284q35-9 70 0t70 0 70 0 70 0 70 0 70 0 70 0 70 0" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="2"/><rect x="120" y="176" width="320" height="16" fill="#F3DDB0"/><rect x="96" y="150" width="62" height="40" rx="4" fill="#D5E8E8"/><rect x="402" y="140" width="70" height="50" rx="4" fill="#D5E8E8"/><rect x="168" y="96" width="224" height="94" rx="6" fill="#EAF3F3"/><rect x="160" y="88" width="240" height="12" rx="3" fill="#fff"/><g fill="#F2A93B"><rect x="184" y="112" width="22" height="18" rx="3"/><rect x="256" y="112" width="22" height="18" rx="3"/><rect x="292" y="148" width="22" height="18" rx="3"/><rect x="220" y="148" width="22" height="18" rx="3"/><rect x="364" y="112" width="22" height="18" rx="3" opacity=".0"/></g><g fill="#7FD1D6" opacity=".85"><rect x="220" y="112" width="22" height="18" rx="3"/><rect x="292" y="112" width="22" height="18" rx="3"/><rect x="328" y="112" width="22" height="18" rx="3"/><rect x="184" y="148" width="22" height="18" rx="3"/><rect x="256" y="148" width="22" height="18" rx="3"/><rect x="328" y="148" width="22" height="18" rx="3"/><rect x="104" y="160" width="16" height="14" rx="2"/><rect x="132" y="160" width="16" height="14" rx="2"/><rect x="414" y="152" width="16" height="14" rx="2"/><rect x="444" y="152" width="16" height="14" rx="2"/></g><rect x="268" y="148" width="24" height="42" rx="4" fill="#0F4C5C"/><use href="#mark" x="262" y="46" width="36" height="36" style="color:#fff"/><rect x="192" y="196" width="150" height="20" rx="10" fill="#7FD1D6" opacity=".9"/><path d="M60 214q-4-52 14-84" fill="none" stroke="#7a5a30" stroke-width="5" stroke-linecap="round"/><g fill="#1f8f63"><path d="M74 130q-28-6-44 14 24-4 44-14z"/><path d="M74 130q-6-26-30-30 8 20 30 30z"/><path d="M74 130q16-22 42-18-14 18-42 18z"/><path d="M74 130q26-4 36 14-22 0-36-14z"/></g><g fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.5" stroke-dasharray="4 5"><path d="M280 64 L96 30"/><path d="M280 64 L200 22"/><path d="M280 64 L364 22"/><path d="M280 64 L470 34"/></g><g font-family="Inter,sans-serif" font-size="11" font-weight="700" text-anchor="middle"><g><circle cx="96" cy="30" r="15" fill="#fff"/><text x="96" y="34" fill="#0F4C5C">B.</text></g><g><circle cx="200" cy="22" r="15" fill="#fff"/><text x="200" y="26" fill="#0F4C5C">Ag</text></g><g><circle cx="364" cy="22" r="15" fill="#fff"/><text x="364" y="26" fill="#0F4C5C">Ex</text></g><g><circle cx="470" cy="34" r="15" fill="#F2A93B"/><text x="470" y="38" fill="#2A1B00">Ab</text></g></g></svg></div><div class="ls-ft"><span>Rates & inventory in one place</span><span>Rate plan, min stay, CTA/CTD</span><span>Permissions by role</span><span>Revenue and cash flow reports</span></div></section>
+<section class="ls-form"><div class="ls-card"><h2>Sign in</h2><p class="sub">Use the account issued by your Innsync administrator.</p>
+<form onsubmit="doLogin(event)" autocomplete="on"><label for="lu">Username</label><input id="lu" name="username" autocomplete="username" autocapitalize="none" spellcheck="false"><label for="lp">Password</label><div class="ls-pw"><input id="lp" name="password" type="password" autocomplete="current-password"><button type="button" onclick="togPw()" id="lpb">Show</button></div><div class="ls-err" id="lerr" role="alert"></div><button class="ls-go" type="submit" id="lgo">Sign in</button></form>
+<details class="ls-demo"><summary>Use a demo account</summary><div class="ls-dg">${du.map(u=>`<button type="button" onclick="quick('${esc(u.un)}')"><b>${esc(u.name)}</b><small>${ROLES[u.role].n} · ${esc(u.un)}</small></button>`).join('')}</div><div class="ls-note">Shared demo account password: <b>${DEMOPW}</b>. Tap an account to sign in instantly.</div></details>
+<div class="ls-note"><b>Demo version.</b> This is sample data stored in your browser. OTA sync is only simulated; no real OTA is connected. Do not enter real guest information.</div></div></section></div>`}
+const FAILS=(()=>{try{return JSON.parse(localStorage.getItem('hd2e.f'))||{n:0,until:0}}catch(e){return{n:0,until:0}}})();const svF=()=>{try{localStorage.setItem('hd2e.f',JSON.stringify(FAILS))}catch(e){}};
+async function H(id,pw){const b=new TextEncoder().encode('isy1:'+id+':'+pw),d=await crypto.subtle.digest('SHA-256',b);return [...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function togPw(){const i=$('#lp'),b=$('#lpb'),h=i.type=='password';i.type=h?'text':'password';b.textContent=h?'Hide':'Show'}
+function quick(un){$('#lu').value=un;$('#lp').value=DEMOPW;doLogin()}
+async function doLogin(e){if(e)e.preventDefault();const er=$('#lerr'),un=$('#lu').value.trim().toLowerCase(),pw=$('#lp').value;er.textContent='';
+if(Date.now()<FAILS.until){er.textContent='Too many failed attempts. Please try again after '+Math.ceil((FAILS.until-Date.now())/1000)+' seconds.';return}
+if(!un||!pw){er.textContent='Enter your username and password.';return}
+if(!(window.crypto&&crypto.subtle)){er.textContent='This browser does not support secure sign-in. Open the site through an https link.';return}
+const u=S.users.find(x=>x.un==un),ok=u&&u.ph&&(await H(u.id,pw))===u.ph;
+if(!ok){FAILS.n++;if(FAILS.n>=5){FAILS.until=Date.now()+30000;FAILS.n=0}svF();er.textContent='Wrong username or password.';return}
+if(u.status=='locked'){er.textContent='This account is locked. Contact your Innsync administrator.';return}
+FAILS.n=0;svF();login(u.id)}
+function vPwm(){return `<div class="mo" onclick="if(event.target===this){S.pwm=0;done()}"><div class="md" style="max-width:420px"><div class="mh"><div style="flex:1"><b>Change password</b><br><small>${esc(U.name)} · @${esc(U.un||'')}</small></div><button class="btn s" onclick="S.pwm=0;done()">✕</button></div><div class="mb"><div class="g2" style="grid-template-columns:1fr"><label class="fld"><span>Current password</span><input id="pw0" type="password" autocomplete="current-password"></label><label class="fld"><span>New password (at least 8 characters)</span><input id="pw1" type="password" autocomplete="new-password"></label><label class="fld"><span>Re-enter new password</span><input id="pw2" type="password" autocomplete="new-password"></label></div></div><div class="mf"><span class="sp"></span><button class="btn p" onclick="savePw()">Save password</button></div></div></div>`}
+async function savePw(){const a=$('#pw0').value,b=$('#pw1').value,c=$('#pw2').value;if(!U.ph||(await H(U.id,a))!==U.ph)return toast('Current password is incorrect');if(b.length<8)return toast('New password must be at least 8 characters');if(b!==c)return toast('Password confirmation does not match');if(b===a)return toast('New password must differ from the old one');U.ph=await H(U.id,b);S.pwm=0;done();toast('Password changed')}
+function vDash(){const t0=fmt(days[0]);let tot=0,occ=0;T.rooms.forEach(r=>{tot+=r.total;occ+=booked(r.id,t0)});
+const act=T.book.filter(b=>b.st=='ok'),rev=act.reduce((a,b)=>a+b.total,0),nn=act.reduce((a,b)=>a+nights(b.ci,b.co)*b.rooms.length,0),by={};
+act.forEach(b=>by[b.ch]=(by[b.ch]||0)+b.total);const mx=Math.max(1,...Object.values(by));
+const t00=fmt(D0),pend=act.filter(b=>b.ph!='out'),fut=pend.filter(b=>b.co>=t00).reduce((a,b)=>a+tx(b).base+tx(b).sc,0),over=pend.filter(b=>b.co<t00).length;
+const o14r=days.map(d=>{let o=0;T.rooms.forEach(r=>o+=booked(r.id,fmt(d)));return o}),o14=o14r.map(o=>Math.round(100*o/tot));
+return `<div class="kp"><div><small>Occupancy today</small><b>${Math.round(100*occ/tot)}%</b></div><div><small>Rooms for sale today</small><b>${T.rooms.reduce((a,r)=>a+Math.max(0,cap(r,t0)-booked(r.id,t0)),0)}</b>${T.rooms.reduce((a,r)=>a+held(r,t0),0)?`<br><small>${T.rooms.reduce((a,r)=>a+held(r,t0),0)} room(s) awaiting cleaning</small>`:''}</div><div><small>ADR</small><b>${vnd(nn?rev/nn:0)}</b></div><div><small>Upcoming revenue</small><b>${vnd(fut)}</b><br><small>Bookings not checked out, ex-VAT${over?` · ${over} bookings past check-out date`:''}</small></div></div>
+<div class="card"><b>Occupancy next 14 days</b><div class="spark tip">${o14.map((v,i)=>{const d=days[i];return `<i data-t="${d.getDate()}/${d.getMonth()+1} · ${v}%\n${o14r[i]}/${tot} rooms" style="height:${v}%"></i>`}).join('')}</div></div>
+<div class="card"><b>Booking value by channel</b>${Object.keys(by).map(c=>`<div class="row" style="margin-top:8px"><span style="width:90px">${chn(c)}</span><div class="bar"><span style="width:${100*by[c]/mx}%"></span></div><small>${vnd(by[c])}</small></div>`).join('')||'<p class="mu">No data yet.</p>'}</div>`}
+const offers=()=>[...T.cat.map(s=>({n:s.n,p:s.p})),...(T.combos||[]).map(c=>({n:'Combo · '+c.n,p:c.p}))];
+const free=(r,k,b)=>cap(r,k)-booked(r.id,k)+(b&&b.st!='x'&&b.ci<=k&&k<b.co&&!(b.rel&&k>=b.rel)?b.rooms.filter(x=>x.t==r.id).length:0);
+const rc=b=>{if(!b.pm)b.total=rrev(b)};
+const chOpt=v=>`<option value="direct" ${v=='direct'?'selected':''}>Direct</option>`+CHS.map(c=>`<option value="${c[0]}" ${c[0]==v?'selected':''}>${c[1]}</option>`).join('');
+const offOpt=(first)=>(first?`<option value="">${first}</option>`:'')+offers().map((s,i)=>`<option value="${i}">${esc(s.n)} · ${vnd(s.p)}</option>`).join('');
+function migX(){S.tenants.forEach(t=>{const d=S.data[t.id];if(!d)return;if(d.ch)CHS.forEach(c=>{const x=d.ch[c[0]];if(x&&typeof x.allow!='boolean')x.allow=!!x.on;if(x&&x.on&&!x.allow)x.on=false});(d.book||[]).forEach(b=>{if(!b.tax&&d.tax)b.tax={s:d.tax.svc,incl:d.tax.incl}});
+const all=new Set();(d.rooms||[]).forEach(r=>r.units.forEach(u=>all.add(u)));d.rs=d.rs||{};d.blocks=d.blocks||[];
+(d.rooms||[]).forEach(r=>{r.name=cln(r.name)||'Room type';const m={};r.units=r.units.map(u=>{u=String(u);if(OKID.test(u))return u;const n=(u.replace(/[^A-Za-z0-9._\/-]/g,'-').replace(/^[^A-Za-z0-9]+/,'').slice(0,9)||'P');let q=n,i=1;while(all.has(q))q=n+'-'+(++i);all.add(q);m[u]=q;return q});
+if(Object.keys(m).length){(d.book||[]).forEach(b=>b.rooms.forEach(x=>{if(x.t==r.id&&m[x.u])x.u=m[x.u]}));d.blocks.forEach(x=>{if(x.rid==r.id&&m[x.u])x.u=m[x.u]});Object.keys(m).forEach(o=>{if(d.rs[o]){d.rs[m[o]]=d.rs[o];delete d.rs[o]}})}})})}
+function mig(){mig2();migX();const TD={t1:{city:'Nha Trang',region:'Central',type:'Resort',start:'2026-03-01',end:'2027-02-28',cycle:'Year',contact:'Lan',email:'lan@sunrise.example'},t2:{city:'Hanoi',region:'North',type:'Hotel',start:'2026-06-15',end:'2027-06-14',cycle:'Month',contact:'Tuan',email:'tuan@hanoiboutique.example'},t3:{city:'Da Lat',region:'Central',type:'Villa',start:'2025-12-20',end:'2026-12-19',cycle:'Month',contact:'Vy',email:'vy@dalatpine.example'}};
+S.tenants.forEach(t=>{const d=TD[t.id]||{city:'',region:'South',type:'Hotel',start:fmt(D0),end:fmt(addD(365)),cycle:'Month',contact:'',email:''};Object.keys(d).forEach(k=>{if(t[k]===undefined)t[k]=d[k]});if(t.note===undefined)t.note='';if(t.price===undefined)t.price=null});S.tenants.forEach(t=>{if(t.plan=='Business'||t.plan=='Group')t.plan='Resort & Group'});S.users.forEach(u=>{if(u.name=='Admin HotelDesk')u.name='Admin Innsync'});if(!S.users.some(u=>u.role=='hk'))S.users.push({id:'u6',name:'Nga (Housekeeping)',role:'hk',t:'t1'});credMig();Object.values(S.data).forEach(D=>{D.rp=D.rp||RPD();D.map=D.map||{};D.book.forEach(b=>{if(!b.rp)b.rp='bar'});if(!Object.keys(D.map).length)CHS.forEach(c=>{if(D.ch[c[0]]&&D.ch[c[0]].on)fillMap(D,c[0])});D.seq=D.seq||0;D.tax=D.tax||{svc:5,vat:8,vat2:10,vatFrom:'2027-01-01',incl:false};D.blocks=D.blocks||[];D.rs=D.rs||{};D.cat=D.cat||[];D.combos=D.combos||[{n:'Breakfast + transfer',p:450000,d:'Breakfast for 2 and airport transfer'},{n:'Romantic',p:900000,d:'Flowers, wine, 60-minute spa'}];D.book.forEach(b=>{if(!b.code)b.code='BK'+String(++D.seq).padStart(5,'0');b.ota=b.ota||'';b.pay=b.pay||[]})})}
+const rd=()=>[...Array(S.wn||14)].map((_,i)=>addD((S.ws||0)+i));
+function nav(n){S.ws=(S.ws||0)+n;done()}
+function jump(v){S.ws=Math.round((new Date(v+'T00:00')-D0)/864e5)||0;done()}
+function setWn(v){S.wn=+v;done()}
+function vRates(){const ed=can('rates'),man=T.mode=='manual',W=rd(),dd=ed?'':'disabled';
+let h=`<div class="card"><div class="row"><b>Rates & inventory</b><span class="sp"></span>${ed?`<button class="btn p" onclick="push()">Push to OTA</button>`:''}</div>
+<div class="fr"><select ${dd} onchange="setMode(this.value)"><option value="auto" ${man?'':'selected'}>Inventory: Automatic</option><option value="manual" ${man?'selected':''}>Inventory: Manual</option></select></div>
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px"><button class="btn" onclick="nav(-7)">‹ 7 days</button><button class="btn" onclick="S.ws=0;done()">Today</button><button class="btn" onclick="nav(7)">7 days ›</button></div><div class="g2" style="margin-top:8px">${LF('View from date',`<input type="date" value="${fmt(W[0])}" onchange="jump(this.value)">`)}${LF('Days shown',`<select onchange="setWn(this.value)">${[7,14,30].map(n=>`<option value="${n}" ${n==W.length?'selected':''}>${n} days</option>`).join('')}</select>`)}</div>`;
+if(ed)h+=`<div class="note bulk"><b>Bulk edit by date range</b><div class="g2" style="margin-top:8px">${LF('From date',`<input id="rf" type="date" value="${fmt(W[0])}">`)}${LF('To date',`<input id="rt" type="date" value="${fmt(W[W.length-1])}">`)}${LF('Apply to',`<select id="pr"><option value="all">All room types</option>${T.rooms.map(r=>`<option value="${r.id}">${r.name}</option>`).join('')}</select>`)}${LF('Price adjustment','<select id="pm"><option value="abs">Fixed price</option><option value="pct">Increase/decrease %</option></select>')}${LF('New value','<input id="pp" type="number" placeholder="Thousand ₫ or %">')}${LF('Rooms for sale',`<input id="pc" type="number" placeholder="${man?'No change':'Manual only'}" ${man?'':'disabled'}>`)}${LF('Minimum stay','<input id="pms" type="number" min="1" placeholder="No change">')}${LF('Sales restrictions','<select id="pfl"><option value="">No change</option><option value="cta1">Closed to arrival (CTA)</option><option value="cta0">Open for arrival</option><option value="ctd1">Closed to departure (CTD)</option><option value="ctd0">Open for departure</option><option value="cl1">Close sales</option><option value="cl0">Open for sale</option></select>')}</div><button class="btn p wb" style="margin-top:10px" onclick="applyRange()">Apply</button></div>`;
+h+=`<div class="sc" style="margin-top:8px"><table class="g"><tr><th></th>${W.map(d=>`<th>${d.getDate()}/${d.getMonth()+1}<br><small>${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()]}</small></th>`).join('')}</tr>`;
+T.rooms.forEach(r=>{
+h+=`<tr><th class="rn">${r.name}<br><small>price (thousand ₫)</small></th>`+W.map(d=>{const k=fmt(d),c=cell(r,k);return `<td><input type="number" value="${c.rate/1000}" ${dd} onchange="setC('${r.id}','${k}','rate',this.value*1000)"></td>`}).join('')+'</tr>';
+h+=`<tr><th class="rn"><small>left / ${r.total}</small></th>`+W.map(d=>{const k=fmt(d),b=booked(r.id,k),cp=cap(r,k);return `<td><input type="number" value="${Math.max(0,cp-b)}" ${ed&&man?'':'disabled'} onchange="setC('${r.id}','${k}','rem',this.value)"><br><small>avail ${cp} · booked ${b}${held(r,k)?' · awaiting cleaning '+held(r,k):''}</small></td>`}).join('')+'</tr>'});
+return h+'</table></div></div>'+vRPrice(W)+vRestr(W,ed)}
+function applyRange(){const f=$('#rf').value,t=$('#rt').value,rs=$('#pr').value,m=$('#pm').value,p=$('#pp').value,c=$('#pc').value;
+if(!f||!t||t<f)return toast('Select a valid date range');if(p===''&&c===''&&$('#pms').value===''&&!$('#pfl').value)return toast('Enter a price, rooms for sale or a sales restriction');
+let n=0,bad=0;const W=[];if(p!==''&&m!='abs'&&!(+p>=-90&&+p<=200))return toast('Adjustment % must be between -90% and +200%');for(let k=f,i=0;k<=t&&i<400;k=dayAdd(k,1),i++)T.rooms.filter(r=>rs=='all'||r.id==rs).forEach(r=>{const key=r.id+'|'+k,o={...T.cal[key]};
+if(p!==''){o.rate=m=='abs'?Math.round(+p*1000):Math.round(cell(r,k).rate*(1+ +p/100)/1000)*1000;if(!okPrice(o.rate))bad++}
+if(c!==''&&T.mode=='manual')o.cap=Math.min(r.total,Math.max(0,+c));if($('#pms').value!=='')o.ms=Math.max(1,+$('#pms').value);const fl=$('#pfl').value;if(fl)o[fl.slice(0,-1)]=fl.slice(-1)=='1';W.push([key,o]);n++});
+if(!can('rates'))return toast('You do not have permission to edit rates');if(bad)return toast('There are '+bad+' cells with invalid prices (must be 1,000₫ to 100,000,000₫). No changes applied.');W.forEach(([a,o])=>T.cal[a]=o);
+T.dirty+=n;done();toast(`Applied to ${n} cells`)}
+function vBook(){const ed=can('book');
+const form=ed?`<div class="card"><b>Add booking</b><div class="g2" style="margin-top:8px">${LF('Guest name *','<input id="bg" placeholder="Nguyen Van A">')}${LF('Phone number','<input id="bph" type="tel" placeholder="0901234567">')}${LF('Email','<input id="bem" type="email" placeholder="guest@email.com">')}${LF('OTA booking code','<input id="br2" placeholder="If any">')}${LF('Check-in date',`<input id="bi" type="date" value="${fmt(days[0])}" onchange="bnights(1)">`)}${LF('Check-out date',`<input id="bo" type="date" value="${fmt(days[1])}" onchange="bnights()">`)}${LF('Sales channel',`<select id="bc">${chOpt('direct')}</select>`)}${LF('Rate plan',`<select id="brp">${rpOpt('bar')}</select>`)}</div><div class="note" id="bnn" style="margin:8px 0 0;padding:6px 10px">1 night</div><div class="lbl">Room types and room numbers</div><div id="bl"><div class="fr rl" style="margin-top:0">${rl()}</div></div><button class="btn s" style="margin-top:6px" onclick="addRL()">+ Add another room type</button><div class="g2" style="margin-top:10px">${LF('Expected arrival time','<input id="bt1" type="time" value="14:00">')}${LF('Expected departure time','<input id="bt2" type="time" value="12:00">')}</div>${LF('Guest requests','<textarea id="bn" placeholder="High floor, allergies, anniversary..."></textarea>').replace('class="fld"','class="fld" style="margin-top:10px"')}<div class="g2" style="margin-top:10px">${LF('Add-on service / combo',`<select id="bsv">${offOpt('No add-on service/combo')}</select>`)}${LF('Quantity','<input id="bsq" type="number" min="1" value="1">')}${LF('Deposit (₫)','<input id="bdp" type="number" placeholder="0">')}</div><label class="mu" style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="bov" style="min-height:0;width:auto"> Ignore sales restrictions (CTA/CTD, minimum stay)</label><button class="btn p wb" style="margin-top:12px" onclick="addB()">Add booking</button></div>`:'';
+const rows=[...T.book].sort((a,b)=>a.ci<b.ci?-1:1).map(b=>`<tr class="bk ${b.st=='x'?'dim':''}" onclick="openB('${b.id}')"><td><b>${b.code}</b>${b.ota?`<br><small>${esc(b.ota)}</small>`:''}</td><td>${esc(b.guest)}${b.phone?`<br><small>${esc(b.phone)}</small>`:''}</td><td>${b.rooms.map(x=>rn(x.t)+(x.u?' '+x.u:'')).join(', ')}</td><td>${b.ci.slice(5)} → ${b.co.slice(5)}</td><td>${chn(b.ch)}</td><td>${vnd(tx(b).gross)}${payChip(b)}</td><td><span class="chip ${stc(b)}">${stl(b)}</span></td></tr>`).join('');
+return form+`<div class="card"><div class="row"><b>Bookings (${T.book.length})</b><span class="sp"></span><input placeholder="Search code, name, phone, email, OTA code..." oninput="flt(this.value)" style="min-width:200px"></div><div class="sc"><table>${rows}</table></div></div>`}
+function flt(v){v=v.toLowerCase();document.querySelectorAll('tr.bk').forEach(t=>t.style.display=t.textContent.toLowerCase().includes(v)?'':'none')}
+function openB(id){if(!see('book'))return;S.sel=id;S.mt='info';done()}
+function closeB(){S.sel=null;done()}
+function setF(id,f,v){gb(id)[f]=v;done()}
+function setPrice(id,v){const b=gb(id);b.total=Math.max(0,+v||0);b.pm=true;done()}
+function resetPrice(id){const b=gb(id);b.pm=false;b.total=rrev(b);done()}
+function setDates(id,f,v){const b=gb(id),n={ci:b.ci,co:b.co,[f]:v},bad=m=>{render();toast(m)};
+if(!n.ci||!n.co||n.co<=n.ci)return bad('Invalid check-in/check-out dates');
+for(const r of T.rooms){const q=b.rooms.filter(x=>x.t==r.id).length;if(!q)continue;for(let i=0;i<nights(n.ci,n.co);i++){const k=dayAdd(n.ci,i);if(free(r,k,b)<q)return bad(`${r.name} sold out on ${k}`)}}
+b.ci=n.ci;b.co=n.co;b.rooms.forEach(x=>{if(x.u&&conflict(x.t,x.u,b.ci,b.co,x)){x.u=null;x.lock=false}});T.rooms.forEach(r=>repack(r.id));rc(b);autoSync();done()}
+function delRoom(id,i){const b=gb(id);b.rooms.splice(i,1);rc(b);autoSync();done()}
+function addSvc(id){const s=offers()[+$('#sv').value];if(!s)return;gb(id).svc.push({d:fmt(D0),n:s.n,p:s.p,q:Math.max(1,+$('#sq').value||1)});done()}
+function addB(){const g=$('#bg').value.trim(),ci=$('#bi').value,co=$('#bo').value,c=$('#bc').value,of=offers()[$('#bsv').value];
+if(!g||!ci||!co||co<=ci)return toast('Enter the guest name and valid dates');
+const b={id:uid(),code:'',ota:$('#br2').value.trim(),guest:g,phone:($('#bph').value||'').trim(),email:($('#bem').value||'').trim(),rooms:[],ci,co,ch:c,rp:$('#brp').value||'bar',st:'ok',ph:'',note:'',svc:of?[{d:ci,n:of.n,p:of.p,q:Math.max(1,+$('#bsq').value||1)}]:[],cost:[],pay:[]};
+const want={};document.querySelectorAll('#bl .rl').forEach(l=>{const t=l.querySelector('select').value,q=Math.max(0,+l.querySelector('input').value||0);want[t]=(want[t]||0)+q});for(const r of T.rooms){const q=want[r.id]||0;if(!q)continue;
+for(let i=0;i<nights(ci,co);i++){const k=dayAdd(ci,i);if(cap(r,k)-booked(r.id,k)<q)return toast(`${r.name}: not enough ${q} rooms on ${k}`)}
+for(let j=0;j<q;j++)b.rooms.push({t:r.id,u:null})}
+if(!b.rooms.length)return toast('Select at least 1 room');
+{const m=chkRules(b.rooms.map(x=>x.t),ci,co,b.rp);if(m.length&&!$('#bov').checked)return toast('Sales restriction violated: '+m.join('; ')+'. Tick "Ignore sales restrictions" if you still want to accept it.')}
+let mv=0,bad=0;T.rooms.forEach(r=>{const ex=b.rooms.filter(x=>x.t==r.id).map(x=>({x,ci,co}));if(!ex.length)return;const m=pack(r.id,ex);if(!m)return bad++;m.forEach((u,x)=>{if(x.u&&x.u!==u)mv++;x.u=u})});
+b.tax={s:T.tax.svc,incl:T.tax.incl};b.cit=$('#bt1').value||'14:00';b.cot=$('#bt2').value||'12:00';b.note=$('#bn').value.trim();const dp=Math.round(+($('#bdp')||{}).value||0);if(dp>0)b.pay.push({id:uid(),k:'dep',a:dp,d:fmt(D0),m:'Bank transfer',n:'Deposit at booking'});b.code='BK'+String(++T.seq).padStart(5,'0');b.total=rrev(b);T.book.push(b);S.sel=b.id;autoSync();done();
+toast(bad?'Added, but no adjoining rooms could be assigned (see Room chart)':mv?`Added ${b.code}, rearranged ${mv} rooms so the guest stays in adjoining rooms`:`Added ${b.code} and auto-assigned rooms`)}
+function vCfg(){const ed=can('cfg'),d=ed?'':'disabled',L=(h)=>`<div class="fr">${h}</div>`;
+return vTax(ed)+vRP(ed)+`<div class="card"><b>Room types, room numbers and default rates</b>`+T.rooms.map(r=>L(`<input value="${esc(r.name)}" ${d} onchange="setRF('${r.id}','name',this.value)" style="width:100px"><input type="number" value="${r.base}" ${d} onchange="setRF('${r.id}','base',+this.value)" style="width:120px"><input value="${esc(r.units.join(', '))}" ${d} onchange="setUnits('${r.id}',this.value)" style="flex:1;min-width:140px"><button class="btn s" ${d} onclick="delType('${r.id}')">Delete</button>`)).join('')+(ed?L(`<input id="nn" placeholder="New type" style="width:100px"><input id="nb" type="number" placeholder="Price" style="width:120px"><input id="nu" placeholder="Rooms: 401, 402" style="flex:1;min-width:140px"><button class="btn p" onclick="addType()">Add type</button>`):'')+`</div>
+<div class="card"><b>Add-on services</b>`+T.cat.map((s,i)=>L(`<input value="${esc(s.n)}" ${d} onchange="setCat(${i},'n',this.value)" style="flex:1"><input type="number" value="${s.p}" ${d} onchange="setCat(${i},'p',+this.value)" style="width:120px"><button class="btn s" ${d} onclick="delCat(${i})">Delete</button>`)).join('')+(ed?L(`<input id="cn2" placeholder="New service" style="flex:1"><input id="cp2" type="number" placeholder="Price" style="width:120px"><button class="btn p" onclick="addCat()">Add</button>`):'')+`</div>
+<div class="card"><b>Combo packages</b>`+T.combos.map((c,i)=>L(`<input value="${esc(c.n)}" ${d} onchange="setCombo(${i},'n',this.value)" style="width:140px"><input type="number" value="${c.p}" ${d} onchange="setCombo(${i},'p',+this.value)" style="width:120px"><input value="${esc(c.d||'')}" ${d} onchange="setCombo(${i},'d',this.value)" style="flex:1;min-width:140px"><button class="btn s" ${d} onclick="delCombo(${i})">Delete</button>`)).join('')+(ed?L(`<input id="cb1" placeholder="Combo name" style="width:140px"><input id="cb2" type="number" placeholder="Price" style="width:120px"><input id="cb3" placeholder="Contents" style="flex:1;min-width:140px"><button class="btn p" onclick="addCombo()">Add combo</button>`):'')+`</div>`}
+function setRF(id,f,v){if(!can('cfg'))return;if(f=='base'&&!okPrice(+v)){toast('Price must be between 1,000₫ and 100,000,000₫');return render()}if(typeof v=='string'){v=cln(v);if(!v)return render()}T.rooms.find(r=>r.id==id)[f]=v;if(f=='base')T.dirty++;done()}
+function delType(id){if(T.rooms.length<2)return toast('At least 1 room type is required');if(act().some(b=>b.rooms.some(x=>x.t==id)))return toast('Bookings still belong to this room type');T.rooms=T.rooms.filter(r=>r.id!=id);done()}
+function addType(){const n=cln($('#nn').value),b=+$('#nb').value,l=parseUnits($('#nu').value);if(!n||!b||!l.length)return toast('Enter name, price and room numbers');if(!okPrice(b))return toast('Price must be between 1,000₫ and 100,000,000₫');if(l.some(u=>!OKID.test(u)))return toast('Room name may only use letters, digits, . _ / - (max 12 characters)');{const mx=PLANS[TN.plan].mx;if(mx&&T.rooms.reduce((a,r)=>a+r.total,0)+l.length>mx)return toast('Plan '+TN.plan+' allows max '+mx+' rooms')}T.rooms.push({id:'r'+uid(),name:n,base:b,units:l,total:l.length});done()}
+function setCat(i,f,v){if(typeof v=='string')v=cln(v);else if(!(Number.isFinite(v)&&v>=0&&v<=1e8))return render();T.cat[i][f]=v;done()}
+function delCat(i){T.cat.splice(i,1);done()}
+function setCombo(i,f,v){if(typeof v=='string')v=cln(v);else if(!(Number.isFinite(v)&&v>=0&&v<=1e8))return render();T.combos[i][f]=v;done()}
+function delCombo(i){T.combos.splice(i,1);done()}
+function addCombo(){const n=$('#cb1').value.trim(),p=+$('#cb2').value;if(!n||!p)return toast('Enter the combo name and price');T.combos.push({n,p,d:$('#cb3').value.trim()});done()}
+const PK={dep:'Deposit / prepayment received',pay:'Payment',ref:'Refund',fee:'Keep as cancellation fee'};
+const stc=b=>b.st=='x'?'bad':b.ph=='in'?'in':b.ph=='out'?'mu2':'ok';
+const payChip=b=>{const f=fin(b);return f.net>0?`<br><small>Received ${vnd(f.net)}</small>`:''};
+function payBox(b){const f=fin(b),ed=can('book'),ok=b.st!='x';
+return `${taxBox(b)}<p><b>Payments & deposits</b></p><div class="note">Total payable ${vnd(tx(b).gross)} · Received ${vnd(f.cin)} · Refunded ${vnd(f.cout)} · <b>${colOf(b)=='ota'?'Outstanding from OTA (net of commission '+vnd(comT(b))+')':'Outstanding'} ${vnd(Math.max(0,f.due))}</b>${fm()?`<br>Revenue ${vnd(f.rec)} · <b>${f.hold>=0?'Deposits / prepayments held':'Outstanding (incl. VAT)'} ${vnd(Math.abs(f.hold))}</b>`:''}${!ok&&f.hold>0?'<br>Cancelled booking: refund it or keep it as a cancellation fee.':''}</div>`+
+(ed&&b.ch!='direct'?`<div class="fr"><label class="fld"><span>Collected by</span><select onchange="setCol('${b.id}',this.value)"><option value="">By channel settings (${colOf({ch:b.ch})=='ota'?'OTA collects':'Hotel collects'})</option><option value="prop" ${b.col=='prop'?'selected':''}>Hotel collects</option><option value="ota" ${b.col=='ota'?'selected':''}>OTA collects</option></select></label></div>`:'')+b.pay.map(p=>`<div class="lg">${p.d} · ${PK[p.k]} · ${p.k=='ref'?'−':''}${vnd(p.a)} · ${esc(p.m||'')} ${esc(p.n||'')} ${ed?`<button class="btn s" onclick="delPay('${b.id}','${p.id}')">Delete</button>`:''}</div>`).join('')+
+(ed?`<div class="fr"><select id="pk">${Object.keys(PK).map(k=>`<option value="${k}">${PK[k]}</option>`).join('')}</select><input id="pa" type="number" placeholder="Amount" style="width:120px" value="${Math.max(0,Math.round(f.due))||''}"><input id="pd" type="date" value="${fmt(D0)}"><select id="pmth"><option>Bank transfer</option><option>Cash</option><option>Card</option><option>OTA collects</option></select><input id="pn" placeholder="Notes"><button class="btn p" onclick="addPay('${b.id}')">Record</button></div>`:'')}
+function addPay(id){const b=gb(id),k=$('#pk').value,a=Math.round(+$('#pa').value),f=fin(b);
+if(!(a>0))return toast('Enter an amount');
+if(k=='ref'&&a>f.net)return toast('Cannot refund more than collected ('+vnd(f.net)+')');
+if(k=='fee'&&(b.st!='x'||a>f.hold))return toast(b.st!='x'?'Only keep the fee for cancelled bookings':'Exceeds the amount held ('+vnd(f.hold)+')');
+b.pay.push({id:uid(),k,a,d:$('#pd').value||fmt(D0),m:$('#pmth').value,n:$('#pn').value.trim()});done()}
+function setCol(id,v){const b=gb(id);if(!b||!can('book'))return;if(v==='prop'||v==='ota')b.col=v;else delete b.col;done()}
+function payOta(td,bid){if(!can('book'))return;const D=S.data[td],b=D&&D.book.find(x=>x.id==bid);if(!b)return;const a=Math.round(+$('#oa_'+bid).value),d=$('#od_'+bid).value;
+if(!(a>0))return toast('Enter the amount the OTA paid');if(!d)return toast('Select a check-in date');const o=withT(td,()=>Math.max(0,fin(b).due));if(a>o)return toast('Exceeds the amount still owed by OTA ('+vnd(o)+')');
+b.pay.push({id:uid(),k:'pay',a,d,m:'OTA collects',n:'OTA reconciliation'});done();toast('OTA payout recorded')}
+function setChCfg(id,ch,f,v){if(!cxAdm())return;const d=S.data[id];if(!d||!d.ch[ch]||!['col','comm','pd'].includes(f))return;
+if(f=='col'){if(v!='ota'&&v!='prop')return;d.ch[ch].col=v}else{v=+v;if(!isFinite(v))return;if(f=='comm'){if(v<0||v>50)return toast('Commission from 0 to 50%');d.ch[ch].comm=v}else{if(v<0||v>120)return toast('Days must be from 0 to 120');d.ch[ch].pd=Math.round(v)}}save();render()}
+function delPay(id,pid){const b=gb(id);b.pay=b.pay.filter(p=>p.id!=pid);done()}
+const scopeIds=()=>U.role=='owner'?props().map(t=>t.id):[tid];
+const selIds=()=>{const sc=scopeIds(),l=(S.sp||[]).filter(x=>sc.includes(x));return l.length?l:sc};
+function togSP(id){const sc=scopeIds(),cur=selIds();let nx=cur.includes(id)?cur.filter(x=>x!=id):[...cur,id];if(!nx.length)nx=cur;S.sp=nx.length==sc.length?[]:nx;done()}
+function allSP(){S.sp=[];done()}
+let PKO=false;
+const pkLabel=()=>{const sc=scopeIds(),cur=selIds();return cur.length==sc.length?'All properties ('+sc.length+')':cur.length==1?(S.tenants.find(x=>x.id==cur[0])||{}).name:cur.length+' selected properties'};
+const pkBar=()=>{const sc=scopeIds();if(sc.length<2)return '';const cur=selIds();return `<div class="fld" style="margin-top:8px"><span>Property</span><div class="dd">
+<button type="button" class="dds" onclick="togDD(event)" aria-expanded="${PKO}"><span class="ddt">${esc(pkLabel())}</span><span aria-hidden="true">▾</span></button>
+${PKO?`<div class="ddp"><label class="ddr"><input type="checkbox" ${cur.length==sc.length?'checked':''} onchange="allSP()"> All (${sc.length})</label>${sc.map(id=>{const t=S.tenants.find(x=>x.id==id);return `<label class="ddr"><input type="checkbox" ${cur.includes(id)?'checked':''} onchange="togSP('${id}')"> ${esc(t.name)}</label>`}).join('')}</div>`:''}</div></div>`};
+function togDD(e){e.stopPropagation();PKO=!PKO;render()}
+try{document.addEventListener('click',e=>{if(PKO&&!(e.target.closest&&e.target.closest('.dd'))){PKO=false;render()}})}catch(e){}
+function vStat(){const g=rr(),ids=selIds(),F=[],pay={},t0=fmt(D0),OT=[];let H0h=0,H0r=0,over=0,fut=0,rK=0,rO=0;
+ids.forEach(id=>withT(id,()=>{T.book.forEach(b=>{const f=fin(b,g.f,g.t),x=tx(b),ok=b.st!='x';F.push({b,f,x,com:comT(b)});{const h0=fin(b,'0',dayAdd(g.f,-1)).hold;H0h+=Math.max(0,h0);H0r+=Math.max(0,-h0)}
+b.pay.forEach(q=>{if(q.k=='dep'||q.k=='pay')pay[q.d]=(pay[q.d]||0)+q.a});
+if(ok&&b.ph!='out'){if(b.co<t0)over++;if(g.t>t0&&b.co>=(g.f>t0?g.f:t0)&&b.co<=g.t)fut+=x.base+x.sc}
+if(ok&&((b.ph=='out'&&b.co>=g.f&&b.co<=g.t)||(b.ph=='in'&&b.ci<=g.t&&b.co>=g.f))){const u=Math.max(0,f.due),fr=x.gross?(x.base+x.sc)/x.gross:0;if(colOf(b)=='ota')rO+=u*fr;else rK+=u*fr}
+if(ok&&b.ph=='out'&&colOf(b)=='ota'){const u=Math.max(0,fin(b).due);if(u>0)OT.push({tid:id,b,u,exp:dayAdd(b.co,T.ch[b.ch]&&T.ch[b.ch].pd!=null?T.ch[b.ch].pd:30)})}})}));
+const sm=h=>F.reduce((a,x)=>a+h(x.f),0),room=sm(f=>f.room),svc=sm(f=>f.svc),sc=sm(f=>f.sc),vat=sm(f=>f.vat),fee=sm(f=>f.fee),rec=room+svc+sc+fee,exp=sm(f=>f.exp),dep=sm(f=>f.dep),py=sm(f=>f.py),ref=sm(f=>f.cout),got=dep+py,net=got-ref;
+const held=sm(f=>Math.max(0,f.hold)),recvA=sm(f=>Math.max(0,-f.hold)),A=F.filter(x=>x.b.st!='x'),dHeld=held-H0h,dRecv=recvA-H0r;rK=Math.round(rK);rO=Math.round(rO);
+const R=(l,v,b)=>`<div class="lg row"><span>${l}</span><span class="sp"></span>${b?`<b>${vnd(v)}</b>`:vnd(v)}</div>`;
+const ds=[];for(let k=g.t,i=0;i<31&&k>=g.f;k=dayAdd(k,-1),i++)ds.unshift(k);const ci=ds.map(k=>pay[k]||0),mx=Math.max(1,...ci);
+const chs=['direct',...CHS.map(c=>c[0])].map(c=>{const l=A.filter(x=>x.b.ch==c);return l.length?`<tr><td>${chn(c)}</td><td>${l.length}</td><td>${vnd(l.reduce((a,x)=>a+x.x.gross,0))}</td><td>${vnd(l.reduce((a,x)=>a+x.f.cin,0))}</td><td>${vnd(l.reduce((a,x)=>a+x.com,0))}</td></tr>`:''}).join('');
+const sv={};A.forEach(x=>x.b.svc.forEach(q=>{const o=sv[q.n]||(sv[q.n]={q:0,v:0});o.q+=q.q;o.v+=q.p*q.q}));
+const PL=ids.map(id=>pm(id,g.f,g.t)),O=ag(PL),edp=can('book')?'':'disabled';
+const k4=[];if(g.t>t0)k4.push(['Upcoming revenue',vnd(fut)]);if(over)k4.push(['Past check-out date, not checked out',over+' booking']);
+const ota=`<div class="card"><b>OTA reconciliation</b>${OT.length?OT.sort((a,b)=>a.exp<b.exp?-1:1).map(o=>{const b=o.b,late=o.exp<t0;return `<div class="lg"><div class="row"><b>${esc(b.guest)}</b><span class="sp"></span><span class="chip ${late?'bad':'mu2'}">${late?'Overdue':'Expected'} ${o.exp}</span></div><small>${chn(b.ch)} · ${esc(b.ota||b.code||'')} · check-out ${b.co} · left ${vnd(o.u)}</small><div class="fr"><input id="oa_${b.id}" type="number" value="${Math.round(o.u)}" style="width:130px" ${edp}><input id="od_${b.id}" type="date" value="${t0}" ${edp}><button class="btn p" ${edp} onclick="payOta('${o.tid}','${b.id}')">Received</button></div></div>`}).join(''):'<p class="mu">Nothing is waiting for an OTA payout.</p>'}</div>`;
+return rangeBar(g,true)+kpi([['Revenue',vnd(rec)],['Cash received',vnd(got)],['Refunds in period',vnd(ref)],['Deposits / prepayments held',vnd(held)],['Outstanding (guests)',vnd(rK)],['Outstanding (OTA)',vnd(rO)],...k4,['Occupancy',pc(O.occ)],['ADR',vnd(O.adr)],['RevPAR',vnd(O.revpar)]])+
+(ids.length>1?`<div class="card"><b>Property comparison (${ids.length})</b><div class="sc"><table>${mhead}${PL.map(x=>mrow(esc(x.name),x)).join('')}${mrow('Total selected',O,1)}</table></div></div>`:'')+
+`<div class="card"><b>1. Revenue</b>${R('Room charge',room)}${R('Services & combos',svc)}${R('Service charge',sc)}${R('Cancellation fee kept',fee)}${R('Total revenue',rec,1)}${R('Costs & OTA commission',-exp)}${R('Gross profit',rec-exp,1)}${R('Output VAT (not revenue)',vat)}</div>
+<div class="card"><b>2. Cash received</b>${R('Deposit / prepayment received',dep)}${R('Other payments',py)}${R('Total cash received',got,1)}${R('Refund to guest (deducted in the Refunds card)',-ref)}<div class="spark">${ci.map((v,i)=>`<i title="${ds[i]}: ${vnd(v)}" style="height:${100*v/mx}%"></i>`).join('')}</div></div>
+<div class="card"><b>3. Receivables</b>${R('Outstanding (guests)',rK,1)}${R('Outstanding (OTA, net of commission)',rO,1)}${R('Deposits / prepayments held',held)}${g.t>t0?R('Upcoming revenue',fut):''}</div>`+ota+
+`<details class="card"><summary><b>View reconciliation (for accountants)</b></summary>${R('Revenue (ex-VAT)',rec)}${R('+ Output VAT incurred in period',vat)}${R('− Increase in receivables (checked out but unpaid, incl. VAT)',-dRecv)}${R('+ Increase prepaid guest money (not yet checked out)',dHeld)}${R('= Cash received after refunds',rec+vat-dRecv+dHeld,1)}<div class="sc" style="margin-top:8px"><table><tr><th>Balance</th><th>Start of period</th><th>End of period</th></tr><tr><td>Accounting receivable (incl. VAT)</td><td>${vnd(H0r)}</td><td>${vnd(recvA)}</td></tr><tr><td>Prepaid guest money still held</td><td>${vnd(H0h)}</td><td>${vnd(held)}</td></tr></table></div></details>
+<div class="card"><b>By channel</b><div class="sc"><table><tr><th>Channel</th><th>Bookings</th><th>Booking value</th><th>Received</th><th>Commission</th></tr>${chs}</table></div></div>
+<div class="card"><b>In-room services & combos</b><div class="sc"><table><tr><th>Services</th><th>SL</th><th>Value</th></tr>${Object.keys(sv).map(n=>`<tr><td>${esc(n)}</td><td>${sv[n].q}</td><td>${vnd(sv[n].v)}</td></tr>`).join('')||'<tr><td>None yet</td></tr>'}</table></div></div>`}
+const rr=()=>({f:S.rf||fmt(addD(-30)),t:S.rt||fmt(D0)});
+function setRange(p){if(p==='')return;const y=D0.getFullYear(),m=D0.getMonth();let f=fmt(D0),t=f;
+if(p=='7')f=fmt(addD(-6));else if(p=='30')f=fmt(addD(-29));else if(p=='mtd')f=fmt(new Date(y,m,1));else if(p=='pm'){f=fmt(new Date(y,m-1,1));t=fmt(new Date(y,m,0))}else if(p=='qtd')f=fmt(new Date(y,Math.floor(m/3)*3,1));else if(p=='ytd')f=fmt(new Date(y,0,1));
+S.rf=f;S.rt=t;done()}
+function setRng(k,v){const o={...rr(),[k=='rf'?'f':'t']:v};if(!v||o.t<o.f)return toast('Invalid date range');S[k]=v;done()}
+const rangeBar=(g,pk)=>`<div class="card"><div class="row"><b>Reporting period</b><select onchange="setRange(this.value)"><option value="">Quick pick…</option><option value="0">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="mtd">This month</option><option value="pm">Last month</option><option value="qtd">This quarter</option><option value="ytd">This year</option></select></div><div class="g2" style="margin-top:8px">${LF('From date',`<input type="date" value="${g.f}" onchange="setRng('rf',this.value)">`)}${LF('To date',`<input type="date" value="${g.t}" onchange="setRng('rt',this.value)">`)}</div>${pk?pkBar():''}</div>`;
+const RS={dirty:'🟠 Not cleaned',clean:'🟢 Cleaned',repair:'🔴 Needs repair'};
+const rsOf=u=>T.rs[u]||{st:'clean'};
+const rsDot=u=>RS[rsOf(u).st].slice(0,2);
+const isBlk=(rid,u,k)=>T.blocks.some(x=>x.rid==rid&&x.u==u&&x.from<=k&&k<=x.to);
+const blk=(r,k)=>T.blocks.filter(x=>x.rid==r.id&&x.from<=k&&k<=x.to).length;
+function setRS(u,st){const bad=x=>x.st=='repair'||(x.st=='dirty'&&!!x.early),o=bad(rsOf(u)),n={...rsOf(u),st,by:U.name,at:now()};if(st!='dirty')delete n.early;T.rs[u]=n;if(o!=bad(n)){T.dirty++;autoSync();toast(bad(n)?`Room ${u} paused sales today`:`Room ${u} cleaned and reopened for sale. Today’s inventory updated`)}done()}
+function setRSN(u,n){T.rs[u]={...rsOf(u),note:n,by:U.name,at:now()};done()}
+function phase(id,p){const b=gb(id),t0=fmt(D0);let early=false;b.ph=p;
+if(p=='out'){if(b.co>t0){early=true;b.oco=b.co;b.rel=t0;b.co=b.ci>=t0?dayAdd(b.ci,1):t0;rc(b)}
+b.rooms.forEach(x=>{if(x.u)T.rs[x.u]={...rsOf(x.u),st:'dirty',by:'System',at:now(),early:early||undefined}})}
+T.dirty++;autoSync();done();
+if(early)toast(`Early check-out: released ${b.rooms.length} rooms and moved to housekeeping. ${b.pm?'Manually entered room price is kept.':'Room price recalculated, remaining '+nights(b.ci,b.co)+' nights.'} The room reopens for sale once cleaned.`)}
+function vHK(){const t0=fmt(D0),ed=can('hk'),d=ed?'':'disabled',L=[];
+T.rooms.forEach(r=>r.units.forEach(u=>{const m=b=>b.st!='x'&&b.rooms.some(x=>x.t==r.id&&x.u==u),s=rsOf(u),cur=T.book.find(b=>m(b)&&b.ph=='in'),arr=T.book.find(b=>m(b)&&!b.ph&&b.ci==t0),dep=cur&&cur.co==t0;
+let p=5,tx='Vacant';
+if(isBlk(r.id,u,t0)){p=6;tx='🔒 Blocked for maintenance'}
+else if(s.st=='repair'){p=0;tx='Needs repair, notify front desk'}
+else if(s.st=='dirty'){p=arr?1:2;tx=arr?`Clean before ${arr.cit||'14:00'} (guests ${arr.guest} check-in)`:dep?`Clean after guest checks out at ${cur.cot||'12:00'}`:(s.early?'Room just released (early check-out or room change). Once cleaned, it reopens for sale automatically':'Not cleaned, room vacant')}
+else if(dep){p=2;tx=`Guest checks out at ${cur.cot||'12:00'}, needs cleaning afterwards`}
+else if(cur){p=4;tx=`In-house until ${cur.co.slice(5)}`}
+else if(arr){p=3;tx=`Ready, guest ${arr.guest} arrives at ${arr.cit||'14:00'}`}
+L.push({r,u,s,p,tx,g:cur||arr})}));
+L.sort((a,b)=>a.p-b.p||(a.u<b.u?-1:1));
+const c=k=>L.filter(x=>x.s.st==k).length;
+return `<div class="kp"><div><small>Not cleaned</small><b>${c('dirty')}</b></div><div><small>Cleaned</small><b>${c('clean')}</b></div><div><small>Needs repair</small><b>${c('repair')}</b></div><div><small>Check-ins today</small><b>${T.book.filter(b=>b.st!='x'&&!b.ph&&b.ci==t0).length}</b></div></div>`+
+L.map(({r,u,s,tx,g})=>`<div class="card"><div class="row"><b>${esc(r.name)} ${esc(u)}</b><span class="sp"></span><select ${d} onchange="setRS('${u}',this.value)">${Object.keys(RS).map(k=>`<option value="${k}" ${k==s.st?'selected':''}>${RS[k]}</option>`).join('')}</select></div><small>${tx}</small>${g?`<div class="lg">👤 ${esc(g.guest)} · in ${g.cit||'14:00'} · out ${g.cot||'12:00'}${g.note?'<br>📝 '+esc(g.note):''}${g.svc.length?'<br>🛎️ '+g.svc.map(x=>esc(x.n)+' ×'+x.q).join(', '):''}</div>`:''}<input value="${esc(s.note||'')}" placeholder="Room note (damage, repairs...)" ${d} onchange="setRSN('${u}',this.value)" style="width:100%;margin-top:6px">${s.at?`<small>Updated by ${esc(s.by)} · ${s.at}</small>`:''}</div>`).join('')}
+function vLock(ed){const rp=Object.keys(T.rs).filter(u=>T.rs[u].st=='repair'||T.rs[u].note);
+return `<div class="card"><b>Block rooms & room status</b>`+
+(ed?`<div class="fr"><select id="lu">${T.rooms.map(r=>r.units.map(u=>`<option value="${r.id}|${esc(u)}">${esc(r.name)} ${esc(u)}</option>`).join('')).join('')}</select><input id="lf" type="date" value="${fmt(D0)}"><input id="lt" type="date" value="${fmt(addD(2))}"><input id="lr" placeholder="Reason (repair...)" style="flex:1;min-width:140px"><button class="btn p" onclick="lockRoom()">Block room</button></div>`:'')+
+T.blocks.map(x=>`<div class="lg">🔒 ${esc(rn(x.rid))} ${esc(x.u)} · ${x.from} → ${x.to} · ${esc(x.reason||'')} ${ed?`<button class="btn s" onclick="unlock('${x.id}')">Unlock</button>`:''}</div>`).join('')+
+rp.map(u=>`<div class="lg">${rsDot(u)} Room ${esc(u)}: ${esc(T.rs[u].note||RS[T.rs[u].st])}</div>`).join('')+`</div>`}
+function lockRoom(){const [rid,u]=$('#lu').value.split('|'),f=$('#lf').value,t=$('#lt').value;if(!f||!t||t<f)return toast('Select a valid date range');
+T.blocks.push({id:uid(),rid,u,from:f,to:t,reason:$('#lr').value.trim()});let mv=0;
+T.book.forEach(b=>b.st!='x'&&b.ci<=t&&f<b.co&&b.rooms.forEach(x=>{if(x.t==rid&&x.u==u){x.u=null;x.lock=false;mv++}}));
+repack(rid);const r=T.rooms.find(x=>x.id==rid);let ov=0;for(let k=f,i=0;k<=t&&i<400;k=dayAdd(k,1),i++)if(booked(rid,k)>cap0(r,k))ov++;
+autoSync();T.dirty++;done();toast(ov?`Blocked, but ${ov} nights exceed rooms for sale and need handling`:mv?`Blocked and rearranged ${mv} rooms`:'Room blocked')}
+function unlock(id){T.blocks=T.blocks.filter(x=>x.id!=id);T.rooms.forEach(r=>repack(r.id));autoSync();T.dirty++;done()}
+const LF=(l,h)=>`<label class="fld"><span>${l}</span>${h}</label>`;
+function bnights(f){const i=$('#bi'),o=$('#bo');if(!i||!o||!i.value)return;if(f||!o.value||o.value<=i.value)if(!o.value||o.value<=i.value)o.value=dayAdd(i.value,1);const n=Math.round((new Date(o.value)-new Date(i.value))/864e5);dtSync();$('#bnn').textContent=n+' nights · '+i.value.split('-').reverse().join('/')+' → '+o.value.split('-').reverse().join('/')}
+const rl=()=>`<select style="flex:2;min-width:170px">${T.rooms.map(r=>`<option value="${r.id}">${esc(r.name)} · ${vnd(r.base)}</option>`).join('')}</select><input type="number" min="1" value="1" class="sm" title="Rooms"><button class="btn s" onclick="this.parentNode.remove()">✕</button>`;
+function addRL(){$('#bl').insertAdjacentHTML('beforeend','<div class="fr rl">'+rl()+'</div>')}
+function mtab(k){S.mt=k;done()}
+function setRT(id,i,t){const b=gb(id),x=b.rooms[i],r=T.rooms.find(q=>q.id==t),old=x.t,ou=x.u;if(t==old)return;
+for(let j=0;j<nights(b.ci,b.co);j++){const k=dayAdd(b.ci,j);if(free(r,k,b)<1){render();return toast(r.name+' is sold out on '+k)}}
+x.t=t;x.u=null;x.lock=false;repack(old);repack(t);rc(b);relUnit(b,ou,'room type changes');autoSync();done()}
+function vDet(b){const ed=can('book'),o=ed&&b.st!='x',d=o?'':'disabled',id=b.id,f=fin(b),mt=(S.mt=='cost'&&!fm())?'info':(S.mt||'info'),n=nights(b.ci,b.co),net=tx(b).base+tx(b).sc-costT(b)-comT(b);
+const F=(l,h)=>`<label class="fld"><span>${l}</span>${h}</label>`,tp=x=>T.rooms.map(r=>`<option value="${r.id}" ${r.id==x?'selected':''}>${esc(r.name)}</option>`).join('');
+const opts=x=>'<option value="">Unassigned</option>'+T.rooms.find(r=>r.id==x.t).units.filter(u=>u==x.u||!conflict(x.t,u,b.ci,b.co,x)).map(u=>`<option ${u==x.u?'selected':''}>${u}</option>`).join('');
+const TB=[['info','Information'],['room','Rooms & services'],['pay','Payment'],['cost','Costs']].filter(t=>t[0]!='cost'||fm());let c='';
+if(mt=='info')c=`<div class="g2">${F('Guest name',`<input value="${esc(b.guest)}" ${d} onchange="setF('${id}','guest',this.value)">`)}${F('Phone number',`<input type="tel" value="${esc(b.phone||'')}" ${d} placeholder="e.g. 0901234567" onchange="setF('${id}','phone',this.value.trim())">`)}${F('Email',`<input type="email" value="${esc(b.email||'')}" ${d} placeholder="guest@email.com" onchange="setF('${id}','email',this.value.trim())">`)}${F('OTA booking code',`<input value="${esc(b.ota)}" ${d} placeholder="If any" onchange="setF('${id}','ota',this.value.trim())">`)}${F('Sales channel',`<select ${d} onchange="setF('${id}','ch',this.value)">${chOpt(b.ch)}</select>`)}${F('Rate plan',`<select ${d} onchange="setRP('${id}',this.value)">${rpOpt(b.rp||'bar')}</select>`)}${F('Check-in date',`<input type="date" value="${b.ci}" ${d} onchange="setDates('${id}','ci',this.value)">`)}${F('Check-out date',`<input type="date" value="${b.co}" ${d} onchange="setDates('${id}','co',this.value)">`)}${F('Expected arrival time',`<input type="time" value="${b.cit||'14:00'}" ${d} onchange="setF('${id}','cit',this.value)">`)}${F('Expected departure time',`<input type="time" value="${b.cot||'12:00'}" ${d} onchange="setF('${id}','cot',this.value)">`)}</div><div class="note">${b.oco?`<b>Early check-out:</b> expected ${b.oco}, actual ${b.rel}. The room has been released for resale.<br>`:''}${rpPol(b)}${b.pm?'<br><small>Room price was entered manually; changing the rate plan will not recalculate it.</small>':''}</div><div class="sec">Guest request notes</div><textarea ${d} onchange="setNote('${id}',this.value)" placeholder="High floor, allergies, anniversary...">${esc(b.note)}</textarea>`;
+else if(mt=='room')c=`<div class="sec">Room <small>(picking a room number pins it 📌)</small></div>${b.rooms.map((x,i)=>`<div class="rm"><select ${b.ph?'disabled':d} onchange="setRT('${id}',${i},this.value)">${tp(x.t)}</select><select ${d} onchange="setUnit('${id}',${i},this.value)">${opts(x)}</select>${o&&b.rooms.length>1&&!b.ph?`<button class="btn s" onclick="delRoom('${id}',${i})">✕</button>`:'<span></span>'}</div>`).join('')}${o&&b.ph!='out'?`<div class="rm"><select id="ar">${tp('')}</select><button class="btn" onclick="addRoom('${id}')">+ Add room</button><span></span></div>${b.ph=='in'?'':''}`:''}${T.book.filter(x=>x.parent==b.id||x.id==b.parent).map(x=>`<div class="lg" style="cursor:pointer" onclick="openB('${x.id}')">🔗 ${x.code} · ${x.rooms.map(y=>esc(rn(y.t))+' '+esc(y.u||'')).join(', ')}</div>`).join('')}
+<div class="sec">Room charge</div><div class="fr" style="margin:0"><input type="number" value="${b.total}" ${d} style="width:160px" onchange="setPrice('${id}',this.value)">${b.pm&&o?`<button class="btn s" onclick="resetPrice('${id}')">Recalculate automatically</button>`:'<small>Calculated from each night’s rate</small>'}</div>
+<div class="sec">In-room services & combos</div>${b.svc.map((s,i)=>`<div class="lg row"><span>${esc(s.n)} × ${s.q}</span><span class="sp"></span>${vnd(s.p*s.q)} ${o?`<button class="btn s" onclick="delSvc('${id}',${i})">✕</button>`:''}</div>`).join('')||'<small>No services yet.</small>'}${o?`<div class="fr"><select id="sv" style="flex:1;min-width:160px">${offOpt()}</select><input id="sq" type="number" min="1" value="1" class="sm"><button class="btn" onclick="addSvc('${id}')">+ Add</button></div>`:''}`;
+else if(mt=='pay')c=payBox(b);
+else c=`<div class="sec">Incidental costs</div>${b.cost.map((x,i)=>`<div class="lg row"><span>${esc(x.n)}</span><span class="sp"></span>${vnd(x.a)} ${o?`<button class="btn s" onclick="delCost('${id}',${i})">✕</button>`:''}</div>`).join('')||'<small>No costs yet.</small>'}${o?`<div class="fr"><input id="cn" placeholder="Expense" style="flex:1"><input id="ca" type="number" placeholder="VND" style="width:120px"><button class="btn" onclick="addCost('${id}')">+ Add</button></div>`:''}<div class="note">Room charge ${vnd(b.total)} · Services ${vnd(svcT(b))} · Costs ${vnd(costT(b))} · OTA commission ${vnd(comT(b))}<br><b>Gross profit ${vnd(net)}</b></div>`;
+return `<div class="mo" onclick="if(event.target===this)closeB()"><div class="md"><div class="mh"><div style="flex:1"><div class="row"><b>${b.code}</b><span class="chip ${stc(b)}">${stl(b)}</span>${b.ota?`<span class="chip">OTA ${esc(b.ota)}</span>`:''}</div><div style="font-size:17px;font-weight:600;margin:4px 0 2px">${esc(b.guest)}</div><small>${b.ci} → ${b.co} · ${n} nights · ${b.rooms.length} room(s) · ${chn(b.ch)}</small></div><button class="btn s" onclick="closeB()">✕</button></div>
+<div class="mt">${TB.map(t=>`<button class="${t[0]==mt?'on':''}" onclick="mtab('${t[0]}')">${t[1]}</button>`).join('')}</div><div class="mb">${c}</div>
+<div class="mf"><span>Total <b>${vnd(tx(b).gross)}</b> · Outstanding <b>${vnd(Math.max(0,f.due))}</b></span><span class="sp"></span>${o?`${b.ph==''?`<button class="btn p" onclick="phase('${id}','in')">Check-in</button>`:''}${b.ph=='in'?`<button class="btn p" onclick="phase('${id}','out')">Check-out</button>`:''}${b.st=='x'?`<button class="btn p" onclick="restoreB('${id}')">Restore booking</button>`:b.ph!='out'?`<button class="btn" onclick="cancelB('${id}')">${CX==id?'Tap again to confirm cancellation':'Cancel booking'}</button>`:''}`:''}</div></div></div>`}
+const fm=()=>see('stat');
+function addRoom(id){const b=gb(id),r=T.rooms.find(x=>x.id==$('#ar').value),t0=fmt(D0);
+if(b.ph=='in'){const ci=b.ci>t0?b.ci:t0;if(ci>=b.co)return toast('Guest checks out today, please create a new booking');
+for(let k=ci;k<b.co;k=dayAdd(k,1))if(cap(r,k)-booked(r.id,k)<1)return toast(r.name+' is sold out on '+k);
+const c={id:uid(),code:b.code+'-'+String.fromCharCode(65+T.book.filter(x=>x.parent==b.id).length),parent:b.id,rp:b.rp||'bar',ota:b.ota,guest:b.guest,phone:b.phone||'',email:b.email||'',rooms:[{t:r.id,u:null}],ci,co:b.co,ch:b.ch,st:'ok',ph:'in',note:'Extra room for '+b.code,tax:b.tax,cit:b.cit,cot:b.cot,svc:[],cost:[],pay:[],total:0};
+const m=pack(r.id,[{x:c.rooms[0],ci,co:b.co}]);if(m)m.forEach((u,x)=>x.u=u);
+c.total=rrev(c);T.book.push(c);autoSync();done();return toast(m?`Added ${c.code} (${r.name} ${c.rooms[0].u}), from ${ci.slice(5)}`:'Room added, but no adjoining rooms could be assigned; please pick manually')}
+for(let i=0;i<nights(b.ci,b.co);i++){const k=dayAdd(b.ci,i);if(free(r,k,b)<1)return toast(r.name+' is sold out on '+k)}
+b.rooms.push({t:r.id,u:null});repack(r.id);rc(b);autoSync();done()}
+function vDashF(){const t0=fmt(D0),A=act(),srt=(l,k,d)=>l.sort((a,b)=>(a[k]||d)<(b[k]||d)?-1:1);
+const arr=srt(A.filter(b=>!b.ph&&b.ci==t0),'cit','14:00'),dep=srt(A.filter(b=>b.ph=='in'&&b.co==t0),'cot','12:00'),ih=A.filter(b=>b.ph=='in');
+const tot=T.rooms.reduce((a,r)=>a+r.total,0),occ=T.rooms.reduce((a,r)=>a+booked(r.id,t0),0),bl=T.rooms.reduce((a,r)=>a+blk(r,t0),0);
+const st={clean:0,dirty:0,repair:0};T.rooms.forEach(r=>r.units.forEach(u=>st[rsOf(u).st]++));
+const rm=b=>b.rooms.map(x=>esc(rn(x.t))+(x.u?' '+esc(x.u):' (unassigned)')).join(', '),due=b=>{const v=Math.max(0,fin(b).due);return v?` · outstanding <b>${vnd(v)}</b>`:' · paid'};
+const row=(b,t,x)=>`<div class="lg" style="cursor:pointer" onclick="openB('${b.id}')"><b>${t}</b> · ${esc(b.guest)} · ${rm(b)}${x}${b.note?'<br><small>📝 '+esc(b.note)+'</small>':''}</div>`;
+const un=A.filter(b=>b.rooms.some(x=>!x.u)),rp=Object.keys(T.rs).filter(u=>T.rs[u].st=='repair');
+return `<div class="kp"><div><small>In-house guests</small><b>${ih.length}</b></div><div><small>Check-ins today</small><b>${arr.length}</b></div><div><small>Check-outs today</small><b>${dep.length}</b></div><div><small>Rooms for sale today</small><b>${T.rooms.reduce((a,r)=>a+Math.max(0,cap(r,t0)-booked(r.id,t0)),0)}</b>${T.rooms.reduce((a,r)=>a+held(r,t0),0)?`<br><small>${T.rooms.reduce((a,r)=>a+held(r,t0),0)} room(s) awaiting cleaning</small>`:''}</div></div>
+<div class="card"><b>Check-ins today</b>${arr.map(b=>row(b,b.cit||'14:00',due(b))).join('')||'<p class="mu">None.</p>'}</div>
+<div class="card"><b>Check-outs today</b>${dep.map(b=>row(b,b.cot||'12:00',due(b))).join('')||'<p class="mu">None.</p>'}</div>
+<div class="card"><b>Room status</b><div class="fr"><span class="chip ok">🟢 Cleaned ${st.clean}</span><span class="chip">🟠 Not cleaned ${st.dirty}</span><span class="chip bad">🔴 Needs repair ${st.repair}</span>${bl?`<span class="chip mu2">🔒 Blocked ${bl}</span>`:''}</div>${rp.map(u=>`<div class="lg">🔴 Room ${esc(u)}: ${esc(T.rs[u].note||'Needs repair')}</div>`).join('')}</div>
+${un.length?`<div class="card"><b>Unassigned rooms (${un.length})</b>${un.map(b=>row(b,b.ci.slice(5),'')).join('')}</div>`:''}`}
+const tf=b=>{const q=b.tax||{s:T.tax.svc,incl:T.tax.incl},s=q.s/100,v=(b.co>=T.tax.vatFrom?T.tax.vat2:T.tax.vat)/100;return{s,v,k:q.incl?1/((1+s)*(1+v)):1}};
+function tx(b){if(b.st=='x')return{base:0,sc:0,vat:0,gross:0,s:0,v:0};const{s,v,k}=tf(b),base=Math.round((b.total+svcT(b))*k),sc=Math.round(base*s),vat=Math.round((base+sc)*v);return{base,sc,vat,gross:base+sc+vat,s,v}}
+function fin(b,f='0',t='9999'){const ok=b.st!='x',out=ok&&b.ph=='out',w=(k,a,z)=>k>=a&&k<=z,{k}=tf(b),X=tx(b);
+// Doanh thu tính trọn đơn vào ngày check-out (b.co là ngày trả phòng thực tế khi đã bấm Trả phòng)
+const A=(a,z)=>{const rv=out&&w(b.co,a,z),sp=h=>b.pay.filter(p=>p.k==h&&w(p.d,a,z)).reduce((q,p)=>q+p.a,0),room=rv?Math.round(b.total*k):0,base=rv?X.base:0;
+return{room,svc:base-room,sc:rv?X.sc:0,vat:rv?X.vat:0,fee:sp('fee'),exp:rv?costT(b)+Math.round(room*comRate(b.ch)):0,dep:sp('dep'),py:sp('pay'),cout:sp('ref')}};
+const x=A(f,t),c=f=='0'?x:A('0',t),rec=x.room+x.svc+x.sc+x.fee,recC=c.room+c.svc+c.sc+c.fee,netC=c.dep+c.py-c.cout;
+return{...x,rec,cin:x.dep+x.py,net:x.dep+x.py-x.cout,recC,netC,hold:netC-recC-c.vat,due:ok?X.gross-(colOf(b)=='ota'?comT(b):0)-netC:0}}
+function taxBox(b){const x=tx(b),k=tf(b).k,R=(l,v,bd)=>`<div class="lg row"><span>${l}</span><span class="sp"></span>${bd?`<b>${vnd(v)}</b>`:vnd(v)}</div>`;
+return `<div class="sec">Price details</div>${R('Room charge',b.total*k)}${R('Services & combos',svcT(b)*k)}${R(`Service charge (${Math.round(x.s*1000)/10}%)`,x.sc)}${R(`VAT (${Math.round(x.v*1000)/10}%)`,x.vat)}${R('Total payable',x.gross,1)}${tf(b).k!=1?'':''}`}
+function vTax(ed){const q=T.tax,d=ed?'':'disabled',N=(l,k)=>`<label class="fld"><span>${l}</span><input type="number" step="0.5" value="${q[k]}" ${d} onchange="setTax('${k}',+this.value)"></label>`;
+return `<div class="card"><b>Taxes & service charge</b><div class="g2" style="margin-top:8px">${N('Service charge (%)','svc')}${N('Current VAT (%)','vat')}${N('VAT after change date (%)','vat2')}<label class="fld"><span>VAT change date</span><input type="date" value="${q.vatFrom}" ${d} onchange="setTax('vatFrom',this.value)"></label><label class="fld"><span>Pricing basis</span><select ${d} onchange="setTax('incl',this.value=='1')"><option value="0" ${q.incl?'':'selected'}>Excl. fees & VAT</option><option value="1" ${q.incl?'selected':''}>Incl. fees & VAT</option></select></label></div><div class="note">The service charge is applied to room and service amounts. VAT is calculated on the amount including service charge and is not recognized as revenue. The VAT rate is chosen by check-out date. Under Decree 174/2025/ND-CP, the 8% rate applies until 31/12/2026, then returns to 10% unless new rules apply. Confirm with your accountant whether lodging services qualify for the reduction. Existing bookings keep the service charge and pricing basis from when they were created.</div></div>`}
+function setTax(k,v){T.tax[k]=v;done()}
+const RG=['North','Central','South'],TYPES=['Hotel','Resort','Villa','Homestay'],STL={active:'In use',trial:'Trial',suspended:'Suspended'};
+const tp=t=>t.price??planFee(t),dl=t=>Math.round((new Date(t.end+'T00:00')-D0)/864e5),used=t=>S.users.filter(u=>u.t==t.id).length,pc=v=>Math.round(v*1000)/10+'%';
+const withT=(id,fn)=>{const o=T;T=S.data[id];try{return fn(S.tenants.find(t=>t.id==id))}finally{T=o}};
+const kpi=l=>`<div class="kp">${l.map(x=>`<div><small>${x[0]}</small><b>${x[1]}</b></div>`).join('')}</div>`;
+const rowR=(l,v,b)=>`<div class="lg row"><span>${l}</span><span class="sp"></span>${b?`<b>${v}</b>`:v}</div>`;
+function pm(id,f,t){return withT(id,tn=>{let rn=0,rv=0,bk=0,cx=0,rec=0,net=0,nts=0,cnt=0,cap=0;const ch={};
+T.book.forEach(b=>{const x=fin(b,f,t);rec+=x.rec;net+=x.cin;if(b.ci>=f&&b.ci<=t){bk++;if(b.st=='x')cx++}
+if(b.st=='x')return;const n=nights(b.ci,b.co),k=tf(b).k,q=b.rooms.length;let c=0;for(let i=0;i<n;i++){const d=dayAdd(b.ci,i);if(d>=f&&d<=t)c++}
+rn+=c*q;rv+=b.total/n*c*k;ch[b.ch]=(ch[b.ch]||0)+b.total/n*c*k;nts+=n;cnt++});
+for(let d=f,i=0;d<=t&&i<400;d=dayAdd(d,1),i++)T.rooms.forEach(r=>cap+=Math.max(0,r.total-blk(r,d)));
+return{id,name:tn.name,region:tn.region,city:tn.city,rooms:T.rooms.reduce((a,r)=>a+r.total,0),rn,cap,rv,rec,net,bk,cx,nts,cnt,ch,occ:cap?rn/cap:0,adr:rn?rv/rn:0,revpar:cap?rv/cap:0,cr:bk?cx/bk:0}})}
+const ag=L=>{const s=k=>L.reduce((a,x)=>a+x[k],0),ch={};L.forEach(x=>Object.keys(x.ch).forEach(c=>ch[c]=(ch[c]||0)+x.ch[c]));const rn=s('rn'),cap=s('cap'),rv=s('rv'),bk=s('bk'),cnt=s('cnt');
+return{n:L.length,rooms:s('rooms'),rn,cap,rv,rec:s('rec'),net:s('net'),bk,cx:s('cx'),occ:cap?rn/cap:0,adr:rn?rv/rn:0,revpar:cap?rv/cap:0,cr:bk?s('cx')/bk:0,alos:cnt?s('nts')/cnt:0,ch}};
+const mrow=(n,x,b)=>`<tr ${b?'style="font-weight:700"':''}><td>${n}</td><td>${x.rooms}</td><td>${pc(x.occ)}</td><td>${vnd(x.adr)}</td><td>${vnd(x.revpar)}</td><td>${vnd(x.rec)}</td><td>${vnd(x.net)}</td><td>${x.bk}</td><td>${pc(x.cr)}</td></tr>`;
+const mhead='<tr><th>Property</th><th>Room</th><th>Occupancy</th><th>ADR</th><th>RevPAR</th><th>Revenue</th><th>Cash received</th><th>Bookings</th><th>Cancel</th></tr>';
+const chMix=ch=>{const t=Object.values(ch).reduce((a,b)=>a+b,0)||1;return Object.keys(ch).sort((a,b)=>ch[b]-ch[a]).map(c=>`<div class="row" style="margin-top:6px"><span style="width:90px">${chn(c)}</span><div class="bar"><span style="width:${100*ch[c]/t}%"></span></div><small>${pc(ch[c]/t)}</small></div>`).join('')||'<p class="mu">No data yet.</p>'};
+function vTen(){const A=S.tenants.filter(t=>t.status=='active'),mrr=A.reduce((a,t)=>a+tp(t),0);
+const rows=S.tenants.map(t=>{const d=dl(t);return `<tr class="tn" onclick="openT('${t.id}')"><td><b>${esc(t.name)}</b><br><small>${esc(t.city||'')} · ${t.type} · 👤 ${esc(orgN(t))}</small></td><td>${t.region}</td><td>${t.plan}</td><td>${vnd(tp(t))}<small>/th</small></td><td>${t.start.slice(2)} → ${t.end.slice(2)}<br>${d<0?'<span class="chip bad">Expired</span>':d<=60?`<span class="chip" style="background:rgba(242,169,59,.2);color:#b7791f">Remaining: ${d} days</span>`:`<small>Remaining: ${d} days</small>`}</td><td>${used(t)}/${lim(PLANS[t.plan].s)}</td><td><span class="chip ${t.status=='active'?'ok':t.status=='trial'?'in':'bad'}">${STL[t.status]}</span></td></tr>`}).join('');
+return kpi([['Customers',S.tenants.length],['Paying',A.length],['MRR',vnd(mrr)],['ARR',vnd(mrr*12)]])+`<div class="card ${can('tenants')?'':'ro'}"><b>Add new customer</b><div class="fr"><input id="tn" placeholder="Hotel name" style="flex:1;min-width:160px"><select id="tr">${RG.map(r=>`<option>${r}</option>`).join('')}</select><input id="tc" placeholder="Province / city"><select id="tp">${Object.keys(PLANS).map(p=>`<option>${p}</option>`).join('')}</select><select id="tg"><option value="">New owner</option>${S.orgs.map(o=>`<option value="${o.id}">${esc(o.name)}</option>`).join('')}</select><input id="to" placeholder="Owner name (new)"><button class="btn p" onclick="addT()">Create customer</button></div></div>
+<div class="card"><div class="row"><b>Customers (${S.tenants.length})</b><span class="sp"></span><input placeholder="Search customers..." oninput="fltT(this.value)" style="min-width:180px"></div><div class="sc"><table><tr><th>Customers</th><th>Region</th><th>Plan</th><th>Price</th><th>Contract</th><th>Account</th><th>Status</th></tr>${rows}</table></div></div>`}
+function fltT(v){v=v.toLowerCase();document.querySelectorAll('tr.tn').forEach(t=>t.style.display=t.textContent.toLowerCase().includes(v)?'':'none')}
+function openT(id){S.te=id;done()}
+function closeT(){S.te=null;done()}
+function setTF(k,v){S.tenants.find(x=>x.id==S.te)[k]=v;done()}
+function renew(m){const t=S.tenants.find(x=>x.id==S.te),d=new Date((dl(t)>0?t.end:fmt(D0))+'T00:00');d.setMonth(d.getMonth()+m);t.end=fmt(d);done()}
+function vTM(){const t=S.tenants.find(x=>x.id==S.te);if(!t)return '';
+const F=(l,h)=>`<label class="fld"><span>${l}</span>${h}</label>`,I=(k,ty)=>`<input type="${ty||'text'}" value="${esc(t[k]??'')}" onchange="setTF('${k}',this.value)">`,Sl=(k,o)=>`<select onchange="setTF('${k}',this.value)">${o.map(x=>`<option ${x==t[k]?'selected':''}>${x}</option>`).join('')}</select>`,rm=S.data[t.id].rooms.reduce((a,r)=>a+r.total,0);
+return `<div class="mo" onclick="if(event.target===this)closeT()"><div class="md ${can('tenants')?'':'ro'}"><div class="mh"><div style="flex:1"><b style="font-size:17px">${esc(t.name)}</b><br><small>${t.type} · ${esc(t.city||'')} · ${t.region} · ${rm} rooms</small></div><button class="btn s" onclick="closeT()">✕</button></div><div class="mb">
+<div class="sec">Information</div><div class="g2">${F('Customer name',I('name'))}${F('Type',Sl('type',TYPES))}${F('Region',Sl('region',RG))}${F('Province / city',I('city'))}${F('Owner group',`<select onchange="setTF('org',this.value)">${S.orgs.map(o=>`<option value="${o.id}" ${o.id==t.org?'selected':''}>${esc(o.name)}</option>`).join('')}</select>`)}</div>
+<div class="sec">Plans and pricing</div><div class="g2">${F('Plan',Sl('plan',Object.keys(PLANS)))}${F('Price/month (₫)',`<input type="number" value="${tp(t)}" onchange="setTF('price',+this.value)">${t.price!=null?`<button class="btn s" onclick="setTF('price',null)">Back to list price</button>`:'<small>By plan price list and room count</small>'}`)}${F('Billing cycle',Sl('cycle',['Month','Year']))}${F('Status',`<select onchange="setTF('status',this.value)">${Object.keys(STL).map(k=>`<option value="${k}" ${k==t.status?'selected':''}>${STL[k]}</option>`).join('')}</select>`)}</div>
+<div class="sec">Contract</div><div class="g2">${F('Start',I('start','date'))}${F('End',I('end','date'))}${F('Paid until',I('paidTo','date'))}</div><div class="fr"><button class="btn p" onclick="renew(12)">Renew +12 months</button><button class="btn" onclick="setTF('price',null)">Use plan price</button><span class="mu">${dl(t)<0?'Expired':'Remaining: '+dl(t)+' days'} · accounts ${used(t)}/${PLANS[t.plan].s}</span></div>
+<div class="sec">Contact</div><div class="g2">${F('Contact person',I('contact'))}${F('Email',I('email','email'))}</div>${vCxA(t)}<div class="sec">Room and rate plan mapping</div>${vMap(S.data[t.id],t.id,cxAdm(),true)}<div class="sec">Notes</div><textarea onchange="setTF('note',this.value)">${esc(t.note||'')}</textarea></div></div></div>`}
+const AT=[['saas','SaaS provider'],['prop','Properties'],['mkt','Market']];
+function vStatA(){const a=S.at||'saas';return `<div class="mt" style="margin-bottom:10px">${AT.map(x=>`<button class="${x[0]==a?'on':''}" onclick="S.at='${x[0]}';done()">${x[1]}</button>`).join('')}</div>`+(a=='saas'?vSaas():a=='prop'?vProp():vMkt())}
+function vSaas(){const A=S.tenants.filter(t=>t.status=='active'),mrr=A.reduce((a,t)=>a+tp(t),0),ex=S.tenants.filter(t=>t.status!='suspended'&&dl(t)<=90).sort((a,b)=>dl(a)-dl(b)),up=A.filter(t=>used(t)/PLANS[t.plan].s>=.8);
+const by=Object.keys(PLANS).map(p=>{const l=A.filter(t=>t.plan==p);return `<tr><td>${p}</td><td>${l.length}</td><td>${vnd(l.reduce((a,t)=>a+tp(t),0))}</td><td>${l.length?Math.round(100*l.reduce((a,t)=>a+used(t)/PLANS[p].s,0)/l.length):0}%</td></tr>`}).join('');
+const mo=[...Array(12)].map((_,i)=>{const k=fmt(new Date(D0.getFullYear(),D0.getMonth()-11+i,1)).slice(0,7);return{k,n:S.tenants.filter(t=>t.start.slice(0,7)==k).length}}),mx=Math.max(1,...mo.map(x=>x.n));
+return kpi([['MRR',vnd(mrr)],['ARR',vnd(mrr*12)],['ARPA (avg. price/customer)',vnd(A.length?Math.round(mrr/A.length):0)],['Trial / Suspended',S.tenants.filter(t=>t.status=='trial').length+' / '+S.tenants.filter(t=>t.status=='suspended').length]])+
+`<div class="card"><b>By plan</b><div class="sc"><table><tr><th>Plan</th><th>Guest</th><th>MRR</th><th>Account usage</th></tr>${by}</table></div></div>
+<div class="card"><b>Contracts expiring within 90 days</b>${ex.map(t=>rowR(`${esc(t.name)} · ${t.end}`,`${dl(t)<0?'Expired':dl(t)+' days'} · ${vnd(tp(t)*12)}/year`)).join('')||'<p class="mu">None.</p>'}</div>
+<div class="card"><b>Upgrade opportunities</b>${up.map(t=>rowR(esc(t.name),`${used(t)}/${lim(PLANS[t.plan].s)} · plan ${t.plan}`)).join('')||'<p class="mu">None yet.</p>'}</div>
+<div class="card"><b>New contracts by month (12 months)</b><div class="spark">${mo.map(x=>`<i title="${x.k}: ${x.n}" style="height:${100*x.n/mx}%"></i>`).join('')}</div></div>`}
+const pl=()=>S.tenants.filter(t=>(!S.pr||t.region==S.pr)&&(!(S.pf||[]).length||S.pf.includes(t.id)));
+function setPR(v){S.pr=v;done()}
+function togP(id){const l=S.pf||[];S.pf=l.includes(id)?l.filter(x=>x!=id):[...l,id];done()}
+function vProp(){const g=rr(),L=pl().map(t=>pm(t.id,g.f,g.t)),A=ag(L),M=ag(S.tenants.map(t=>pm(t.id,g.f,g.t)));
+return rangeBar(g)+`<div class="card"><b>Filters</b><div class="fr"><select onchange="setPR(this.value)"><option value="">All regions</option>${RG.map(r=>`<option ${r==S.pr?'selected':''}>${r}</option>`).join('')}</select></div><div class="fr">${S.tenants.filter(t=>!S.pr||t.region==S.pr).map(t=>`<label class="chip" style="cursor:pointer"><input type="checkbox" ${(S.pf||[]).includes(t.id)?'checked':''} onchange="togP('${t.id}')"> ${esc(t.name)}</label>`).join('')}</div></div>`+
+kpi([['Properties / rooms',A.n+' / '+A.rooms],['Occupancy',pc(A.occ)],['ADR',vnd(A.adr)],['RevPAR',vnd(A.revpar)]])+kpi([['Recognized revenue',vnd(A.rec)],['Net cash flow',vnd(A.net)],['New booking',A.bk],['Cancellation rate',pc(A.cr)]])+
+`<div class="card"><b>Property comparison</b><div class="sc"><table>${mhead}${L.map(x=>mrow(esc(x.name),x)).join('')}${mrow('Total selected',A,1)}${mrow('Market average',M,1)}</table></div></div><div class="card"><b>Sales channel mix (by room value)</b>${chMix(A.ch)}</div>`}
+function vMkt(){const g=rr(),all=S.tenants.map(t=>({t,m:pm(t.id,g.f,g.t),w:pm(t.id,fmt(D0),fmt(addD(13)))})),M=ag(all.map(x=>x.m)),W=ag(all.map(x=>x.w));
+const reg=RG.map(r=>{const l=all.filter(x=>x.t.region==r);return{r,n:l.length,a:ag(l.map(x=>x.m)),f:ag(l.map(x=>x.w))}}).filter(x=>x.n),tot=Object.values(M.ch).reduce((a,b)=>a+b,0)||1;
+return rangeBar(g)+kpi([['Properties / rooms',M.n+' / '+M.rooms],['Market occupancy',pc(M.occ)],['Market ADR',vnd(M.adr)],['Market RevPAR',vnd(M.revpar)]])+
+`<div class="card"><b>By region</b><div class="sc"><table><tr><th>Region</th><th>Property</th><th>Occupancy</th><th>ADR</th><th>RevPAR</th><th>Cancel</th><th>Avg. nights</th><th>Occupancy next 14 days</th></tr>${reg.map(x=>`<tr><td>${x.r}</td><td>${x.n}</td><td>${pc(x.a.occ)}</td><td>${vnd(x.a.adr)}</td><td>${vnd(x.a.revpar)}</td><td>${pc(x.a.cr)}</td><td>${Math.round(x.a.alos*10)/10}</td><td>${pc(x.f.occ)}</td></tr>`).join('')}</table></div></div>
+<div class="card"><b>Demand next 14 days by region</b>${reg.map(x=>`<div class="row" style="margin-top:6px"><span style="width:90px">${x.r}</span><div class="bar"><span style="width:${100*x.f.occ}%"></span></div><small>${pc(x.f.occ)}</small></div>`).join('')}<small>Whole market: ${pc(W.occ)}</small></div>
+<div class="card"><b>Market-wide sales channel mix</b>${chMix(M.ch)}<small>OTA share: ${pc(1-(M.ch.direct||0)/tot)} · Average length of stay: ${Math.round(M.alos*10)/10}</small></div>
+`}
+const DS={cust:{n:'SaaS customers and contracts',f:()=>[['Name','Type','Region','Province/city','Plan','Price/month (VND)','Cycle','Start','End','Days left','Status','Accounts used','Max accounts','Contact person','Email'],...S.tenants.map(t=>[t.name,t.type,t.region,t.city,t.plan,tp(t),t.cycle,t.start,t.end,dl(t),STL[t.status],used(t),PLANS[t.plan].s,t.contact,t.email])]},
+perf:{n:'Performance by property (reporting period)',f:()=>{const g=rr();return[['Property','Region','Province/city','Rooms','Occupancy %','ADR','RevPAR','Recognized revenue','Net cash flow','New booking','Cancellation rate %','From date','To date'],...S.tenants.map(t=>{const m=pm(t.id,g.f,g.t);return[t.name,t.region,t.city,m.rooms,Math.round(m.occ*1000)/10,Math.round(m.adr),Math.round(m.revpar),Math.round(m.rec),Math.round(m.net),m.bk,Math.round(m.cr*1000)/10,g.f,g.t]})]}},
+reg:{n:'Summary by region (reporting period)',f:()=>{const g=rr();return[['Region','Properties','Rooms','Occupancy %','ADR','RevPAR','Recognized revenue','Cancellation rate %','Avg. nights'],...RG.map(r=>{const l=S.tenants.filter(t=>t.region==r);const a=ag(l.map(t=>pm(t.id,g.f,g.t)));return[r,l.length,a.rooms,Math.round(a.occ*1000)/10,Math.round(a.adr),Math.round(a.revpar),Math.round(a.rec),Math.round(a.cr*1000)/10,Math.round(a.alos*10)/10]})]}},
+book:{n:'All bookings in the system (guest identities hidden)',f:()=>{const r=[['Property','Region','Booking code','Check-in','Check-out','Nights','Rooms','Channel','Rate plan','Status','Room charge','Services','Service charge','VAT','Total']];S.tenants.forEach(t=>withT(t.id,()=>T.book.forEach(b=>{const x=tx(b);r.push([t.name,t.region,b.code,b.ci,b.co,nights(b.ci,b.co),b.rooms.length,chn(b.ch),rpName(b.rp),stl(b),Math.round(b.total),Math.round(svcT(b)),x.sc,x.vat,x.gross])})));return r}}};
+function vExp(){const g=rr();return rangeBar(g)+`<div class="card"><b>Data and file export</b></div>`+Object.keys(DS).map(k=>{const r=DS[k].f();return `<div class="card"><div class="row"><b>${DS[k].n}</b><span class="sp"></span><small>${r.length-1} row · ${r[0].length} columns</small><button class="btn p" onclick="exportCSV('${k}')">Download CSV</button></div><details><summary class="mu">Preview</summary><div class="sc"><table>${r.slice(0,6).map((x,i)=>`<tr>${x.map(c=>i?`<td>${esc(c)}</td>`:`<th>${esc(c)}</th>`).join('')}</tr>`).join('')}</table></div></details></div>`}).join('')}
+async function exportCSV(k){const r=DS[k].f(),txt='\uFEFF'+r.map(x=>x.map(c=>{const raw=c;c=String(c??'');if(typeof raw=='string'&&/^[=+\-@\t\r]/.test(c)&&!/^-?\d+([.,]\d+)?$/.test(c))c="'"+c;return /[",\n;']/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(',')).join('\r\n');
+const fn=`innsync-${k}-${fmt(D0)}.csv`;try{const dl2=window.claude&&window.claude.use?await window.claude.use('downloads'):null;if(!dl2){const bl=new Blob([txt],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);return toast('CSV file created')}await dl2.save({filename:`innsync-${k}-${fmt(D0)}.csv`,data:txt});toast('CSV file created')}catch(e){toast(e&&e.code=='declined'?'You cancelled the download':'Could not load the file')}}
+const PROLES=['admin','dev','support'];
+function pu(){return PROLES.includes(U.role)}
+function props(){return S.tenants.filter(t=>t.org==U.org)}
+function ownTid(){const l=props();return l.some(t=>t.id==S.otid)?S.otid:(l[0]||S.tenants[0]).id}
+function orgN(t){return (S.orgs.find(o=>o.id==t.org)||{}).name||'—'}
+function ownSel(){const l=props();return U.role=='owner'&&l.length>1?`<select onchange="S.otid=this.value;done()">${l.map(t=>`<option value="${t.id}" ${t.id==tid?'selected':''}>${esc(t.name)}</option>`).join('')}</select>`:`<span>${esc(TN.name)}</span>`}
+function seedP(){T=S.data.t4;const PH=['in','in','',''];[['Pham Hoa',['r1'],-2,4,'agoda'],['Do Minh',['r1','r1'],-1,3,'booking'],['Smith J',['r2'],1,2,'direct'],['Garcia M',['r3'],3,3,'expedia']].forEach(x=>T.book.push({id:uid(),code:'BK'+String(++T.seq).padStart(5,'0'),ota:'',guest:x[0],rooms:x[1].map(t=>({t,u:null})),ci:fmt(addD(x[2])),co:fmt(addD(x[2]+x[3])),ch:x[4],st:'ok',ph:'',note:'',svc:[],cost:[],pay:[],tax:{s:5,incl:false},cit:'14:00',cot:'12:00'}));
+T.book.forEach(b=>b.total=rrev(b));T.book[0].pay=[{id:uid(),k:'dep',a:1500000,d:fmt(addD(-3)),m:'OTA collects',n:''}];T.rooms.forEach(r=>repack(r.id));T.book.forEach((b,i)=>b.ph=PH[i])}
+function credMig(){const CR={"u0":["admin","334d5bb19188f3c59c2563768cfcfefcb0547da5a43c943d447801589953c353"],"u1":["chu.sunrise","8a264d9bf97bb58be2a25782d7ce9813f9a8a4a651dc74d5bb11de93a1842a73"],"u2":["gia.sunrise","4d70aa236b68c8c49afa85de28bb4475ff46208705471834d313d5f072d40b32"],"u3":["letan.sunrise","cd7f80ff462d2f90e4de9d46ada6fe1cc6ed5c5063938dc37d4c66136080cf4e"],"u4":["chu.hanoi","2547636982735cbe77d0b2242f418db34e4637047e54805341fc20fabcca3a36"],"u5":["xem.sunrise","b7414142d1520bfa485812375d7f6483c8c4588959043e2520db47248b72fecb"],"u6":["buongphong.sunrise","c061c2206e23ad686e80a85b25cfecf832f730b2cffce28c5d364fcfba3463b6"],"u7":["dev.innsync","7ae094490b29df7782befb1d6adb3a01be28591e0a1643a6e8705f6ddb9ec55f"],"u8":["hotro.innsync","53ba5dd56b63d7c278e26c366566527fd137f9a0fd8e23debd50bdbfeafe25b3"]};S.users.forEach(u=>{if(!u.un){const c=CR[u.id];if(c){u.un=c[0];u.ph=c[1]}else{u.un=(u.name||'user').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/[^a-z0-9]+/g,'.').replace(/^\.|\.$/g,'')||'user';while(S.users.some(x=>x!==u&&x.un==u.un))u.un+='1';u.ph=null}}})}
+function mig2(){if(S.plans){Object.keys(PLANS).forEach(k=>delete PLANS[k]);Object.assign(PLANS,S.plans)}
+Object.keys(PLANS).forEach(k=>{const P=PLANS[k];if(P.y===undefined)P.y=k=='Starter'?0:10;if(P.d===undefined)P.d=''});S.plans=PLANS;S.inv=S.inv||[];
+if((S.pv||0)<2){Object.keys(PLANS).forEach(k=>delete PLANS[k]);Object.assign(PLANS,PDEF());S.plans=PLANS;S.tenants.forEach(t=>{if(t.plan=='Group')t.plan='Resort & Group';t.price=null;if(t.cycle=='Quarter')t.cycle='Month'});S.inv=[];S.pv=2}
+if(!S.orgs)S.orgs=[{id:'o1',name:'Sunrise Hospitality Group'},{id:'o2',name:'Hanoi Boutique Co.'},{id:'o3',name:'Pine Villa Dalat'}];
+const OM={t1:'o1',t2:'o2',t3:'o3',t4:'o1'},PD={t1:'2027-03-01',t2:'2026-12-15',t3:'2026-12-20'};
+if(!S.tenants.some(t=>t.id=='t4')){S.tenants.push({id:'t4',name:'Sunrise City Hotel',plan:'Pro',status:'active',region:'South',city:'Ho Chi Minh City',type:'Hotel',start:'2026-09-01',end:'2027-08-31',cycle:'Month',price:null,contact:'Lan',email:'lan@sunrise.example',note:'',paidTo:'2026-12-31'});S.data.t4=mk();seedP()}
+S.tenants.forEach(t=>{if(t.org===undefined)t.org=OM[t.id]||null;if(t.paidTo===undefined&&PD[t.id])t.paidTo=PD[t.id];if(!t.org){const id='o'+uid();S.orgs.push({id,name:t.name});t.org=id}});
+S.users.forEach(u=>{if(u.role=='owner'&&!u.org){const t=S.tenants.find(x=>x.id==u.t);u.org=t?t.org:S.orgs[0].id;u.t=null}if(u.status===undefined)u.status='active';if(u.email===undefined)u.email=''});
+const add=(id,name,role)=>{if(!S.users.some(u=>u.id==id))S.users.push({id,name,role,t:'*',org:null,status:'active',email:''})};add('u7','Development (Dev)','dev');add('u8','Customer support','support');
+credMig();
+const EM={u0:'admin@innsync.example',u1:'lan@sunrise.example',u2:'minh@sunrise.example',u3:'ha@sunrise.example',u4:'tuan@hanoiboutique.example',u5:'vy@sunrise.example',u6:'nga@sunrise.example',u7:'dev@innsync.example',u8:'support@innsync.example'};
+S.users.forEach(u=>{if(!u.email&&EM[u.id])u.email=EM[u.id]})}
+const scopeName=u=>PROLES.includes(u.role)?'Platform':u.role=='owner'?orgName(u.org)+' (all properties)':(S.tenants.find(t=>t.id==u.t)||{name:'?'}).name;
+const orgName=id=>(S.orgs.find(o=>o.id==id)||{name:'?'}).name;
+function vUsersA(){const ed=can('users'),d=ed?'':'disabled',RK=Object.keys(ROLES),MK=Object.keys(MODS);
+const sc=u=>PROLES.includes(u.role)?'<small>Platform</small>':u.role=='owner'?`<select ${d} onchange="setU('${u.id}','org',this.value)">${S.orgs.map(o=>`<option value="${o.id}" ${o.id==u.org?'selected':''}>${esc(o.name)}</option>`).join('')}</select>`:`<select ${d} onchange="setU('${u.id}','t',this.value)">${S.tenants.map(t=>`<option value="${t.id}" ${t.id==u.t?'selected':''}>${esc(t.name)}</option>`).join('')}</select>`;
+const rows=S.users.map(u=>`<tr class="ur"><td><b>${esc(u.name)}</b><br><small>@${esc(u.un||'—')}${u.ph?'':' · no password yet'} · ${esc(u.email||'')}</small></td><td><select ${d} onchange="setU('${u.id}','role',this.value)">${RK.map(r=>`<option value="${r}" ${r==u.role?'selected':''}>${ROLES[r].n}</option>`).join('')}</select></td><td>${sc(u)}</td><td><select ${d} onchange="setU('${u.id}','status',this.value)"><option value="active" ${u.status!='locked'?'selected':''}>Active</option><option value="locked" ${u.status=='locked'?'selected':''}>Block</option></select></td><td>${ed&&u.id!=U.id?`<button class="btn s" onclick="rstU('${u.id}')">Reset password</button> <button class="btn s" onclick="delUA('${u.id}')">✕</button>`:''}</td></tr>`).join('');
+const mx=`<tr><th></th>${MK.map(m=>`<th>${MODS[m]}</th>`).join('')}</tr>`+RK.map(r=>`<tr><td>${ROLES[r].n}</td>${MK.map(m=>`<td>${ROLES[r].e.split(' ').includes(m)?'Edit':ROLES[r].p.split(' ').includes(m)?'View':'–'}</td>`).join('')}</tr>`).join('');
+return kpi([['Total accounts',S.users.length],['Platform',S.users.filter(u=>PROLES.includes(u.role)).length],['Owner',S.users.filter(u=>u.role=='owner').length],['Locked',S.users.filter(u=>u.status=='locked').length]])+
+(S.tmp?`<div class="note"><b>Temporary password for @${esc((S.users.find(x=>x.id==S.tmp.id)||{}).un||'')}:</b> <code>${esc(S.tmp.pw)}</code> <button class="btn s" onclick="S.tmp=null;done()">Noted</button><br><small>Shown only once. Send it to the user through a secure channel and ask them to change the password.</small></div>`:'')+(ed?`<div class="card"><b>Create account</b><div class="fr"><input id="un" placeholder="Name" style="flex:1;min-width:130px"><input id="uun" placeholder="Username" autocapitalize="none" style="width:140px"><input id="upw" placeholder="Initial password (≥ 8 characters)" style="width:200px"><input id="ue" placeholder="Email"><select id="ur" onchange="">${RK.map(r=>`<option value="${r}">${ROLES[r].n}</option>`).join('')}</select><select id="us"><optgroup label="Owner group (for Owners)">${S.orgs.map(o=>`<option value="o:${o.id}">${esc(o.name)}</option>`).join('')}</optgroup><optgroup label="Property (for staff)">${S.tenants.map(t=>`<option value="t:${t.id}">${esc(t.name)}</option>`).join('')}</optgroup></select><button class="btn p" onclick="addUA()">Create</button></div></div>`:'')+
+`<div class="card"><div class="row"><b>All users (${S.users.length})</b><span class="sp"></span><input placeholder="Search name, email, property..." oninput="fltU(this.value)" style="min-width:200px"></div><div class="sc"><table><tr><th>Users</th><th>Role</th><th>Scope</th><th>Status</th><th></th></tr>${rows}</table></div></div>
+<div class="card"><b>Owner group</b>${S.orgs.map(o=>`<div class="lg row"><input value="${esc(o.name)}" ${d} onchange="setOrg('${o.id}',this.value)" style="flex:1"><small>${S.tenants.filter(t=>t.org==o.id).map(t=>esc(t.name)).join(', ')||'No properties yet'} · ${S.users.filter(u=>u.org==o.id).length} owners</small>${ed?`<button class="btn s" onclick="delOrg('${o.id}')">✕</button>`:''}</div>`).join('')}${ed?`<div class="fr"><input id="on" placeholder="New group name" style="flex:1"><button class="btn p" onclick="addOrg()">Add group</button></div>`:''}</div>
+<div class="card"><b>Permission matrix</b><div class="sc"><table>${mx}</table></div></div>`}
+function fltU(v){v=v.toLowerCase();document.querySelectorAll('tr.ur').forEach(t=>t.style.display=t.textContent.toLowerCase().includes(v)?'':'none')}
+function pguard(u,f){if(!can('users')||!pu())return 'You do not have permission to manage users';if(u.id==U.id&&(f=='role'||f=='status'))return 'You cannot change your own role or lock yourself';if(U.role!='admin'&&(u.role=='admin'||f=='role'&&v_=='admin'))return 'Only SaaS Admin can act on SaaS Admin accounts';if(U.role!='admin'&&f=='role'&&PROLES.includes(v_))return 'Only SaaS Admin can grant platform roles';return ''}
+let v_='';
+function setU(id,f,v){const u=S.users.find(x=>x.id==id);v_=v;const g=pguard(u,f);if(g){toast(g);return render()}u[f]=v;if(f=='role'){if(PROLES.includes(v)){u.t='*';u.org=null}else if(v=='owner'){u.org=u.org||S.orgs[0].id;u.t=null}else{u.t=u.t&&u.t!='*'?u.t:S.tenants[0].id;u.org=null}}done()}
+async function rstU(id){const u=S.users.find(x=>x.id==id);v_='';{const g=pguard(u,'pw');if(g||u.id==U.id)return toast(g||'Use "Change password" for your account')}const a=new Uint32Array(3);crypto.getRandomValues(a);const t='Is'+[...a].map(x=>x.toString(36)).join('').slice(0,10)+'#7';u.ph=await H(id,t);S.tmp={id,pw:t};done()}
+function delUA(id){const u=S.users.find(x=>x.id==id);v_='';{const g=u&&pguard(u,'del');if(!u||g||u.id==U.id)return toast(g||'You cannot delete yourself')}S.users=S.users.filter(u=>u.id!=id);done()}
+async function addUA(){if(!can('users')||!pu())return;const n=$('#un').value.trim(),r=$('#ur').value;if(U.role!='admin'&&PROLES.includes(r))return toast('Only SaaS Admin can create platform accounts');const [k,v]=$('#us').value.split(':'),un=$('#uun').value.trim().toLowerCase(),pw=$('#upw').value;if(!n)return toast('Enter a username');
+if(!/^[a-z0-9._-]{3,30}$/.test(un))return toast('Username must be 3 to 30 characters: lowercase letters without accents, digits, dots, dashes');if(S.users.some(x=>x.un==un))return toast('Username already exists');if(pw.length<8)return toast('Initial password must be at least 8 characters');
+const u={id:uid(),name:n,un,email:$('#ue').value.trim(),role:r,t:'*',org:null,status:'active'};
+if(r=='owner'){if(k!='o')return toast('An owner must be assigned to an owner group');u.org=v;u.t=null}
+else if(!PROLES.includes(r)){if(k!='t')return toast('Staff must be assigned to a property');const t=S.tenants.find(x=>x.id==v);if(S.users.filter(x=>x.t==v).length>=PLANS[t.plan].s)return toast('Plan '+t.plan+' account limit reached');u.t=v}
+u.ph=await H(u.id,pw);S.users.push(u);done();toast('Account created @'+un)}
+function setOrg(id,v){S.orgs.find(o=>o.id==id).name=v.trim()||'Group';done()}
+function addOrg(){const n=$('#on').value.trim();if(!n)return toast('Enter a group name');S.orgs.push({id:'o'+uid(),name:n});done()}
+function delOrg(id){if(S.tenants.some(t=>t.org==id)||S.users.some(u=>u.org==id))return toast('The group still has properties or accounts');S.orgs=S.orgs.filter(o=>o.id!=id);done()}
+const mo=c=>c=='Year'?12:c=='Quarter'?3:1,addMo=(s,m)=>{const d=new Date(s+'T00:00');d.setMonth(d.getMonth()+m);return fmt(d)},amt=t=>Math.round(tp(t)*mo(t.cycle)*(t.cycle=='Year'?1:1+(S.msur??20)/100)),due=t=>t.paidTo||t.start;
+const lim=v=>v>=99?'∞':v,TIER=50;
+function rmN(t){return S.data[t.id]?S.data[t.id].rooms.reduce((a,r)=>a+r.total,0):0}
+function planFee(t){const P=PLANS[t.plan]||PLANS.Starter,n=rmN(t);return P.p+P.r*Math.min(n,TIER)+(P.r2??P.r)*Math.max(0,n-TIER)}
+function RPD(){return[{id:'bar',name:'BAR – Flexible rate',type:'bar',adj:0,add:0,cxl:1,pre:false,minLos:1,on:true},{id:'nr',name:'Non-refundable',type:'nr',adj:-10,add:0,cxl:-1,pre:true,minLos:1,on:true},{id:'bb',name:'With breakfast',type:'bb',adj:0,add:150000,cxl:1,pre:false,minLos:1,on:true}]}
+function rpOf(id){return (T.rp||[]).find(p=>p.id==(id||'bar'))}
+function rpName(id){return (rpOf(id)||{name:'BAR'}).name}
+function rpOpt(sel){return (T.rp||[]).filter(p=>p.on||p.id==sel).map(p=>`<option value="${p.id}" ${p.id==sel?'selected':''}>${esc(p.name)}</option>`).join('')}
+function rpPrice(rid,k,id){const r=T.rooms.find(x=>x.id==rid),bar=cell(r,k).rate,p=rpOf(id);if(!p||(!p.adj&&!p.add))return bar;return Math.max(0,Math.round(bar*(1+(p.adj||0)/100)/1000)*1000+(p.add||0))}
+function rpPol(b){const p=rpOf(b.rp);if(!p)return '';return `${esc(p.name)}: ${p.cxl<0?'non-refundable; cancellation or no-show keeps the full amount':'free cancellation until '+p.cxl+' check-in date'}${p.pre?' · prepayment':''}${p.type=='bb'||p.add?' · surcharge '+vnd(p.add)+'/night':''}`}
+function chkRules(rids,ci,co,rpid){const p=rpOf(rpid),n=nights(ci,co),m=[];
+[...new Set(rids)].forEach(rid=>{const r=T.rooms.find(x=>x.id==rid),a=cell(r,ci),d=cell(r,co);
+if(a.cta)m.push(`${r.name}: closed to arrival on ${ci} (CTA)`);if(d.ctd)m.push(`${r.name}: closed to departure on ${co} (CTD)`);
+const ms=Math.max((p&&p.minLos)||1,a.ms);if(n<ms)m.push(`${r.name}: minimum ${ms} night`);
+for(let i=0;i<n;i++){const k=dayAdd(ci,i);if(cell(r,k).cl)m.push(`${r.name}: closed for sale on ${k}`)}});return[...new Set(m)]}
+function setR(rid,k,f,v){const key=rid+'|'+k;T.cal[key]={...T.cal[key],[f]:v};T.dirty++;done()}
+function setRP(id,v){const b=gb(id);b.rp=v;rc(b);const m=chkRules(b.rooms.map(x=>x.t),b.ci,b.co,v);done();if(m.length)toast('Note on sales restrictions: '+m.join('; '))}
+function setRPF(i,f,v){if(!can('rates'))return;if(f=='adj'&&!(Number.isFinite(+v)&&+v>=-90&&+v<=200)){toast('Price adjustment must be between -90% and +200%');return render()}if(f=='add'&&!(Number.isFinite(+v)&&+v>=0&&+v<=5e6)){toast('Surcharge must be between 0 and 5,000,000₫');return render()}if(typeof v=='string')v=cln(v);T.rp[i][f]=v;T.dirty++;done()}
+function delRP(i){const p=T.rp[i];if(T.book.some(b=>b.st!='x'&&b.rp==p.id))return toast('Bookings still use this rate plan');T.rp.splice(i,1);Object.keys(T.map).forEach(c=>Object.keys(T.map[c]).forEach(k=>{if(k.split('|')[1]==p.id)delete T.map[c][k]}));done()}
+function addRP(){const n=$('#rn1').value.trim();if(!n)return toast('Enter a rate plan name');{const a=+$('#rn2').value||0,ad=+$('#rn3').value||0;if(a<-90||a>200)return toast('Price adjustment must be between -90% and +200%');if(ad<0||ad>5e6)return toast('Surcharge must be between 0 and 5,000,000₫')}T.rp.push({id:'rp'+uid(),name:cln(n),type:'custom',adj:+$('#rn2').value||0,add:+$('#rn3').value||0,cxl:1,pre:false,minLos:1,on:true});done()}
+function fillMap(D,ch){D.map=D.map||{};const m=D.map[ch]=D.map[ch]||{},pf=ch.slice(0,3).toUpperCase();D.rooms.forEach(r=>D.rp.filter(p=>p.on).forEach(p=>{const k=r.id+'|'+p.id,x=m[k]||{};if(!x.room)x.room=pf+'-'+r.id.toUpperCase();if(!x.rate)x.rate=pf+'-'+r.id.toUpperCase()+'-'+p.id.toUpperCase();m[k]=x}))}
+function mapCnt(ch,D){D=D||T;const mp=D.map[ch]||{};let ok=0,tot=0;D.rooms.forEach(r=>D.rp.filter(p=>p.on).forEach(p=>{tot++;const x=mp[r.id+'|'+p.id]||{};if(x.room&&x.rate)ok++}));return{ok,tot}}
+function setMap(id,ch,k,f,v){if(!cxAdm())return toast('Only SaaS Admin can edit mapping');const D=S.data[id];if(!D||!D.ch[ch])return;D.map[ch]=D.map[ch]||{};D.map[ch][k]={...D.map[ch][k],[f]:String(v).trim().slice(0,60)};done()}
+function autoMap(id,ch){if(!cxAdm())return;const D=S.data[id];if(!D)return;fillMap(D,ch);done();toast('Codes were suggested for empty cells. Replace them with real codes from the OTA extranet')}
+function push(){if(cxOn())return cxPush();const on=CHS.filter(c=>T.ch[c[0]].on);if(!on.length)return toast('No OTA channel connected');if(!T.dirty)return toast('No changes to push');
+let ok=0;const skip=[];on.forEach(c=>{const m=mapCnt(c[0]);if(!m.ok){skip.push(c[1]);return}ok++;const s=T.ch[c[0]];s.last=now();T.log.unshift(`${now()} · ${c[1]} · Pushed ${T.dirty} changes to rates, inventory and restrictions (${m.ok}/${m.tot} rate plans mapped, markup ${s.mk}%)`)});
+if(!ok)return toast('Room and rate plan mapping is not set for any channel. Go to OTA channels to map.');
+if(!skip.length)T.dirty=0;save();render();toast(`Synced to ${ok} channels (simulated)`+(skip.length?`, skipped ${skip.join(', ')} because mapping is missing`:''))}
+function vRestr(W,ed){const d=ed?'':'disabled';
+return `<div class="card"><b>Sales restrictions</b><div class="sc"><table class="g"><tr><th></th>${W.map(x=>`<th>${x.getDate()}/${x.getMonth()+1}</th>`).join('')}</tr>`+
+T.rooms.map(r=>`<tr><td class="th" colspan="${W.length+1}">${esc(r.name)}</td></tr>`+[['ms','Minimum stay','Minimum nights of stay, counted by check-in date'],['cta','CTA','Closed to Arrival: no guests may arrive on this date'],['ctd','CTD','Closed to Departure: guests may not check out on this date'],['cl','Close sales','Stop selling this room type for the whole day']].map(([f,l,tt])=>`<tr><th class="rn" title="${tt}"><small>${l}</small></th>`+W.map(x=>{const k=fmt(x),c=cell(r,k);return f=='ms'?`<td><input type="number" min="1" value="${c.ms}" ${d} onchange="setR('${r.id}','${k}','ms',Math.max(1,+this.value))" style="width:48px"></td>`:`<td><input type="checkbox" ${c[f]?'checked':''} ${d} onchange="setR('${r.id}','${k}','${f}',this.checked)"></td>`}).join('')+'</tr>').join('')).join('')+`</table></div></div>`}
+function vRP(ed){const d=ed?'':'disabled';
+return `<div class="card"><b>Rate plans & sales restrictions</b><div class="sc"><table><tr><th>Name</th><th>Code</th><th>% vs BAR</th><th>Surcharge/night (₫)</th><th>Cancellation policy</th><th>Prepaid</th><th>Minimum stay</th><th>On</th><th></th></tr>`+
+T.rp.map((p,i)=>`<tr><td><input value="${esc(p.name)}" ${d} onchange="setRPF(${i},'name',this.value)" style="min-width:160px"></td><td><small>${esc(p.id)}</small></td><td><input type="number" value="${p.adj}" ${p.id=='bar'?'disabled':d} style="width:70px" onchange="setRPF(${i},'adj',+this.value)"></td><td><input type="number" value="${p.add}" ${d} style="width:100px" onchange="setRPF(${i},'add',+this.value)"></td><td><select ${d} onchange="setRPF(${i},'cxl',+this.value)"><option value="-1" ${p.cxl<0?'selected':''}>Non-refundable</option>${[0,1,2,3,7,14].map(n=>`<option value="${n}" ${p.cxl==n?'selected':''}>Free cancellation until ${n} days</option>`).join('')}</select></td><td><input type="checkbox" ${p.pre?'checked':''} ${d} onchange="setRPF(${i},'pre',this.checked)"></td><td><input type="number" min="1" value="${p.minLos||1}" ${d} style="width:60px" onchange="setRPF(${i},'minLos',Math.max(1,+this.value))"></td><td><input type="checkbox" ${p.on?'checked':''} ${p.id=='bar'?'disabled':d} onchange="setRPF(${i},'on',this.checked)"></td><td>${p.id=='bar'||!ed?'':`<button class="btn s" onclick="delRP(${i})">✕</button>`}</td></tr>`).join('')+`</table></div>`+
+(ed?`<div class="fr"><input id="rn1" placeholder="New rate plan name" style="flex:1;min-width:150px"><input id="rn2" type="number" class="sm" placeholder="% vs BAR"><input id="rn3" type="number" placeholder="Surcharge/night" style="width:120px"><button class="btn p" onclick="addRP()">Add rate plan</button></div>`:'')+`</div>`}
+function vMap(D,id,ed,all){const d=ed?'':'disabled',on=CHS.filter(c=>all?D.ch[c[0]].allow:D.ch[c[0]].on),act=D.rp.filter(p=>p.on);
+return on.map(c=>{const m=mapCnt(c[0],D),mp=D.map[c[0]]||{};return `<div class="card"><div class="row"><b>Room & rate plan mapping · ${c[1]}</b><span class="sp"></span><span class="chip ${m.ok==m.tot?'ok':'bad'}">${m.ok}/${m.tot} mapped</span>${ed?`<button class="btn s" onclick="autoMap('${id}','${c[0]}')">Suggest codes</button>`:''}</div><div class="sc"><table><tr><th>Room type</th><th>Rate plan</th><th>OTA room code</th><th>OTA rate plan code</th><th></th></tr>${D.rooms.map(r=>act.map(p=>{const k=r.id+'|'+p.id,x=mp[k]||{};return `<tr><td>${esc(r.name)}</td><td>${esc(p.name)}</td><td>${ed?`<input value="${esc(x.room||'')}" onchange="setMap('${id}','${c[0]}','${k}','room',this.value)" style="width:140px">`:esc(x.room||'—')}</td><td>${ed?`<input value="${esc(x.rate||'')}" onchange="setMap('${id}','${c[0]}','${k}','rate',this.value)" style="width:150px">`:esc(x.rate||'—')}</td><td>${x.room&&x.rate?'<span class="chip ok">✓</span>':'<span class="chip bad">Not yet</span>'}</td></tr>`}).join('')).join('')}</table></div></div>`}).join('')}
+function vPlans(){const ed=can('plans'),d=ed?'':'disabled',C=Object.keys(PLANS),n0=(k,f,w)=>`<input type="number" value="${PLANS[k][f]}" ${d} style="width:${w||70}px" onchange="setPlan('${k}','${f}',+this.value)">`;
+const cat=C.map(k=>{const l=S.tenants.filter(t=>t.plan==k),A=l.filter(t=>t.status=='active');return `<tr><td><b>${esc(k)}</b></td><td>${n0(k,'p',100)}</td><td>${n0(k,'r',80)}</td><td>${n0(k,'r2',80)}</td><td>${n0(k,'s')}</td><td>${n0(k,'c')}</td><td>${n0(k,'mx',60)}</td><td><input value="${esc(PLANS[k].d)}" ${d} style="min-width:190px" onchange="setPlan('${k}','d',this.value)"></td><td>${l.length}</td><td>${vnd(A.reduce((a,t)=>a+tp(t),0))}</td><td>${ed?`<button class="btn s" onclick="delPlan('${k}')">✕</button>`:''}</td></tr>`}).join('');
+const t0=fmt(D0),bl=S.tenants.filter(t=>t.status!='suspended').sort((a,b)=>due(a)<due(b)?-1:1).map(t=>{const dd=due(t);return `<tr><td>${esc(t.name)}</td><td>${esc(t.plan)} · ${t.cycle} · ${rmN(t)} rooms</td><td>${vnd(amt(t))}</td><td>${dd} ${dd<t0?'<span class="chip bad">Overdue</span>':dd<=fmt(addD(7))?'<span class="chip in">Due soon</span>':''}</td><td>${ed?`<button class="btn s" onclick="payT('${t.id}')">Collected</button>`:''}</td></tr>`}).join('');
+const over=S.tenants.filter(t=>t.status=='active'&&due(t)<t0);
+return kpi([['Number of plans',C.length],['Guests using',S.tenants.filter(t=>t.status=='active').length],['Payment overdue',over.length],['To collect',vnd(over.reduce((a,t)=>a+amt(t),0))]])+
+`<div class="card"><b>Plan catalog (VND)</b><div class="sc"><table><tr><th>Plan</th><th>Base fee/month</th><th>₫/room</th><th>₫/room from room ${TIER+1}</th><th>Account</th><th>OTA channels</th><th>Max rooms</th><th>Description</th><th>Guest</th><th>MRR</th><th></th></tr>${cat}</table></div>${ed?`<div class="fr"><input id="npn" placeholder="New plan name"><input id="npp" type="number" placeholder="Base fee (₫)" style="width:120px"><input id="npr" type="number" placeholder="₫/room" style="width:100px"><input id="nps" type="number" class="sm" placeholder="Account"><input id="npc" type="number" class="sm" placeholder="OTA channels"><button class="btn p" onclick="addPlan()">Add plan</button></div>`:''}
+<div class="fr"><label class="mu">Surcharge for monthly billing (%) <input type="number" class="sm" value="${S.msur??20}" ${d} onchange="S.msur=+this.value;done()"></label></div></div>
+<div class="card"><b>Subscription payments</b><div class="sc"><table><tr><th>Customers</th><th>Plan · cycle</th><th>Next period amount</th><th>Due</th><th></th></tr>${bl}</table></div></div>
+<div class="card"><b>Recently collected invoices</b>${S.inv.slice(-8).reverse().map(i=>rowR(`${esc((S.tenants.find(t=>t.id==i.t)||{name:'?'}).name)} · ${i.per}`,`${vnd(i.amt)} · ${i.date}`)).join('')||'<p class="mu">None yet.</p>'}</div>`}
+function addPlan(){const n=$('#npn').value.trim(),p=+$('#npp').value,r=+$('#npr').value,s=+$('#nps').value,c=+$('#npc').value;if(!n||!s||p<0||r<0||PLANS[n])return toast('Enter a unique name, base fee, price per room, accounts and channels');PLANS[n]={p,r,r2:r,s,c,mx:0,d:''};S.plans=PLANS;done()}
+
+function vRPrice(W){const ps=T.rp.filter(p=>p.on&&p.id!='bar');if(!ps.length)return '';return `<div class="card"><b>Price by rate plan</b> <small>(thousand ₫, from BAR rate)</small><div class="sc"><table class="g"><tr><th></th>${W.map(d=>`<th>${d.getDate()}/${d.getMonth()+1}</th>`).join('')}</tr>`+T.rooms.map(r=>ps.map(p=>`<tr><th class="rn">${esc(r.name)}<br><small>${esc(p.name)}</small></th>`+W.map(d=>`<td>${Math.round(rpPrice(r.id,fmt(d),p.id)/1000)}</td>`).join('')+'</tr>').join('')).join('')+'</table></div></div>'}
+function setPlan(k,f,v){PLANS[k][f]=v;S.plans=PLANS;done()}
+function delPlan(k){if(S.tenants.some(t=>t.plan==k))return toast('Customers are still using this plan');if(Object.keys(PLANS).length<2)return toast('At least 1 plan is required');delete PLANS[k];done()}
+function payT(id){const t=S.tenants.find(x=>x.id==id),dd=due(t),nx=addMo(dd,mo(t.cycle));S.inv.push({id:uid(),t:id,amt:amt(t),date:fmt(D0),per:dd+' → '+nx});t.paidTo=nx;if(t.status=='trial')t.status='active';done()}
+async function addT(){const n=cln($('#tn').value),o=cln($('#to').value)||'Hotel owner';if(!n)return toast('Enter the customer name');
+const id='t'+uid(),e=new Date(D0);e.setMonth(e.getMonth()+12);let org=$('#tg').value;
+if(!org){org='o'+uid();S.orgs.push({id:org,name:n});const ou={id:uid(),name:o,email:'',role:'owner',t:null,org,status:'active'};let b0=o.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,20)||'chu',b1=b0,i=1;while(S.users.some(x=>x.un==b1))b1=b0+(++i);ou.un=b1;const a=new Uint32Array(3);crypto.getRandomValues(a);const pw='Is'+[...a].map(x=>x.toString(36)).join('').slice(0,10)+'#7';ou.ph=await H(ou.id,pw);S.users.push(ou);S.tmp={id:ou.id,pw};S.tab='users'}
+S.tenants.push({id,name:n,plan:$('#tp').value,status:'trial',region:$('#tr').value,city:$('#tc').value.trim(),type:'Hotel',start:fmt(D0),end:fmt(e),cycle:'Month',price:null,contact:o,email:'',note:'',org,paidTo:fmt(D0)});
+S.data[id]=mk();done();toast('Customer created'+(S.tmp?' · the hotel owner’s temporary password is shown in the Users tab':''))}
+function vUsers(){const ed=can('users'),pl=PLANS[TN.plan],st=S.users.filter(u=>u.t==tid),ow=S.users.filter(u=>u.role=='owner'&&u.org==TN.org),ro=['revenue','front','hk','viewer'];
+const rows=ow.map(u=>`<tr><td>${esc(u.name)}<br><small>@${esc(u.un||'')}</small></td><td>${ROLES.owner.n}</td><td><small>Whole group</small></td></tr>`).join('')+st.map(u=>`<tr><td>${esc(u.name)}<br><small>@${esc(u.un||'')}</small></td><td><select ${ed&&u.id!=U.id?'':'disabled'} onchange="setRole('${u.id}',this.value)">${ro.map(r=>`<option value="${r}" ${r==u.role?'selected':''}>${ROLES[r].n}</option>`).join('')}</select></td><td>${ed&&u.id!=U.id?`<button class="btn s" onclick="delU('${u.id}')">Delete</button>`:''}</td></tr>`).join('');
+const form=ed?`<div class="fr"><input id="un" placeholder="Staff name"><input id="uun" placeholder="Username" autocapitalize="none" style="width:140px"><input id="upw" placeholder="Initial password (≥ 8 characters)" style="width:200px"><select id="ur">${ro.map(r=>`<option value="${r}">${ROLES[r].n}</option>`).join('')}</select><button class="btn p" onclick="addU()">Add</button></div>`:'';
+return `<div class="card"><b>Staff accounts (${st.length}/${lim(pl.s)})</b><div class="sc"><table>${rows}</table></div>${form}</div>`}
+function vChan(){const ed=can('chan'),pl=PLANS[TN.plan],n=CHS.filter(c=>T.ch[c[0]].on).length;
+return vCx(ed)+`<div class="card"><b>Distribution channels</b> <span class="mu">${n}/${lim(pl.c)} channels per plan ${TN.plan}</span>`+
+CHS.map(c=>{const s=T.ch[c[0]];if(!s.allow)return `<div class="ch" style="opacity:.6"><div><b>${c[1]}</b><br><small>The provider has not enabled this for this property</small></div></div>`;return `<div class="ch"><div><b>${c[1]}</b><br><small>${s.on?'Connected · '+(s.last||'not synced'):'Not connected'}</small></div><span class="sp"></span>${s.on?`<label class="mu">Markup %<input type="number" class="sm" value="${s.mk}" ${ed?'':'disabled'} onchange="T.ch['${c[0]}'].mk=+this.value;save()"></label>`:''}<button class="btn ${s.on?'':'p'}" ${ed?'':'disabled'} onclick="togCh('${c[0]}')">${s.on?'Disconnect':'Connect'}</button></div>`}).join('')+
+`</div>`+`<div class="card"><b>Sync log</b>${T.log.length?T.log.slice(0,12).map(l=>`<div class="lg">${esc(l)}</div>`).join(''):'<p class="mu">None yet.</p>'}</div>`}
+function togCh(id){const s=T.ch[id];if(!can('chan')||!s||!s.allow)return toast('This channel has not been enabled for your property by the provider');const n=CHS.filter(c=>T.ch[c[0]].on).length;
+if(!s.on&&n>=PLANS[TN.plan].c)return toast('Plan '+TN.plan+' channel limit reached');
+s.on=!s.on;s.last=s.on?now():'';T.log.unshift(`${now()} · ${chn(id)} · ${s.on?'Connected':'Disconnected'}`);save();render();if(s.on)toast('Connected. Map rooms and rate plans to push rates')}
+function setRole(id,r){const u=S.users.find(x=>x.id==id);if(!can('users')||pu()||!u||u.t!=tid||u.id==U.id||!['revenue','front','hk','viewer'].includes(r))return render();u.role=r;save();render()}
+function delU(id){const u=S.users.find(x=>x.id==id);if(!can('users')||pu()||!u||u.t!=tid||u.id==U.id)return render();S.users=S.users.filter(u=>u.id!=id);save();render()}
+async function addU(){if(!can('users')||pu())return;const n=cln($('#un').value),un=$('#uun').value.trim().toLowerCase(),pw=$('#upw').value;if(!n)return toast('Enter a name');
+if(!/^[a-z0-9._-]{3,30}$/.test(un))return toast('Username must be 3 to 30 characters: lowercase letters without accents, digits, dots, dashes');if(S.users.some(x=>x.un==un))return toast('Username already exists');if(pw.length<8)return toast('Initial password must be at least 8 characters');
+if(S.users.filter(u=>u.t==tid).length>=PLANS[TN.plan].s)return toast('Plan '+TN.plan+' account limit reached');
+const u={id:uid(),name:n,un,role:$('#ur').value,t:tid,status:'active'};u.ph=await H(u.id,pw);S.users.push(u);save();render();toast('Account created @'+un)}
+function dtSync(){document.querySelectorAll('input[type=date]').forEach(i=>{let w=i.parentNode;if(!w||!w.classList||!w.classList.contains('dtw')){w=document.createElement('div');w.className='dtw';const sp=document.createElement('span');i.parentNode.insertBefore(w,i);w.appendChild(sp);w.appendChild(i);i.addEventListener('input',dtSync);i.addEventListener('change',dtSync);i.addEventListener('click',()=>{try{i.showPicker&&i.showPicker()}catch(e){}})}
+const sp=w.firstChild,v=i.value;sp.textContent=v?v.split('-').reverse().join('/'):'dd/mm/yyyy';sp.className=v?'':'ph';w.classList.toggle('off',i.disabled)})}
+// ===== Kết nối máy chủ Innsync <-> Channex =====
+const CXC=()=>T.cx||(T.cx={url:'',token:'',auto:true,last:'',err:'',busy:false});
+const cxOn=()=>!!(T&&T.cx&&T.cx.url&&T.cx.token);
+async function cxFetch(path,opt={},cfg){const c=cfg||CXC();if(!c.url||!c.token)throw new Error('Server address and access token not entered');
+let r;try{r=await fetch(c.url.replace(/\/$/,'')+path,{method:opt.method||'GET',headers:{'Content-Type':'application/json',Authorization:'Bearer '+c.token},body:opt.body?JSON.stringify(opt.body):undefined})}catch(e){throw new Error('Cannot reach the server ('+c.url+')')}
+const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('HTTP error '+r.status));return j}
+function cxLog(m){T.log.unshift(`${now()} · OTA channel · ${m}`);if(T.log.length>60)T.log.length=60}
+const cxAdm=()=>pu()&&can('tenants');
+function setCx(id,f,v){if(!cxAdm())return;const d=S.data[id];if(!d)return;const c=d.cx||(d.cx={url:'',token:'',auto:true,last:'',err:'',busy:false});c[f]=f=='url'||f=='token'?String(v).trim():v;save();render()}
+function setAllow(id,ch,v){if(!cxAdm())return;const d=S.data[id],tn=S.tenants.find(x=>x.id==id);if(!d||!tn||!d.ch[ch])return;
+if(v&&CHS.filter(c=>d.ch[c[0]].allow).length>=PLANS[tn.plan].c)return toast('Plan '+tn.plan+' allows only '+PLANS[tn.plan].c+' channels');
+d.ch[ch].allow=!!v;if(!v&&d.ch[ch].on){d.ch[ch].on=false;d.ch[ch].last='';d.log.unshift(`${now()} · ${chn(ch)} · Provider revoked access, disconnected`)}save();render()}
+async function cxTestT(id){if(!cxAdm())return;const d=S.data[id];if(!d||!d.cx)return;const c=d.cx;c.err='';try{const st=await cxFetch('/api/v1/status',{},c);c.last='Connected: '+st.name+(st.linked?'':' (not linked to Channex)')+' · '+now()}catch(e){c.err=e.message}save();render()}
+function cxDays(n=60){const rooms=T.rooms.map(r=>({id:r.id,days:[...Array(n)].map((_,i)=>{const k=dayAdd(fmt(D0),i),c=cell(r,k),rates={};T.rp.filter(p=>p.on).forEach(p=>{const v=rpPrice(r.id,k,p.id);if(okPrice(v))rates[p.id]=v});
+return{date:k,availability:Math.max(0,cap(r,k)-booked(r.id,k)),stop:!!c.cl,minStay:c.ms||1,cta:!!c.cta,ctd:!!c.ctd,rates}})}));return{rooms}}
+async function cxTest(){const c=CXC();c.err='';try{const st=await cxFetch('/api/v1/status');c.last='Connected: '+st.name+(st.linked?'':' (not linked to Channex)')+' · '+now();cxLog('Connection test: OK')}catch(e){c.err=e.message;cxLog('Connection test failed: '+e.message)}save();render()}
+async function cxPush(silent){const c=CXC();if(c.busy)return;c.busy=true;try{const r=await cxFetch('/api/v1/ari',{method:'POST',body:cxDays(60)});T.dirty=0;c.err='';c.last='Rates & inventory pushed '+now();cxLog(`Pushed ${r.pushed.availability} inventory days, ${r.pushed.restrictions} rates/restrictions`+(r.warnings&&r.warnings.length?` (${r.warnings.length} warnings)`:''));if(!silent)toast('Pushed to Channex')}catch(e){c.err=e.message;cxLog('Push error: '+e.message);if(!silent)toast('Error: '+e.message)}c.busy=false;save();render()}
+const okD=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||'');
+function cxApply(rv){const b=rv.booking;if(!b||(rv.problems||[]).length)return'problem';
+if(!okD(b.ci)||!okD(b.co)||b.co<=b.ci)return'problem';
+const rooms=(b.rooms||[]).map(x=>({t:x.t,u:null}));if(rv.status!='cancelled'&&(!rooms.length||rooms.some(x=>!T.rooms.find(r=>r.id==x.t))))return'problem';
+const ex=T.book.find(x=>x.cxId&&x.cxId==b.channexBookingId)||(b.ota?T.book.find(x=>x.ota==b.ota&&x.ch==b.ch):null);
+if(rv.status=='cancelled'||b.st=='x'){if(ex&&ex.st!='x'){ex.st='x';return'cancelled'}return'noop'}
+const total=Math.round(+b.total)||0,guest=cln(b.guest||'OTA guest').slice(0,60);
+if(ex){const same=ex.rooms.length==rooms.length&&ex.rooms.every((x,i)=>x.t==rooms[i].t);Object.assign(ex,{ci:b.ci,co:b.co,guest,phone:cln(b.phone||''),email:cln(b.email||''),total,pm:true,st:'ok'});if(!same)ex.rooms=rooms;ex.cxId=b.channexBookingId;T.rooms.forEach(r=>repack(r.id));return'updated'}
+T.book.push({id:uid(),code:'BK'+String(++T.seq).padStart(5,'0'),ota:cln(b.ota||''),cxId:b.channexBookingId,guest,phone:cln(b.phone||''),email:cln(b.email||''),rooms,ci:b.ci,co:b.co,ch:CHS.some(c=>c[0]==b.ch)?b.ch:'direct',rp:T.rp.some(p=>p.id==b.rp)?b.rp:'bar',st:'ok',ph:'',note:cln(b.note||'').slice(0,300),svc:[],cost:[],pay:[],tax:{s:T.tax.svc,incl:T.tax.incl},cit:'14:00',cot:'12:00',total,pm:true});T.rooms.forEach(r=>repack(r.id));return'created'}
+function cxOver(){let n=0;T.rooms.forEach(r=>{for(let i=0;i<60;i++){const k=dayAdd(fmt(D0),i);if(booked(r.id,k)>cap0(r,k))n++}});return n}
+async function cxPull(silent){const c=CXC();if(c.busy)return 0;c.busy=true;let done_=0;try{
+if(!silent){try{await cxFetch('/api/v1/sync/pull',{method:'POST',body:{}})}catch(e){}}
+const inb=await cxFetch('/api/v1/inbound'),cnt={created:0,updated:0,cancelled:0,noop:0,problem:0};
+for(const rv of inb.revisions||[]){const r=cxApply(rv);cnt[r]++;if(r!='problem'){try{await cxFetch(`/api/v1/inbound/${encodeURIComponent(rv.revisionId)}/applied`,{method:'POST',body:{}})}catch(e){}}else cxLog(`Booking ${rv.booking&&rv.booking.ota||rv.bookingId} needs manual handling: ${(rv.problems||[]).join('; ')||'invalid data'}`)}
+done_=cnt.created+cnt.updated+cnt.cancelled;
+if(done_||cnt.problem){const ov=cxOver();cxLog(`Received from OTA channel: ${cnt.created} new, ${cnt.updated} edited, ${cnt.cancelled} cancelled`+(cnt.problem?`, ${cnt.problem} needs manual handling`:'')+(ov?`. Warning: there are ${ov} room-type-days over inventory`:''));T.dirty++}
+c.err='';c.last='Bookings received '+now();if(!silent)toast(done_?`Received ${done_} booking changes`:'No new bookings')}catch(e){c.err=e.message;if(!silent)toast('Error: '+e.message)}
+c.busy=false;save();if(done_||!silent)render();return done_}
+function vCxA(t){const d=S.data[t.id],c=d.cx||{url:'',token:'',auto:true,last:'',err:''},on=!!(c.url&&c.token),dd=cxAdm()?'':'disabled',n=CHS.filter(x=>d.ch[x[0]].allow).length;
+return `<div class="sec">Channex and OTA channel connection (SaaS Admin only)</div><div class="g2">${LF('Server address',`<input value="${esc(c.url)}" ${dd} placeholder="https://api.innsync.example" onchange="setCx('${t.id}','url',this.value)">`)}${LF('Property access token',`<input type="password" value="${esc(c.token)}" ${dd} placeholder="isy_..." autocomplete="off" onchange="setCx('${t.id}','token',this.value)">`)}</div>
+<div class="fr"><button class="btn" ${cxAdm()&&on?'':'disabled'} onclick="cxTestT('${t.id}')">Test connection</button><span class="chip ${on?(c.err?'bad':'ok'):'mu2'}">${on?(c.err?'Error':'Configured'):'Not configured'}</span><label class="mu" style="display:flex;gap:6px;align-items:center"><input type="checkbox" style="min-height:0;width:auto" ${c.auto!==false?'checked':''} ${dd} onchange="setCx('${t.id}','auto',this.checked)"> Auto-sync every minute</label></div>
+${c.err?`<div class="note" style="border-color:var(--bad)"><b>Error:</b> ${esc(c.err)}</div>`:c.last?`<div class="note"><small>${esc(c.last)}</small></div>`:''}
+
+${CHS.map(x=>{const s_=d.ch[x[0]];return `<label class="ch" style="gap:8px"><input type="checkbox" style="min-height:0;width:auto" ${s_.allow?'checked':''} ${dd} onchange="setAllow('${t.id}','${x[0]}',this.checked)"><b>${x[1]}</b><span class="sp"></span><small>${s_.on?'Connected properties':'Not connected'}</small></label>${s_.allow?`<div class="g3c">${LF('Collected by',`<select ${dd} onchange="setChCfg('${t.id}','${x[0]}','col',this.value)"><option value="prop" ${s_.col!='ota'?'selected':''}>Hotel collects</option><option value="ota" ${s_.col=='ota'?'selected':''}>OTA collects</option></select>`)}${LF('Commission (%)',`<input type="number" min="0" max="50" step="0.5" value="${typeof s_.comm=='number'?s_.comm:Math.round((COM[x[0]]||0)*1000)/10}" ${dd} onchange="setChCfg('${t.id}','${x[0]}','comm',this.value)">`)}${LF('OTA payment term (days)',`<input type="number" min="0" max="120" value="${s_.pd!=null?s_.pd:30}" ${dd} onchange="setChCfg('${t.id}','${x[0]}','pd',this.value)">`)}</div>`:''}`}).join('')}`}
+function vCx(ed){const c=CXC(),d=ed&&cxOn()?'':'disabled';
+return `<div class="card"><div class="row"><b>Sync with OTA channels</b><span class="sp"></span><span class="chip ${cxOn()?(c.err?'bad':'ok'):'mu2'}">${cxOn()?(c.err?'Error':'Enabled'):'Not set up'}</span></div>
+${c.err?`<div class="note" style="border-color:var(--bad)"><b>Error:</b> ${esc(c.err)}</div>`:c.last?`<div class="note"><small>${esc(c.last)}</small></div>`:''}
+<div class="fr"><button class="btn p" ${d} onclick="cxPush()">Sync rates & inventory now</button><button class="btn" ${d} onclick="cxPull()">Fetch bookings now</button></div></div>`}
+setInterval(()=>{try{if(!S||BROKEN||!S.cur||!T||!cxOn()||!T.cx.auto||T.cx.busy)return;if(T.dirty)cxPush(true);cxPull(true)}catch(e){}},60000);
+let MORE=0;
+const BNS={tenants:'Customers',plans:'Plans',rates:'Rates',users:'Users',exp:'Data'};
+const ti=m=>{const t=MODS[m],i=t.indexOf(' ');return[t.slice(0,i),t.slice(i+1)]};
+function goTab(m){S.tab=m;MORE=0;save();render();window.scrollTo(0,0)}
+function vBn(tabs){const all=tabs.length<=5,pr=all?tabs:tabs.slice(0,4),rest=all?[]:tabs.slice(4);
+return `<nav class="bn">${pr.map(m=>{const[a,b0]=ti(m),b=BNS[m]||b0;return `<button class="${m==S.tab?'on':''}" onclick="goTab('${m}')"><i>${a}</i><span>${b}</span></button>`}).join('')}${rest.length?`<button class="${rest.includes(S.tab)||MORE?'on':''}" onclick="MORE=1;render()"><i>☰</i><span>More</span></button>`:`<button onclick="MORE=1;render()"><i>👤</i><span>Account</span></button>`}</nav>${MORE?`<div class="sh" onclick="if(event.target==this){MORE=0;render()}"><div><div class="gr"></div>${rest.length?`<div class="lst">${rest.map(m=>{const[a,b]=ti(m);return `<button class="${m==S.tab?'on':''}" onclick="goTab('${m}')"><i>${a}</i>${b}</button>`}).join('')}</div>`:''}<div class="acc"><small class="mu">${esc(U.name)} · ${R.n}</small><button class="btn" onclick="MORE=0;S.pwm=1;done()">🔑 Change password</button><button class="btn" onclick="MORE=0;logout()">↩ Sign out</button></div></div></div>`:''}`}
+function render(){
+if(BROKEN){$('#app').className='';$('#app').innerHTML=vRecover();return}
+if(!ctx()){$('#app').className='';$('#app').innerHTML=vLogin();return}
+$('#app').className='shell';
+const tabs=Object.keys(MODS).filter(see);if(!see(S.tab))S.tab=U.role=='hk'?'hk':pu()?'tenants':'dash';
+const body=TN.status=='suspended'&&!pu()?'<div class="card"><b>Account suspended</b><p class="mu">Please contact the provider to renew your plan.</p></div>':{hk:vHK,dash:()=>U.role=='front'?vDashF():vDash(),rates:vRates,book:vBook,board:vBoard,stat:()=>pu()?vStatA():vStat(),cfg:vCfg,chan:vChan,users:()=>pu()?vUsersA():vUsers(),plans:vPlans,tenants:vTen,exp:vExp}[S.tab]();
+const sc=($('.mb')||{}).scrollTop||0;$('#app').innerHTML=`<div class="top"><b class="brand"><svg role="img" aria-label="Innsync"><use href="#mark"/></svg><span class="wm">inn<b>sync</b></span></b>${pu()?'<span>Platform admin</span>':ownSel()}<span class="sp"></span><span class="chip">${esc(U.name)} · ${R.n}</span><button class="btn" onclick="S.pwm=1;done()">Change password</button><button class="btn" onclick="logout()">Sign out</button></div><div class="tabs">${tabs.map(m=>`<button class="tab ${m==S.tab?'on':''}" onclick="S.tab='${m}';save();render()">${MODS[m]}</button>`).join('')}</div><main>${body}</main>${vBn(tabs)}${pu()?(S.te?vTM():''):(S.sel&&gb(S.sel)?vDet(gb(S.sel)):'')}${S.pwm?vPwm():''}`;const m=$('.mb');if(m)m.scrollTop=sc;try{dtSync()}catch(e){}}
+render();
+if(SRV&&!BROKEN){if(!SJ.doc)srvQueue();setInterval(srvPoll,8000);try{document.addEventListener('visibilitychange',()=>{if(document.hidden)srvFlush();else srvPoll()})}catch(e){}}
+{let ACT=Date.now();const tch=()=>{const n=Date.now();if(n-ACT>20000){ACT=n;if(S.cur&&!BROKEN){S.act=n;save()}}};['pointerdown','keydown','touchstart'].forEach(ev=>{try{document.addEventListener(ev,tch,true)}catch(e){}});
+try{setInterval(()=>{if(S.cur&&!BROKEN&&Date.now()-(S.act||ACT)>IDLE){S.cur=null;save();render();toast('Signed out automatically after 30 minutes of inactivity')}},30000)}catch(e){}}
+</script></body></html>

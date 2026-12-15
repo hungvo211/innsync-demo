@@ -1,0 +1,372 @@
+380|Base fee (₫)
+381|Base fee/month
+382|Room
+383|Rooms & services
+384|Rooms for sale today
+385|The room reopens for sale once cleaned.
+386|Extra room for
+387|Vacant
+388|Max rooms
+389|Room just released (early check-out or room change). Once cleaned, it reopens for sale automatically
+390|Scope
+391|Accounting receivable (incl. VAT)
+392|Surcharge for monthly billing (%)
+393|Surcharge must be between 0 and 5,000,000₫
+394|Surcharge/night
+395|Surcharge/night (₫)
+396|Properties / rooms
+397|Property (for staff)
+398|Connected properties
+399|Overdue
+400|Payment overdue
+401|Past check-out date, not checked out
+402|Quarter
+403|This quarter
+404|Rate management
+405|Manage rooms, rates and bookings, and sync to Booking.com, Agoda, Expedia, Airbnb and Traveloka. No more double bookings.
+406|Manage room numbers
+407|SaaS Admin
+408|Platform admin
+409|Rate plans & sales restrictions
+410|Non-refundable rate plan: record the penalty or keep the deposit in the Payment tab
+411|Beachfront resort connected to OTA channels
+412|Market RevPAR
+413|Wrong username or password.
+414|Property comparison
+415|Property comparison (
+416|14-day room chart
+417|Smart arrange
+418|Due soon
+419|Ready, guest
+420|Balance
+421|Number of plans
+422|Quantity
+423|Days shown
+424|Days must be from 0 to 120
+425|Rooms
+426|Rooms for sale
+427|Rooms: 401, 402
+428|Properties
+429|Amount
+430|Next period amount
+431|Phone number
+432|Nights
+433|Avg. nights
+434|Minimum nights of stay, counted by check-in date
+435|Edit
+436|Bulk edit by date range
+437|Ho Chi Minh City
+438|Payment
+439|Payments & deposits
+440|Other payments
+441|Subscription payments
+442|By plan price list and room count
+443|By channel settings (
+444|By plan
+445|By region
+446|By channel
+447|Sign out
+448|Taxes & service charge
+449|Month
+450|This month
+451|Last month
+452|Add
+453|Add combo
+454|Add plan
+455|Add type
+456|Add new customer
+457|Add group
+458|Add rate plan
+459|Add booking
+460|Information
+461|Card
+462|Market
+463|Deposit (₫)
+464|Prepaid guest money still held
+465|Cash
+466|Room charge
+467|Manually entered room price is kept.
+468|Room price recalculated, remaining
+469|Room price was entered manually; changing the rate plan will not recalculate it.
+470|Cash received
+471|Whole group
+472|Whole market:
+473|Market average
+474|This browser does not support secure sign-in. Open the site through an https link.
+475|Status
+476|Check-out
+477|Check-outs today
+478|Early check-out:
+479|Early check-out: released
+480|Prepaid
+481|Vacant today
+482|Direct
+483|Tuan
+484|Tuan (Owner)
+485|Account
+486|Accounts used
+487|Staff accounts (
+488|Account suspended
+489|Max accounts
+490|This account is locked. Contact your Innsync administrator.
+491|Name
+492|Owner name (new)
+493|Combo name
+494|New plan name
+495|Guest name
+496|Guest name *
+497|Customer name
+498|Hotel name
+499|Staff name
+500|New group name
+501|Room name
+502|Room name may only use letters, digits, . _ / - (max 12 characters)
+503|New rate plan name
+504|Username
+505|Username must be 3 to 30 characters: lowercase letters without accents, digits, dots, dashes
+506|Username already exists
+507|Search customers...
+508|Search code, name, phone, email, OTA code...
+509|Search name, email, property...
+510|Room status
+511|Recalculate automatically
+512|Increase/decrease %
+513|Suspended
+514|Create
+515|Create customer
+516|Create account
+517|Download CSV
+518|Download copy of corrupted data
+519|All (
+520|All regions
+521|All users (
+522|All properties (
+523|High floor, allergies, anniversary...
+524|Province / city
+525|Province/city
+526|Inventory: Manual
+527|Inventory: Automatic
+528|Total
+529|Total revenue
+530|Summary by region (reporting period)
+531|Total payable
+532|Total cash received
+533|Total accounts
+534|Total selected
+535|From date
+536|Calculated from each night's rate
+537|Auto-sync every minute
+538|Cancellation rate
+539|Cancellation rate %
+540|OTA share:
+541|Current VAT (%)
+542|VAT after change date (%)
+543|Output VAT (not revenue)
+544|Role
+545|Sales restriction violated:
+546|Please contact the provider to renew your plan.
+547|e.g. 0901234567
+548|Leaking shower
+549|Exceeds the amount still owed by OTA (
+550|Exceeds the amount held (
+551|Back to list price
+552|Preview
+553|View from date
+554|View reconciliation (for accountants)
+555|Confirm
+556|Delete
+557|avail
+558|for your account
+559|not synced
+560|only for
+561|owners
+562|left /
+563|warnings)
+564|needs manual handling
+565|needs manual handling:
+566|columns
+567|row ·
+568|invalid data
+569|expected
+570|price (thousand ₫)
+571|rates/restrictions
+572|seconds.
+573|today
+574|ends
+575|sold out on
+576|cancelled
+577|non-refundable; cancellation or no-show keeps the full amount
+578|is invalid: use only letters, digits, . _ / - (max 12 characters)
+579|channels
+580|channels (simulated)
+581|channels per plan
+582|free cancellation until
+583|new,
+584|days
+585|check-in date
+586|inventory days,
+587|room-type-days over inventory
+588|check-in)
+589|if you still want to accept it.
+590|rooms
+591|room(s) awaiting cleaning
+592|rooms on
+593|rooms and moved to housekeeping.
+594|room(s) ·
+595|rooms booked (left
+596|rooms so the guest stays in adjoining rooms
+597|rooms)
+598|selected properties
+599|rate plans mapped, markup
+600|edited,
+601|booking changes
+602|changes to rates, inventory and restrictions (
+603|room changes
+604|paused sales today
+605|max
+606|and auto-assigned rooms
+607|because mapping is missing
+608|· Costs
+609|· Outstanding
+610|· Services
+611|· OTA commission
+612|· OTA channel ·
+613|· Provider revoked access, disconnected
+614|· Average length of stay:
+615|· Inventory updates automatically with bookings
+616|· no password yet
+617|· awaiting cleaning
+618|· left
+619|· outstanding
+620|· plan
+621|· the hotel owner's temporary password is shown in the Users tab
+622|· in
+623|· surcharge
+624|· prepayment
+625|· out
+626|· accounts
+627|· Refunded
+628|· Received
+629|· Pushed
+630|· paid
+631|· booked
+632|Room & rate plan mapping ·
+633|Room and rate plan mapping
+634|Apply
+635|Apply to
+636|cells
+637|cells have invalid prices (must be 1,000₫ to 100,000,000₫). No changes applied.
+638|Breakfast
+639|Breakfast + transfer
+640|Breakfast for 2 and airport transfer
+641|Enabled
+642|In use
+643|Locked
+644|Paying
+645|In-house
+646|Adjustment % must be between -90% and +200%
+647|Price adjustment must be between -90% and +200%
+648|Sales restrictions
+649|Group of 2 adjoining rooms
+650|Da Lat
+651|Configured
+652|Cleaned
+653|Noted
+654|OTA payout recorded
+655|Expired
+656|Cancelled
+657|Room blocked
+658|Blocked and rearranged
+659|Blocked, but
+660|Booking restored
+661|Connected
+662|Connected ·
+663|Connected. Map rooms and rate plans to push rates
+664|Disconnected
+665|Received
+666|Bookings received
+667|Paid until
+668|Collected
+669|Added
+670|Room added, but no adjoining rooms could be assigned; please pick manually
+671|Added, but no adjoining rooms could be assigned (see Room chart)
+672|Checked out
+673|Customer created
+674|Account created @
+675|CSV file created
+676|Optimized:
+677|Signed out automatically after 30 minutes of inactivity
+678|Applied to
+679|Pushed
+680|Rates & inventory pushed
+681|Pushed to Channex
+682|Codes were suggested for empty cells. Replace them with real codes from the OTA extranet
+683|Synced to
+684|Password changed
+685|Minimum stay
+686|Close sales
+687|Closed to arrival (CTA)
+688|Closed to departure (CTD)
+689|Sign in
+690|Bookings
+691|Bookings not checked out, ex-VAT
+692|Airport transfer
+693|Start of period
+694|Push to OTA
+695|Push error:
+696|Reset password
+697|Reset ALL shared data on the server to demo data?
+698|Reset demo data
+699|Bookings (
+700|New booking
+701|All bookings in the system (guest identities hidden)
+702|Cancelled booking: refund it or keep it as a cancellation fee.
+703|Due
+704|To date
+705|Suggest codes
+706|Server address
+707|OTA reconciliation
+708|Sync rates & inventory now
+709|Sync with OTA channels
+710|Change password
+711|already have
+712|cleaned and reopened for sale. Today's inventory updated
+713|channel limit reached
+714|account limit reached
+715|mapped
+716|night
+717|nights exceed rooms for sale and need handling
+718|nights ·
+719|nights.
+720|booking
+721|bookings past check-out date
+722|released (
+723|arrives at
+724|room type changes
+725|room changes
+726|Hide
+727|‹ 7 days
+728|₫/room
+729|₫/room from room
+730|↩ Sign out
+731|− Increase in receivables (checked out but unpaid, incl. VAT)
+732|⚙️ Settings
+733|🏢 Customers
+734|👥 Users
+735|💰 Rates & inventory
+736|💳 Plans
+737|📈 Statistics
+738|📊 Overview
+739|📋 Bookings
+740|📤 Data & export
+741|🔑 Change password
+742|🔒 Blocked
+743|🔒 Blocked for maintenance
+744|🔗 OTA channels
+745|🔴 Needs repair
+746|🔴 Needs repair
+747|🔴 Room
+748|🛏️ Room chart
+749|🟠 Not cleaned
+750|🟢 Cleaned
+751|🧹 Housekeeping
