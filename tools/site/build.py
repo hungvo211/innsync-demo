@@ -55,7 +55,7 @@ def page(lang,path,title,desc,inner):
 </html>
 """
 def publish(b,lang):
-    b=b.replace('src="img-dash"',f'src="/img/dash-{lang}.webp?v=2" width="1440" height="900"').replace('src="img-board"',f'src="/img/board-{lang}.webp?v=2" width="1440" height="900" loading="lazy"').replace('src="img-rates"',f'src="/img/rates-{lang}.webp?v=2" width="1440" height="900" loading="lazy"')
+    b=b.replace('src="img-dash"',f'src="/img/dash-{lang}.webp?v=2" width="1440" height="900"').replace('src="img-board"',f'src="/img/board-{lang}.webp?v=3" width="1440" height="900" loading="lazy"').replace('src="img-rates"',f'src="/img/rates-{lang}.webp?v=2" width="1440" height="900" loading="lazy"')
     b=b.replace(' onsubmit="return false"','')
     return b.replace('href="#chinh-sach"','href="/en/privacy/"' if lang=='en' else 'href="/privacy/"').replace('href="#ngon-ngu"','href="/" hreflang="vi" lang="vi"' if lang=='en' else 'href="/en/" hreflang="en" lang="en"').replace('>English<','>Tiếng Việt<' if lang=='en' else '>English<')
 D={'vi':'Innsync giúp khách sạn, resort và homestay quản lý đặt phòng, buồng phòng, giá bán, báo cáo và các kênh OTA trên cùng một hệ thống. Dùng thử miễn phí 30 ngày.','en':'Innsync helps hotels, resorts and homestays run bookings, housekeeping, rates, reports and OTA channels in one system. Free 30-day trial.'}
