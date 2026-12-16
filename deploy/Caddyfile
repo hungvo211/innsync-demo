@@ -23,15 +23,30 @@
 		X-Content-Type-Options nosniff
 		X-Frame-Options DENY
 		Referrer-Policy strict-origin-when-cross-origin
-		Content-Security-Policy "default-src 'none'; img-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
 		-Server
 	}
+	@site not path /demo/ /ocr/*
+	header @site Content-Security-Policy "default-src 'none'; img-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
 	@static path /fonts/* /img/*
 	header @static Cache-Control "public, max-age=604800"
 	handle /api/lead {
 		request_body {
 			max_size 16KB
 		}
+		reverse_proxy app:10000
+	}
+	# Ban demo: chinh ung dung, du lieu mau chi nam trong trinh duyet nguoi xem. /api/state khong duoc mo tren ten mien nay
+	redir /demo /demo/ 301
+	handle /demo/ {
+		header {
+			Content-Security-Policy "default-src 'none'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; font-src 'self'; connect-src 'self' data: blob:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+			X-Robots-Tag noindex
+		}
+		rewrite * /
+		reverse_proxy app:10000
+	}
+	handle /ocr/* {
+		header Content-Security-Policy "default-src 'none'; script-src 'self' 'wasm-unsafe-eval' blob:; connect-src 'self' data: blob:"
 		reverse_proxy app:10000
 	}
 	handle {

@@ -189,8 +189,9 @@ export function createApp({ store, service, config, state }) {
         let host = ''; try { host = new URL(req.headers.origin).host; } catch {}
         if (host !== req.headers.host || !/^application\/json/.test(req.headers['content-type'] || '')) return send(res, 403, { error: 'forbidden' });
         const b = await readJson(req, 4096), t = (v, n) => String(v || '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, n);
-        const l = { id: randomUUID(), at: Date.now(), name: t(b.name, 120), email: t(b.email, 120).toLowerCase(), phone: t(b.phone, 30), lang: b.lang === 'en' ? 'en' : 'vi' };
-        if (b.consent !== true || l.name.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(l.email) || !/^\+?[\d\s().-]{8,20}$/.test(l.phone)) return send(res, 400, { error: 'invalid request' });
+        const l = { id: randomUUID(), at: Date.now(), name: t(b.name, 120), email: t(b.email, 120).toLowerCase(), phone: t(b.phone, 30), lang: b.lang === 'en' ? 'en' : 'vi',
+          rooms: Math.floor(Number(b.rooms)) || 0, plan: ['basic', 'connect', 'pro', 'resort'].includes(b.plan) ? b.plan : '', zalo: b.zalo === true ? 1 : 0 };
+        if (b.consent !== true || l.name.length < 2 || l.rooms < 0 || l.rooms > 2000 || (l.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(l.email)) || !/^\+?[\d\s().-]{8,20}$/.test(l.phone)) return send(res, 400, { error: 'invalid request' });
         if (b.website) return send(res, 200, { ok: true });                    // hidden field: only bots fill it in
         if (!leadIp(clientIp(req)) || !leadAll('all')) return send(res, 429, { error: 'too many requests' });
         await state.leads.add(l); return send(res, 200, { ok: true });

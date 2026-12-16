@@ -159,14 +159,15 @@ test('admin: full view without hashes, can reset and lock, cannot lose the own a
 test('trial requests: consent needed, bots ignored, only admins read and delete them', async () => {
   const ok = { name: 'Khách sạn <b>Biển</b>', email: 'A@Hotel.vn', phone: '0901 234 567', consent: true, lang: 'vi' }, post = (b, o = base) => call('POST', '/api/lead', b, null, { Origin: o }).then(r => r.status);
   assert.equal(await post(ok, 'https://evil.example'), 403);
-  for (const b of [{ ...ok, consent: false }, { ...ok, email: 'x' }, { ...ok, phone: 'abc' }, { ...ok, name: '' }]) assert.equal(await post(b), 400);
+  for (const b of [{ ...ok, consent: false }, { ...ok, email: 'x' }, { ...ok, phone: 'abc' }, { ...ok, rooms: 99999 }, { ...ok, name: '' }]) assert.equal(await post(b), 400);
   assert.equal(await post({ ...ok, website: 'spam' }), 200); assert.equal((await st.leads.list()).length, 0);
-  assert.equal(await post(ok), 200); const l = (await st.leads.list())[0]; assert.equal(l.email, 'a@hotel.vn'); assert.ok(!/[<>]/.test(l.name));
+  assert.equal(await post({ ...ok, rooms: '15', plan: 'connect', zalo: true }), 200); const l = (await st.leads.list())[0]; assert.equal(l.email, 'a@hotel.vn'); assert.ok(!/[<>]/.test(l.name)); assert.deepEqual([l.rooms, l.plan, l.zalo], [15, 'connect', 1]);
   const own = (await login('chu.demo', pw['chu.demo'])).cookie, adm = (await login('admin1', pw.admin1)).cookie;
   assert.equal((await call('GET', '/api/leads')).status, 401); assert.equal((await call('GET', '/api/leads', null, own)).status, 403);
   assert.equal((await (await call('GET', '/api/leads', null, adm)).json()).leads.length, 1);
   assert.equal((await (await call('POST', '/api/leads', { remove: l.id }, adm)).json()).leads.length, 0);
-  for (let i = 0; i < 4; i++) await post(ok); assert.equal(await post(ok), 429);
+  assert.equal(await post({ ...ok, email: '', plan: 'x' }), 200); const l2 = (await st.leads.list())[0]; assert.deepEqual([l2.email, l2.plan, l2.rooms], ['', '', 0]);
+  for (let i = 0; i < 3; i++) await post(ok); assert.equal(await post(ok), 429);
   await st.leads.purge(Date.now() + 1000); assert.equal((await st.leads.list()).length, 0);
 });
 

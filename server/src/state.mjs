@@ -10,11 +10,12 @@ export function sqliteState(path) {
   db.exec('CREATE TABLE IF NOT EXISTS app_state (id INTEGER PRIMARY KEY CHECK (id=1), v INTEGER NOT NULL, doc TEXT NOT NULL)');
   db.exec('CREATE TABLE IF NOT EXISTS push_subs (endpoint TEXT PRIMARY KEY, uid TEXT NOT NULL, sub TEXT NOT NULL, at INTEGER NOT NULL)');
   db.exec('CREATE TABLE IF NOT EXISTS leads (id TEXT PRIMARY KEY, at INTEGER NOT NULL, name TEXT NOT NULL, email TEXT NOT NULL, phone TEXT NOT NULL, lang TEXT NOT NULL)');
+  for (const c of ['rooms INTEGER NOT NULL DEFAULT 0', "plan TEXT NOT NULL DEFAULT ''", 'zalo INTEGER NOT NULL DEFAULT 0']) try { db.exec('ALTER TABLE leads ADD COLUMN ' + c); } catch (e) { if (!/duplicate column/i.test(e.message)) throw e; }
   return {
     kind: 'sqlite',
     leads: {
-      async add(l) { db.prepare('INSERT INTO leads (id, at, name, email, phone, lang) VALUES (?, ?, ?, ?, ?, ?)').run(l.id, l.at, l.name, l.email, l.phone, l.lang); },
-      async list() { return db.prepare('SELECT id, at, name, email, phone, lang FROM leads ORDER BY at DESC LIMIT 500').all(); },
+      async add(l) { db.prepare('INSERT INTO leads (id, at, name, email, phone, lang, rooms, plan, zalo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').run(l.id, l.at, l.name, l.email, l.phone, l.lang, l.rooms, l.plan, l.zalo); },
+      async list() { return db.prepare('SELECT id, at, name, email, phone, lang, rooms, plan, zalo FROM leads ORDER BY at DESC LIMIT 500').all(); },
       async remove(id) { db.prepare('DELETE FROM leads WHERE id=?').run(id); },
       async purge(before) { db.prepare('DELETE FROM leads WHERE at<?').run(before); },
     },
@@ -48,11 +49,12 @@ export async function pgState(url) {
   await pool.query('CREATE TABLE IF NOT EXISTS app_state (id INTEGER PRIMARY KEY CHECK (id=1), v INTEGER NOT NULL, doc TEXT NOT NULL)');
   await pool.query('CREATE TABLE IF NOT EXISTS push_subs (endpoint TEXT PRIMARY KEY, uid TEXT NOT NULL, sub TEXT NOT NULL, at BIGINT NOT NULL)');
   await pool.query('CREATE TABLE IF NOT EXISTS leads (id TEXT PRIMARY KEY, at BIGINT NOT NULL, name TEXT NOT NULL, email TEXT NOT NULL, phone TEXT NOT NULL, lang TEXT NOT NULL)');
+  await pool.query("ALTER TABLE leads ADD COLUMN IF NOT EXISTS rooms INTEGER NOT NULL DEFAULT 0, ADD COLUMN IF NOT EXISTS plan TEXT NOT NULL DEFAULT '', ADD COLUMN IF NOT EXISTS zalo INTEGER NOT NULL DEFAULT 0");
   return {
     kind: 'postgres',
     leads: {
-      async add(l) { await pool.query('INSERT INTO leads (id, at, name, email, phone, lang) VALUES ($1, $2, $3, $4, $5, $6)', [l.id, l.at, l.name, l.email, l.phone, l.lang]); },
-      async list() { return (await pool.query('SELECT id, at, name, email, phone, lang FROM leads ORDER BY at DESC LIMIT 500')).rows.map(r => ({ ...r, at: Number(r.at) })); },
+      async add(l) { await pool.query('INSERT INTO leads (id, at, name, email, phone, lang, rooms, plan, zalo) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)', [l.id, l.at, l.name, l.email, l.phone, l.lang, l.rooms, l.plan, l.zalo]); },
+      async list() { return (await pool.query('SELECT id, at, name, email, phone, lang, rooms, plan, zalo FROM leads ORDER BY at DESC LIMIT 500')).rows.map(r => ({ ...r, at: Number(r.at) })); },
       async remove(id) { await pool.query('DELETE FROM leads WHERE id=$1', [id]); },
       async purge(before) { await pool.query('DELETE FROM leads WHERE at<$1', [before]); },
     },
