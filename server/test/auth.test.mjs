@@ -254,3 +254,14 @@ test('hourly stays: arrival and departure time come from the server clock and ca
   h = await go(b => { b[0].hr.o = o - 6e4; }); assert.equal(h.o, o);
   await assert.rejects(go(b => { b.push({ id: 'b2', ci: '2026-12-16', co: '2026-12-17', ch: 'direct', rooms: [], pay: [], hr: { i: 1, b: 2, g: 1, p: 'x' } }); }), /hourly/);
 });
+
+test('identity paper readers are served from this server and may be cached', async () => {
+  const root = new URL('../../', import.meta.url).pathname;
+  const { createApp } = await import('../src/app.mjs'); const { sqliteState } = await import('../src/state.mjs');
+  const a = createApp({ store: null, service: null, state: sqliteState(':memory:'), config: { corsOrigin: '*', channexKey: '', webRoot: root, dataKey: 'k'.repeat(40), pushSend: async () => {} } });
+  await new Promise(r => a.listen(0, r)); const u = `http://localhost:${a.address().port}`;
+  for (const f of ['tesseract.min.js', 'worker.min.js', 'tesseract-core-simd-lstm.wasm.js', 'zxing.js', 'zxing_reader.wasm', 'vie.traineddata.gz']) {
+    const r = await fetch(`${u}/ocr/1/${f}`); assert.equal(r.status, 200, f); assert.match(r.headers.get('cache-control'), /immutable/); assert.ok((await r.arrayBuffer()).byteLength > 4e4);
+  }
+  assert.equal((await fetch(u + '/ocr/README.md')).status, 404); assert.match((await fetch(u + '/')).headers.get('cache-control'), /no-cache/); a.close();
+});

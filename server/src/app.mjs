@@ -9,7 +9,10 @@ import { makePush, validSub } from './push.mjs';
 
 const MAX_BODY = 2 * 1024 * 1024;
 const MAX_STATE = 25 * 1024 * 1024;
-const STATIC = { '/': ['index.html', 'text/html; charset=utf-8'], '/index.html': ['index.html', 'text/html; charset=utf-8'], '/manifest.webmanifest': ['manifest.webmanifest', 'application/manifest+json'], '/icon.svg': ['icon.svg', 'image/svg+xml'], '/icon-192.png': ['icon-192.png', 'image/png'], '/icon-512.png': ['icon-512.png', 'image/png'], '/sw.js': ['sw.js', 'text/javascript; charset=utf-8'], '/jsqr.js': ['jsqr.js', 'text/javascript; charset=utf-8'] };
+const STATIC = { '/': ['index.html', 'text/html; charset=utf-8'], '/index.html': ['index.html', 'text/html; charset=utf-8'], '/manifest.webmanifest': ['manifest.webmanifest', 'application/manifest+json'], '/icon.svg': ['icon.svg', 'image/svg+xml'], '/icon-192.png': ['icon-192.png', 'image/png'], '/icon-512.png': ['icon-512.png', 'image/png'], '/sw.js': ['sw.js', 'text/javascript; charset=utf-8'] };
+// readers for identity papers; the folder number changes with every new version, so browsers may keep them
+const OCR_FILES = { 'tesseract.min.js': 'text/javascript; charset=utf-8', 'worker.min.js': 'text/javascript; charset=utf-8', 'tesseract-core-simd-lstm.wasm.js': 'text/javascript; charset=utf-8', 'zxing.js': 'text/javascript; charset=utf-8', 'zxing_reader.wasm': 'application/wasm', 'vie.traineddata.gz': 'application/octet-stream' };
+for (const [f, type] of Object.entries(OCR_FILES)) STATIC['/ocr/1/' + f] = ['ocr/1/' + f, type];
 
 function readJson(req, max = MAX_BODY) {
   return new Promise((resolve, reject) => {
@@ -228,7 +231,7 @@ export function createApp({ store, service, config, state }) {
         const [file, type] = STATIC[path];
         try {
           const body = await readFile(join(config.webRoot, file));
-          res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer' });
+          res.writeHead(200, { 'Content-Type': type, 'Cache-Control': path.startsWith('/ocr/') ? 'public, max-age=31536000, immutable' : 'no-cache', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer' });
           return res.end(body);
         } catch { return send(res, 404, { error: 'not found' }); }
       }
