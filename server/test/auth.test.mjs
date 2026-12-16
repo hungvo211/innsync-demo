@@ -236,7 +236,7 @@ test('identity papers: only owner and front desk receive them; download log is a
   const g = { id: 'g1', name: 'Khach Mau', phone: '0900000000', nat: 'VN', idn: '000000000001', dob: '1990-01-01' };
   const doc = { tenants: [{ id: 't1', org: 'o1' }], orgs: [], inv: [], users: [], data: { t1: { rooms: [{ id: 'r1', units: ['101'] }], book: [], cal: {}, guests: [g], dl: [{ id: 'd1', t: 1, u: 'u1', n: 'A', k: 'vn', c: 1 }] } } };
   const as = role => ({ id: 'x' + role, name: 'N ' + role, role, t: 't1', org: role === 'owner' ? 'o1' : null });
-  for (const r of ['hk', 'revenue', 'viewer']) { const d = viewFor(as(r), doc).data.t1; assert.deepEqual(d.guests, [{ id: 'g1', name: 'Khach Mau' }]); assert.deepEqual(d.dl, []); }
+  for (const r of ['hk', 'revenue', 'viewer']) { const d = viewFor(as(r), doc).data.t1; assert.deepEqual(d.guests, r === 'hk' ? [] : [{ id: 'g1', name: 'Khach Mau' }]); assert.deepEqual(d.dl, []); }
   for (const r of ['owner', 'front']) assert.equal(viewFor(as(r), doc).data.t1.guests[0].idn, g.idn);
   return Promise.all(['hk', 'front'].map(async r => {
     const neu = structuredClone(viewFor(as(r), doc)); if (r === 'front') neu.data.t1.dl = [{ id: 'd2', t: 5, u: 'zz', n: 'Someone else', k: 'nn', c: 2 }];
@@ -290,4 +290,37 @@ test('check-out: nothing unpaid without a named debt; closed bookings are locked
   await go('owner', (d, b) => { b('b2').ph = 'in'; }); assert.equal(B('b2').debt, undefined); assert.equal(B('b2').out, undefined);
   // the owner can forbid debts at the front desk
   await go('owner', d => { d.nd = 0; }); await assert.rejects(go('front', (d, b) => { Object.assign(b('b3'), { ph: 'out', debt: D(gross) }); }), /không cho lễ tân/); await go('owner', (d, b) => { Object.assign(b('b3'), { ph: 'out', debt: D(gross) }); }); assert.equal(B('b3').debt.by, 'N owner');
+});
+
+test('minibar: housekeeping counts and front desk entries are never added up; housekeeping sees no guest or money', async () => {
+  const day = new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10), next = new Date(Date.now() + 31 * 36e5).toISOString().slice(0, 10);
+  const b = { id: 'b1', code: 'BK00001', guest: 'Khach Mau', phone: '0900000000', ci: day, co: next, ch: 'direct', st: 'ok', ph: 'in', total: 1000000, rooms: [{ t: 'r1', u: '101' }], svc: [{ n: 'An sang', p: 100000, q: 1, d: day }], cost: [], pay: [{ id: 'p1', k: 'dep', a: 5, d: day, m: 'x' }] };
+  let doc = { tenants: [{ id: 't1', org: 'o1' }], orgs: [], inv: [], users: [], data: { t1: { rooms: [{ id: 'r1', units: ['101', '102'] }], book: [b], cal: {}, guests: [], rs: {}, cat: [{ n: 'Nuoc', p: 25000 }, { n: 'Bia', p: 35000 }], mb: { r: { r1: [{ n: 'Nuoc', q: 2 }, { n: 'Bia', q: 2 }] }, u: {} } } } };
+  const as = role => ({ id: 'x' + role, name: 'N ' + role, role, t: 't1', org: role === 'owner' ? 'o1' : null });
+  const act = async (role, f) => { const neu = structuredClone(viewFor(as(role), doc)); f(neu.data.t1); doc = await mergeFrom(as(role), doc, neu); return doc.data.t1; };
+  const line = (d, n) => d.book[0].svc.filter(l => l.mb && l.n === n), chk = (id, it, u = '101') => ({ id, t: Date.now(), d: day, u, b: 'b1', by: 'forged', it });
+  const v = JSON.stringify(viewFor(as('hk'), doc)); assert.ok(!/Khach Mau|0900000000|1000000/.test(v)); assert.ok(!('chk' in viewFor(as('viewer'), doc).data.t1) || !viewFor(as('viewer'), doc).data.t1.chk.length);
+  let d = await act('front', x => { x.msg = [{ id: 'm1', t: Date.now(), u: '101', by: 'forged', r: 'hk', k: 'chk', x: 'zz' }]; });
+  assert.deepEqual([d.msg[0].by, d.msg[0].r, d.msg[0].x], ['N front', 'front', '']); assert.ok(viewFor(as('hk'), doc).data.t1.ev.some(e => e.k === 'msg'));
+  // prices and charges come from the server, the request is closed by the check
+  d = await act('hk', x => { x.book[0].total = 1; x.book[0].svc = []; x.chk = [chk('c1', [{ n: 'Nuoc', q: 2 }, { n: 'Unknown', q: 5 }])]; });
+  assert.deepEqual(line(d, 'Nuoc'), [{ d: day, n: 'Nuoc', p: 25000, q: 2, mb: 1, u: '101', hq: 2 }]); assert.equal(d.book[0].total, 1000000); assert.equal(d.book[0].svc.length, 2); assert.ok(d.msg[0].ok); assert.equal(d.chk[0].by, 'N hk');
+  for (const r of ['front', 'owner']) assert.ok(viewFor(as(r), doc).data.t1.ev.some(e => e.k === 'chk' && e.x === 'Nuoc ×2'));
+  // the same check sent twice, then a second look the same day: replaced, not added
+  d = await act('hk', x => { x.chk = [chk('c1', [{ n: 'Nuoc', q: 2 }])]; }); assert.equal(line(d, 'Nuoc')[0].q, 2); assert.equal(d.chk.length, 1);
+  d = await act('hk', x => { x.chk = [chk('c2', [{ n: 'Nuoc', q: 3 }]), ...x.chk]; }); assert.equal(line(d, 'Nuoc').length, 1); assert.equal(line(d, 'Nuoc')[0].q, 3);
+  // the front desk entered beer first; housekeeping reports the same beer: still one line
+  d = await act('front', x => { x.book[0].svc.push({ d: day, n: 'Bia', p: 35000, q: 2, mb: 1, u: '101', fq: 2, hq: 9 }); }); assert.equal(line(d, 'Bia')[0].hq, undefined);
+  d = await act('hk', x => { x.chk = [chk('c3', [{ n: 'Nuoc', q: 3 }, { n: 'Bia', q: 2 }]), ...x.chk]; }); assert.equal(line(d, 'Bia').length, 1); assert.deepEqual([line(d, 'Bia')[0].q, line(d, 'Bia')[0].hq], [2, 2]);
+  // the front desk lowers or removes an item: its number stays, the count is kept for stock
+  d = await act('front', x => { x.book[0].svc = x.book[0].svc.filter(l => l.n !== 'Nuoc'); }); assert.deepEqual([line(d, 'Nuoc')[0].q, line(d, 'Nuoc')[0].hq], [0, 3]);
+  d = await act('hk', x => { x.chk = [chk('c4', [{ n: 'Nuoc', q: 4 }, { n: 'Bia', q: 2 }]), ...x.chk]; }); assert.deepEqual([line(d, 'Nuoc')[0].q, line(d, 'Nuoc')[0].hq], [0, 4]);
+  // duplicate lines from a browser are dropped; empty rooms are refused; after check-out nothing changes on the bill
+  d = await act('front', x => { x.book[0].svc.push({ d: day, n: 'Bia', p: 35000, q: 5, mb: 1, u: '101' }); }); assert.equal(line(d, 'Bia').length, 1);
+  await assert.rejects(act('hk', x => { x.chk = [chk('c5', [], '102'), ...x.chk]; }), /minibar/);
+  doc = structuredClone(doc); Object.assign(doc.data.t1.book[0], { ph: 'out', out: { t: Date.now(), by: 'x' } }); const bill = JSON.stringify(doc.data.t1.book[0].svc);
+  d = await act('hk', x => { x.chk = [chk('c6', [{ n: 'Bia', q: 4 }]), ...x.chk]; }); assert.equal(JSON.stringify(d.book[0].svc), bill); assert.equal(d.chk[0].late, 1);
+  // notes: text reaches the other side, only that side can mark it as seen
+  d = await act('hk', x => { x.msg = [{ id: 'm2', t: Date.now(), u: '101', k: 'n', x: 'Them <b>khan', r: 'owner' }, ...x.msg]; }); assert.equal(d.msg[0].r, 'hk'); assert.ok(!/</.test(d.msg[0].x));
+  d = await act('hk', x => { x.msg[0].ok = Date.now(); }); assert.ok(!d.msg[0].ok); d = await act('front', x => { x.msg[0].ok = Date.now(); }); assert.equal(d.msg[0].okb, 'N front');
 });

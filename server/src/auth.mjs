@@ -51,34 +51,42 @@ export const mayLogin = u => OPEN.includes(u.role);
 
 // ----- activity feed (data[hotel].ev): written only here, by comparing what was stored with what was saved -----
 // No guest names inside: the app looks the booking up, so deleting a guest or booking leaves nothing behind.
+const HK_KINDS = ['rs', 'msg', 'chk', 'bn'], vnDay = (n = 0) => new Date(Date.now() + 7 * 36e5 + n * 864e5).toISOString().slice(0, 10);
 function activity(me, old, neu) {
   const was = new Map(old.book.map(b => [b.id, b])), E = [], left = new Set();
   const add = (k, x) => E.push({ id: randomBytes(6).toString('hex'), t: Date.now() + E.length, u: me.id, by: me.name, r: me.role, k, ...x });
   for (const b of neu.book) {
     const o = was.get(b.id), x = { b: b.id, c: b.code || '', m: b.rooms.map(q => String((q && q.u) || '')).filter(Boolean).slice(0, 20) };
     if (!o) { if (b.st !== 'x') add('new', x); continue; }
+    if (me.role !== 'hk' && b.st !== 'x' && b.note && (o.note || '') !== b.note && x.m.length && b.ph !== 'out' && b.ci <= vnDay()) add('bn', x);
     if (o.st !== b.st) add(b.st === 'x' ? 'cancel' : 'restore', x);
     if ((o.ph || '') !== (b.ph || '') && (b.ph === 'in' || b.ph === 'out')) { if (b.ph === 'out' && b.debt) x.d = Math.round(+b.debt.a) || 0; add(b.ph, x); if (b.ph === 'out') x.m.forEach(q => left.add(q)); }
   }
   const st = (d, q) => ((d.rs || {})[q] || {}).st || 'clean';
   for (const q of Object.keys(neu.rs || {})) if (st(neu, q) !== st(old, q) && !(st(neu, q) === 'dirty' && left.has(q))) add('rs', { m: [q], s: st(neu, q) });
+  const seen = new Set([...(old.chk || []), ...(old.msg || [])].map(x => x.id));
+  for (const c of neu.chk || []) if (!seen.has(c.id)) add('chk', { m: [c.u], b: c.b, n: c.it.length, x: c.it.map(i => `${i.n} ×${i.q}`).join(', ').slice(0, 200), ...(c.late ? { l: 1 } : {}) });
+  for (const m of neu.msg || []) if (!seen.has(m.id)) add('msg', { m: [m.u], q: m.k, x: m.x });
   const keep = Date.now() - 30 * 864e5;
   return [...E.reverse(), ...(old.ev || []).filter(e => e.t > keep)].slice(0, 200);
 }
-export const wants = (me, e) => e.u !== me.id && (me.role === 'owner' ? e.k !== 'rs' || e.r === 'hk' : me.role === 'front' ? e.k === 'rs' && e.r === 'hk' : me.role === 'hk' ? e.k === 'out' || (e.k === 'rs' && e.r !== 'hk') : false);
+export const wants = (me, e) => e.u !== me.id && (me.role === 'owner' ? !HK_KINDS.includes(e.k) || (e.r === 'hk' && (e.k !== 'chk' || e.n > 0)) : me.role === 'front' ? HK_KINDS.includes(e.k) && e.r === 'hk' : me.role === 'hk' ? e.k === 'out' || (HK_KINDS.includes(e.k) && e.k !== 'chk' && e.r !== 'hk') : false);
 
 // ----- what each account may see -----
 const tenantIds = (u, doc) => u.role === 'admin' ? doc.tenants.map(t => t.id) : doc.tenants.filter(t => u.role === 'owner' ? u.org && t.org === u.org : t.id === u.t).map(t => t.id);
 export const hotelsOf = (u, doc) => u.role === 'owner' || STAFF.includes(u.role) ? tenantIds(u, doc) : [];
 const noHash = (u, me) => { const { ph, must, tf, ...r } = u; return { ...r, ph: ph ? 1 : null, ...(tf ? { tfa: 1 } : {}), ...(must && u.id === me.id ? { must: 1 } : {}) }; };
 
+// housekeeping needs rooms, dates and requests, not who the guest is or what was paid
+const hkBook = b => ({ id: b.id, code: b.code, gid: b.gid, guest: '', phone: '', email: '', ota: '', rooms: b.rooms, ci: b.ci, co: b.co, ch: b.ch, rp: b.rp, st: b.st, ph: b.ph, note: b.note || '', cit: b.cit, cot: b.cot, rel: b.rel, hr: b.hr, out: b.out && { t: b.out.t, by: '' }, tax: b.tax, total: 0, pm: true, cost: [], pay: [],
+  svc: (b.svc || []).map(({ n, q, d, mb, u, hq, fq }) => ({ n, q, d, p: 0, ...(mb ? { mb, u, hq, fq } : {}) })) });
 export function viewFor(me, doc) {
   const out = {}; for (const k of SHARED) if (k in doc) out[k] = doc[k];
   if (me.role === 'admin') return { ...out, users: doc.users.map(u => noHash(u, me)) };
   const ids = tenantIds(me, doc), org = (doc.tenants.find(t => t.id === ids[0]) || {}).org;
   delete out.alog;
   // identity papers are only for the people who register guests
-  const slim = d => ['owner', 'front'].includes(me.role) ? {} : { guests: (d.guests || []).map(({ id, name }) => ({ id, name })), dl: [], cash: [], shift: [], book: (d.book || []).map(({ debt, ulg, ...b }) => b) };
+  const slim = d => ['owner', 'front'].includes(me.role) ? {} : { guests: (d.guests || []).map(({ id, name }) => ({ id, name })), dl: [], cash: [], shift: [], book: (d.book || []).map(({ debt, ulg, ...b }) => b), ...(me.role === 'hk' ? { guests: [], book: (d.book || []).map(hkBook) } : { chk: [], msg: [] }) };
   out.tenants = doc.tenants.filter(t => ids.includes(t.id)).map(t => ({ ...t, note: '' }));
   out.data = Object.fromEntries(ids.map(i => [i, { ...doc.data[i], ...slim(doc.data[i]), ev: (doc.data[i].ev || []).filter(e => wants(me, e)).map(e => { if (me.role !== 'hk' || !e.d) return e; const { d, ...x } = e; return x; }) }]));
   out.orgs = (doc.orgs || []).filter(o => o.id === org).map(o => ({ ...o, note: '', src: '', sale: null }));
@@ -169,6 +177,60 @@ function mergeMoney(me, old, d) {
     d.shift = [...add.map(x => ({ id: x.id, o: when(x.o), by: txt(me.name, 80), ob: amount(x.ob, 0) })), ...O].slice(0, 2000);
   }
 }
+// ----- minibar: one bill line per booking, room, day and item. A room check sets its count (hq); the front desk may set its own number (fq). Never added up. -----
+const whole = (v, max) => { const n = Math.round(Number(v)); if (!(n >= 0 && n <= max)) throw bad('Số lượng không hợp lệ'); return n; };
+const UNIT = /^[A-Za-z0-9._\/-]{1,12}$/, lineKey = l => `${l.u}|${l.d}|${l.n}`;
+const okMb = m => ['r', 'u'].every(k => Object.values(m[k] || {}).every(l => Array.isArray(l) && l.length <= 200 && l.every(x => x && typeof x.n === 'string' && x.q >= 0 && x.q <= 99)));
+function tidyLines(old, d) {
+  const was = new Map(old.book.map(b => [b.id, b]));
+  for (const b of d.book) {
+    const before = ((was.get(b.id) || {}).svc || []).filter(l => l && l.mb), by = new Map(before.map(l => [lineKey(l), l])), seen = new Set();
+    if (!before.length && !(b.svc || []).some(l => l && l.mb)) continue;
+    b.svc = (b.svc || []).filter(l => {
+      if (!l || !l.mb) return true;
+      if (!UNIT.test(l.u || '') || !DAY.test(l.d) || seen.has(lineKey(l))) return false;
+      seen.add(lineKey(l)); const o = by.get(lineKey(l)); l.q = whole(l.q, 999); l.p = whole(l.p, 1e8); l.n = txt(l.n, 80);
+      if (o && o.hq !== undefined) l.hq = o.hq; else delete l.hq;
+      return true;
+    });
+    for (const o of before) if (o.hq !== undefined && !seen.has(lineKey(o))) b.svc.push({ ...o, q: 0, fq: 0 });     // what was counted stays on record, uncharged
+  }
+}
+export function applyCheck(d, c) {
+  for (const m of d.msg || []) if (m.u === c.u && m.k === 'chk' && !m.ok) { m.ok = c.t; m.okb = c.by; }
+  const b = d.book.find(x => x.id === c.b); if (!b || c.late) return;
+  b.svc = b.svc || []; const mine = l => l.mb && l.u === c.u && l.d === c.d;
+  for (const i of c.it) {
+    const l = b.svc.find(x => mine(x) && x.n === i.n), p = (d.cat || []).find(x => x.n === i.n);
+    if (l) { l.hq = i.q; if (l.fq === undefined) l.q = i.q; } else if (p) b.svc.push({ d: c.d, n: i.n, p: p.p, q: i.q, mb: 1, u: c.u, hq: i.q });
+  }
+  for (const l of b.svc) if (mine(l) && l.hq !== undefined && !c.it.some(i => i.n === l.n)) { l.hq = 0; if (l.fq === undefined) l.q = 0; }
+  b.svc = b.svc.filter(l => !(l.mb && !l.q && !l.hq && l.fq === undefined));
+}
+function staying(d, u, want) {
+  const here = b => b.st !== 'x' && b.rooms.some(x => x && x.u === u), pb = ((d.rs || {})[u] || {}).pb;
+  const L = d.book.filter(b => b.st !== 'x' && b.ph === 'in' && (here(b) || b.id === pb)), b = L.find(x => x.id === want);
+  if (b) return { b: b.id };
+  const gone = d.book.filter(x => x.ph === 'out' && here(x) && x.out && Date.now() - x.out.t < 2 * 864e5).sort((x, y) => y.out.t - x.out.t), now = L.find(here) || L[0], o = gone.find(x => x.id === want) || (!now && gone[0]);
+  if (!o && now) return { b: now.id };
+  return o ? { b: o.id, late: 1 } : null;
+}
+function mergeRooms(me, old, d, neu) {
+  const may = ['owner', 'front', 'hk'].includes(me.role), units = new Set(d.rooms.flatMap(r => r.units)), by = txt(me.name, 80);
+  const fresh = (k, n) => { const ids = new Set((old[k] || []).map(x => x.id)); return may ? (Array.isArray(neu[k]) ? neu[k] : []).filter(x => x && ID.test(x.id) && !ids.has(x.id) && units.has(x.u)).slice(0, n) : []; };
+  const ok = new Map((may && Array.isArray(neu.msg) ? neu.msg : []).filter(x => x && x.ok).map(x => [x.id, x]));
+  const msg = [...fresh('msg', 20).map(x => ({ id: x.id, t: when(x.t), u: x.u, by, r: me.role, k: x.k === 'chk' ? 'chk' : 'n', x: x.k === 'chk' ? '' : txt(x.x, 300) })).filter(x => x.k === 'chk' || x.x),
+    ...(old.msg || []).map(o => !o.ok && o.k !== 'chk' && ok.has(o.id) && (o.r === 'hk') !== (me.role === 'hk') ? { ...o, ok: when(ok.get(o.id).ok), okb: by } : { ...o })].filter(x => x.t > Date.now() - 90 * 864e5).slice(0, 500);
+  if (msg.length || old.msg) d.msg = msg; else delete d.msg;
+  const add = fresh('chk', 20).map(x => {
+    const s = staying(d, x.u, x.b); if (!s) throw bad('Phòng này không có khách để ghi minibar', 409);
+    const names = new Set((d.cat || []).map(c => c.n)), it = new Map();
+    for (const i of Array.isArray(x.it) ? x.it.slice(0, 60) : []) if (i && names.has(i.n)) { const n = whole(i.q, 99); if (n) it.set(i.n, n); }
+    return { id: x.id, t: when(x.t), d: DAY.test(x.d) && x.d >= vnDay(-1) && x.d <= vnDay(1) ? x.d : vnDay(), u: x.u, ...s, by, it: [...it].map(([n, q]) => ({ n, q })) };
+  });
+  for (const c of [...add].reverse()) applyCheck(d, c);
+  if (add.length || old.chk) d.chk = [...add, ...(old.chk || [])].slice(0, 3000); else delete d.chk;
+}
 function mergeHotel(me, old, neu) {
   if (me.role === 'viewer' || !neu) return old;
   let d;
@@ -188,6 +250,11 @@ function mergeHotel(me, old, neu) {
   if (old.dl || d.dl) { const seen = new Set((old.dl || []).map(x => x.id)); d.dl = [...(Array.isArray(d.dl) ? d.dl : []).filter(x => x && ID.test(x.id) && !seen.has(x.id)).slice(0, 50).map(x => ({ id: x.id, t: Date.now(), u: me.id, n: me.name, k: String(x.k).slice(0, 4), c: Math.max(0, Math.round(+x.c) || 0) })), ...(old.dl || [])].slice(0, 500); }
   checkData(d);
   if (me.role === 'front') lockClosed(old, d);
+  d.book = d.book.map(b => ({ ...b, ...(b.svc ? { svc: b.svc.map(l => ({ ...l })) } : {}) }));
+  if (me.role === 'owner' || me.role === 'front') tidyLines(old, d);
+  if (d.rs) d.rs = Object.fromEntries(Object.entries(d.rs).map(([u, x]) => { if (!x || typeof x !== 'object') return [u, x]; const { pb, ...r } = x, was = ((old.rs || {})[u] || {}).pb, v = me.role === 'hk' ? was : pb; return [u, r.st === 'dirty' && ID.test(v || '') ? { ...r, pb: v } : r]; }));
+  mergeRooms(me, old, d, neu);
+  if (d.mb && !okMb(d.mb)) throw bad('invalid minibar');
   if (me.role === 'owner' || me.role === 'front') { checkOuts(me, old, d); mergeMoney(me, old, d); }
   if (!Object.entries(d.rs || {}).every(([q, x]) => /^[A-Za-z0-9._\/-]{1,12}$/.test(q) && x && ['clean', 'dirty', 'repair'].includes(x.st))) throw bad('invalid room status');
   d.ev = activity(me, old, d);
