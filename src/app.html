@@ -186,6 +186,9 @@ input[type=date]::-webkit-datetime-edit,input[type=time]::-webkit-datetime-edit{
 /* tick boxes keep one size everywhere; in grids the whole cell is the touch target */
 input[type=checkbox],input[type=radio]{width:18px!important;height:18px!important;min-height:0!important;flex:none;margin:0;padding:0;accent-color:var(--ac);vertical-align:middle}
 @media(pointer:coarse){input[type=checkbox],input[type=radio]{width:22px!important;height:22px!important}}
+.tdg>*{min-width:0}@media(min-width:700px){.tdg{display:grid;grid-template-columns:minmax(230px,280px) 1fr;gap:0 12px;align-items:start}}
+.tdc>small{display:block;margin-bottom:6px}.tdr{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:44px;padding:6px 4px;border:0;border-top:1px solid var(--bd);background:none;color:inherit;font:inherit;font-size:15px;text-align:left;cursor:pointer}.tdr:disabled{cursor:default;color:var(--mu)}.tdr b{font-size:18px;font-weight:700}.tdr:not(:disabled):hover,.tdr[aria-expanded=true]{background:var(--as)}
+.tdl{padding:2px 0 8px}.tdi{display:block;width:100%;padding:7px 12px;border:0;background:none;color:inherit;font:inherit;font-size:13px;text-align:left;overflow-wrap:anywhere}button.tdi{cursor:pointer}button.tdi:hover{text-decoration:underline}.tdi b{display:inline-block;min-width:34px}
 .ckc{display:flex;align-items:center;justify-content:center;min-height:30px;cursor:pointer}@media(pointer:coarse){.ckc{min-height:40px}}
 .rt td:not(.th){padding:2px 3px;min-width:54px}.rt input[type=number]{text-align:center;height:32px!important;min-height:0}
 .lg>input{min-width:0;width:auto}.lg>small{min-width:0;flex:0 1 auto;overflow-wrap:anywhere}.lg>.btn{flex:none}
@@ -499,7 +502,7 @@ act.forEach(b=>by[b.ch]=(by[b.ch]||0)+b.total);const mx=Math.max(1,...Object.val
 const t00=fmt(D0),pend=act.filter(b=>b.ph!='out'),fut=pend.filter(b=>b.co>=t00).reduce((a,b)=>a+tx(b).base+tx(b).sc,0),over=pend.filter(b=>b.co<t00).length;
 const o14r=days.map(d=>{let o=0;T.rooms.forEach(r=>o+=booked(r.id,fmt(d)));return o}),o14=o14r.map(o=>Math.round(100*o/tot));
 return `<div class="kp"><div><small>Công suất hôm nay</small><b>${Math.round(100*occ/tot)}%</b></div><div><small>Phòng còn bán hôm nay</small><b>${T.rooms.reduce((a,r)=>a+Math.max(0,cap(r,t0)-booked(r.id,t0)),0)}</b>${T.rooms.reduce((a,r)=>a+held(r,t0),0)?`<br><small>${T.rooms.reduce((a,r)=>a+held(r,t0),0)} phòng chờ dọn</small>`:''}</div><div><small>ADR</small><b>${vnd(nn?rev/nn:0)}</b></div><div><small>Doanh thu sắp tới</small><b>${vnd(fut)}</b></div></div>
-${vOvd(5)}<div class="card"><b>Công suất 14 ngày tới</b><div class="spark tip">${o14.map((v,i)=>{const d=days[i];return `<i data-t="${d.getDate()}/${d.getMonth()+1} · ${v}%\n${o14r[i]}/${tot} phòng" style="height:${v}%"></i>`}).join('')}</div></div>
+${U.role=='revenue'?'<div>':`<div class="tdg">${vToday()}`}<div>${vOvd(5)}<div class="card"><b>Công suất 14 ngày tới</b><div class="spark tip">${o14.map((v,i)=>{const d=days[i];return `<i data-t="${d.getDate()}/${d.getMonth()+1} · ${v}%\n${o14r[i]}/${tot} phòng" style="height:${v}%"></i>`}).join('')}</div></div></div></div>
 <div class="card"><b>Giá trị đặt phòng theo kênh</b>${Object.keys(by).map(c=>`<div class="row" style="margin-top:8px"><span style="width:90px">${chn(c)}</span><div class="bar"><span style="width:${100*by[c]/mx}%"></span></div><small>${vnd(by[c])}</small></div>`).join('')||'<p class="mu">Chưa có dữ liệu.</p>'}</div>`}
 const offers=()=>[...T.cat.map(s=>({n:s.n,p:s.p})),...(T.combos||[]).map(c=>({n:'Combo · '+c.n,p:c.p}))];
 const free=(r,k,b)=>cap(r,k)-booked(r.id,k)+(b&&b.st!='x'&&b.ci<=k&&k<b.co&&!(b.rel&&k>=b.rel)?b.rooms.filter(x=>x.t==r.id).length:0);
@@ -698,6 +701,15 @@ const m=pack(r.id,[{x:c.rooms[0],ci,co:b.co}]);if(m)m.forEach((u,x)=>x.u=u);
 c.total=rrev(c);T.book.push(c);autoSync();done();return toast(m?`Đã thêm ${c.code} (${r.name} ${c.rooms[0].u}), tính từ ${ci.slice(5)}`:'Đã thêm phòng, chưa xếp được số phòng liền mạch, hãy chọn tay')}
 for(let i=0;i<nights(b.ci,b.co);i++){const k=dayAdd(b.ci,i);if(free(r,k,b)<1)return toast('Hết phòng '+r.name+' ngày '+k)}
 b.rooms.push({t:r.id,u:null});repack(r.id);rc(b);autoSync();done()}
+// "Today" card for owner and front desk. Every number counts rooms.
+let TDX='';
+function today(){const t0=fmt(D0),A=act(),X=l=>l.flatMap(b=>b.rooms.map(x=>({b,r:x.t,u:x.u}))),arr=X(A.filter(b=>!b.ph&&b.ci==t0)),ih=A.filter(b=>b.ph=='in'),dep=X(ih.filter(b=>b.co==t0)),rd=[],dt=[];
+T.rooms.forEach(r=>{const use=u=>A.some(b=>b.ph!='out'&&(b.ph=='in'||(b.ci<=t0&&t0<b.co))&&b.rooms.some(x=>x.t==r.id&&x.u==u)),L=[];
+r.units.forEach(u=>{const st=rsOf(u).st;if(st=='dirty')dt.push({r:r.id,u});else if(st=='clean'&&!isBlk(r.id,u,t0)&&!use(u))L.push({r:r.id,u})});
+// never more than can still be sold tonight (bookings without a room number, manual limit, closed)
+rd.push(...L.slice(0,cell(r,t0).cl?0:Math.max(0,cap(r,t0)-booked(r.id,t0))))});
+return[['arr','Nhận phòng',arr],['dep','Trả phòng',dep],['in','Khách đang ở',X(ih)],['rd','Sẵn sàng bán',rd],['dt','Phòng bẩn',dt]]}
+function vToday(){return `<div class="card tdc"><b>Thống kê hôm nay</b><small class="mu">Tính theo số phòng</small>${today().map(([k,l,L])=>`<button type="button" class="tdr" aria-expanded="${TDX==k}" ${L.length?`onclick="TDX=TDX=='${k}'?'':'${k}';render()"`:'disabled'}><span>${l}</span><b>${L.length}</b></button>${TDX==k&&L.length?`<div class="tdl">${L.map(x=>x.b?`<button type="button" class="tdi" onclick="openB('${x.b.id}')"><b>${x.u?esc(x.u):'Chưa xếp'}</b> ${esc(x.b.guest)}</button>`:`<span class="tdi"><b>${esc(x.u)}</b> ${esc(rn(x.r))}</span>`).join('')}</div>`:''}`).join('')}</div>`}
 function vDashF(){const t0=fmt(D0),A=act(),srt=(l,k,d)=>l.sort((a,b)=>(a[k]||d)<(b[k]||d)?-1:1);
 const arr=srt(A.filter(b=>!b.ph&&b.ci==t0),'cit','14:00'),dep=srt(A.filter(b=>b.ph=='in'&&b.co==t0),'cot','12:00'),ih=A.filter(b=>b.ph=='in');
 const tot=T.rooms.reduce((a,r)=>a+r.total,0),occ=T.rooms.reduce((a,r)=>a+booked(r.id,t0),0),bl=T.rooms.reduce((a,r)=>a+blk(r,t0),0);
@@ -705,10 +717,9 @@ const st={clean:0,dirty:0,repair:0};T.rooms.forEach(r=>r.units.forEach(u=>st[rsO
 const rm=b=>b.rooms.map(x=>esc(rn(x.t))+(x.u?' '+esc(x.u):' (chưa xếp)')).join(', '),due=b=>{const v=Math.max(0,fin(b).due);return v?` · còn phải thu <b>${vnd(v)}</b>`:' · đã thanh toán'};
 const row=(b,t,x)=>`<div class="lg" style="cursor:pointer" onclick="openB('${b.id}')"><b>${t}</b> · ${esc(b.guest)} · ${rm(b)}${x}${b.note?'<br><small>📝 '+esc(b.note)+'</small>':''}</div>`;
 const un=A.filter(b=>b.rooms.some(x=>!x.u)),rp=Object.keys(T.rs).filter(u=>T.rs[u].st=='repair');
-return `<div class="kp"><div><small>Khách đang ở</small><b>${ih.length}</b></div><div><small>Nhận phòng hôm nay</small><b>${arr.length}</b></div><div><small>Trả phòng hôm nay</small><b>${dep.length}</b></div><div><small>Phòng còn bán hôm nay</small><b>${T.rooms.reduce((a,r)=>a+Math.max(0,cap(r,t0)-booked(r.id,t0)),0)}</b>${T.rooms.reduce((a,r)=>a+held(r,t0),0)?`<br><small>${T.rooms.reduce((a,r)=>a+held(r,t0),0)} phòng chờ dọn</small>`:''}</div></div>
-<div class="card"><b>Nhận phòng hôm nay</b>${arr.map(b=>row(b,b.cit||'14:00',due(b))).join('')||'<p class="mu">Không có.</p>'}</div>
+return `<div class="tdg">${vToday()}<div><div class="card"><b>Nhận phòng hôm nay</b>${arr.map(b=>row(b,b.cit||'14:00',due(b))).join('')||'<p class="mu">Không có.</p>'}</div>
 <div class="card"><b>Trả phòng hôm nay</b>${dep.map(b=>row(b,b.cot||'12:00',due(b))).join('')||'<p class="mu">Không có.</p>'}</div>
-<div class="card"><b>Tình trạng phòng</b><div class="fr"><span class="chip ok">🟢 Đã dọn ${st.clean}</span><span class="chip">🟠 Chưa dọn ${st.dirty}</span><span class="chip bad">🔴 Cần sửa ${st.repair}</span>${bl?`<span class="chip mu2">🔒 Khóa ${bl}</span>`:''}</div>${rp.map(u=>`<div class="lg">🔴 Phòng ${esc(u)}: ${esc(T.rs[u].note||'Cần sửa chữa')}</div>`).join('')}</div>
+</div></div><div class="card"><b>Tình trạng phòng</b><div class="fr"><span class="chip ok">🟢 Đã dọn ${st.clean}</span><span class="chip">🟠 Chưa dọn ${st.dirty}</span><span class="chip bad">🔴 Cần sửa ${st.repair}</span>${bl?`<span class="chip mu2">🔒 Khóa ${bl}</span>`:''}</div>${rp.map(u=>`<div class="lg">🔴 Phòng ${esc(u)}: ${esc(T.rs[u].note||'Cần sửa chữa')}</div>`).join('')}</div>
 ${un.length?`<div class="card"><b>Chưa xếp phòng (${un.length})</b>${un.map(b=>row(b,b.ci.slice(5),'')).join('')}</div>`:''}`}
 const tf=b=>{const q=b.tax||{s:T.tax.svc,incl:T.tax.incl},s=q.s/100,v=(b.co>=T.tax.vatFrom?T.tax.vat2:T.tax.vat)/100;return{s,v,k:q.incl?1/((1+s)*(1+v)):1}};
 function tx(b){if(b.st=='x')return{base:0,sc:0,vat:0,gross:0,s:0,v:0};const{s,v,k}=tf(b),base=Math.round((b.total+svcT(b))*k),sc=Math.round(base*s),vat=Math.round((base+sc)*v);return{base,sc,vat,gross:base+sc+vat,s,v}}
