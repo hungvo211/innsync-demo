@@ -12,6 +12,11 @@ const OPEN = ['admin', 'owner', ...STAFF];
 const HEX = /^[0-9a-f]{64}$/, ID = /^[\w-]{1,40}$/, DAY = /^\d{4}-\d\d-\d\d$/;
 const bad = (m, status = 400) => Object.assign(new Error(m), { status });
 
+// ----- two-step login: required for everyone who can open guests' identity papers -----
+// The owner may switch it off for the front desk of a hotel (data[hotel].f2 === 0).
+export const needs2fa = (u, doc) => u.role === 'admin' || u.role === 'owner' || (u.role === 'front' && (doc.data[u.t] || {}).f2 !== 0);
+export const mayReset2fa = (me, u, doc) => u.id !== me.id && (me.role === 'admin' || (me.role === 'owner' && STAFF.includes(u.role) && hotelsOf(me, doc).includes(u.t)));
+
 // ----- passwords: the app hashes in the browser (SHA-256); the server stores only scrypt of that -----
 export const preHash = (id, pw) => createHash('sha256').update(`isy1:${id}:${pw}`).digest('hex');
 export async function wrapHash(hex) { const salt = randomBytes(16); return `s1$${salt.toString('base64url')}$${(await scrypt(hex, salt, 32)).toString('base64url')}`; }
@@ -23,11 +28,15 @@ export async function checkHash(hex, stored) {
 }
 
 // ----- sessions: signed cookie, bound to the stored password so a new password or a deleted account ends it -----
-const HOURS = 12, COOKIE = '__Host-isy';
+const HOURS = 12, COOKIE = '__Host-isy', TRUST = '__Host-isyt', DAYS = 30;
 export function makeSessions(secret) {
   const key = secret ? createHmac('sha256', secret).update('innsync-session-v1').digest() : randomBytes(32);
-  const sign = (u, exp) => createHmac('sha256', key).update(`${u.id}|${exp}|${u.ph}`).digest('base64url');
+  const sign = (u, exp) => createHmac('sha256', key).update(`${u.id}|${exp}|${u.ph}${u.tf ? '|' + u.tf.at : ''}`).digest('base64url');
+  // "trust this device": skips the code (never the password) for 30 days; a new password or a 2FA reset ends it
+  const tsign = (u, exp) => createHmac('sha256', key).update(`trust|${u.id}|${exp}|${u.ph}|${u.tf.at}`).digest('base64url');
   return {
+    trust(u) { const exp = Date.now() + DAYS * 864e5; return `${TRUST}=${u.id}.${exp}.${tsign(u, exp)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${DAYS * 86400}`; },
+    trusted(req, u) { const m = String(req.headers.cookie || '').match(/(?:^|;\s*)__Host-isyt=([\w-]+)\.(\d+)\.([\w-]+)/); return !!(m && u.tf && m[1] === u.id && Number(m[2]) > Date.now() && safeEqual(tsign(u, m[2]), m[3])); },
     cookie(u) { const exp = Date.now() + HOURS * 3600e3; return `${COOKIE}=${u.id}.${exp}.${sign(u, exp)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${HOURS * 3600}`; },
     clear: `${COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0`,
     user(req, doc) {
@@ -61,7 +70,7 @@ export const wants = (me, e) => e.u !== me.id && (me.role === 'owner' ? e.k !== 
 // ----- what each account may see -----
 const tenantIds = (u, doc) => u.role === 'admin' ? doc.tenants.map(t => t.id) : doc.tenants.filter(t => u.role === 'owner' ? u.org && t.org === u.org : t.id === u.t).map(t => t.id);
 export const hotelsOf = (u, doc) => u.role === 'owner' || STAFF.includes(u.role) ? tenantIds(u, doc) : [];
-const noHash = (u, me) => { const { ph, must, ...r } = u; return { ...r, ph: ph ? 1 : null, ...(must && u.id === me.id ? { must: 1 } : {}) }; };
+const noHash = (u, me) => { const { ph, must, tf, ...r } = u; return { ...r, ph: ph ? 1 : null, ...(tf ? { tfa: 1 } : {}), ...(must && u.id === me.id ? { must: 1 } : {}) }; };
 
 export function viewFor(me, doc) {
   const out = {}; for (const k of SHARED) if (k in doc) out[k] = doc[k];
@@ -69,7 +78,7 @@ export function viewFor(me, doc) {
   const ids = tenantIds(me, doc), org = (doc.tenants.find(t => t.id === ids[0]) || {}).org;
   delete out.alog;
   // identity papers are only for the people who register guests
-  const slim = d => ['owner', 'front'].includes(me.role) ? {} : { guests: (d.guests || []).map(({ id, name }) => ({ id, name })), dl: [] };
+  const slim = d => ['owner', 'front'].includes(me.role) ? {} : { guests: (d.guests || []).map(({ id, name }) => ({ id, name })), dl: [], cash: [], shift: [] };
   out.tenants = doc.tenants.filter(t => ids.includes(t.id)).map(t => ({ ...t, note: '' }));
   out.data = Object.fromEntries(ids.map(i => [i, { ...doc.data[i], ...slim(doc.data[i]), ev: (doc.data[i].ev || []).filter(e => wants(me, e)) }]));
   out.orgs = (doc.orgs || []).filter(o => o.id === org).map(o => ({ ...o, note: '', src: '', sale: null }));
@@ -79,13 +88,45 @@ export function viewFor(me, doc) {
 }
 
 // ----- what each account may change: start from the stored document, take over only permitted parts -----
-const KEYS = { front: ['book', 'guests', 'gv', 'dl', 'rs', 'blocks', 'seq', 'log', 'dirty'], revenue: ['cal', 'rp', 'mode', 'log', 'dirty'], hk: ['rs', 'log', 'dirty'] };
+const KEYS = { front: ['book', 'guests', 'gv', 'dl', 'cash', 'shift', 'rs', 'blocks', 'seq', 'log', 'dirty'], revenue: ['cal', 'rp', 'mode', 'log', 'dirty'], hk: ['rs', 'log', 'dirty'] };
 
 function checkData(d) {
   if (!d || typeof d !== 'object' || !Array.isArray(d.rooms) || !Array.isArray(d.book) || !d.cal || typeof d.cal !== 'object') throw bad('invalid hotel data');
   // ids and dates end up inside the page's markup: refuse anything but plain values
   const ids = l => (l || []).every(x => x && ID.test(x.id));
   if (![d.rooms, d.book, d.guests, d.rp].every(ids) || !d.book.every(b => DAY.test(b.ci) && DAY.test(b.co) && ID.test(b.ch) && /^[\w-]{0,30}$/.test(b.code || '') && ids(b.pay) && Array.isArray(b.rooms) && (b.occ || []).every(x => x && ID.test(x.g))) || !d.rooms.every(r => Array.isArray(r.units) && r.units.every(u => /^[A-Za-z0-9._\/-]{1,12}$/.test(u)))) throw bad('invalid hotel data');
+}
+// ----- money: entries are added, never edited or removed; time and name come from the signed-in account -----
+const when = t => Number.isFinite(t) && Math.abs(Date.now() - t) < 120e3 ? t : Date.now();
+const amount = (v, min) => { const n = Math.round(Number(v)); if (!Number.isFinite(n) || n < min || n > 1e11) throw bad('Số tiền không hợp lệ'); return n; };
+const txt = (v, n) => String(v ?? '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, n);
+function mergeMoney(me, old, d) {
+  const shifts = old.shift || [], closed = Math.max(0, ...shifts.map(x => x.c || 0));
+  // payments on bookings
+  const was = new Map(); for (const b of old.book) for (const p of b.pay || []) was.set(p.id, p);
+  const now = new Set(); for (const b of d.book) for (const p of b.pay || []) {
+    const o = was.get(p.id); now.add(p.id);
+    if (!o) { p.t = when(p.t); p.by = txt(me.name, 80); continue; }
+    if (me.role === 'front' && o.t && o.t <= closed && ['k', 'a', 'm', 'd'].some(k => o[k] !== p[k])) throw bad('Ca đã chốt: không sửa hoặc xóa được khoản tiền này', 403);
+    for (const k of ['t', 'by']) if (o[k] === undefined) delete p[k]; else p[k] = o[k];
+  }
+  if (me.role === 'front') for (const [id, o] of was) if (o.t && o.t <= closed && !now.has(id)) throw bad('Ca đã chốt: không sửa hoặc xóa được khoản tiền này', 403);
+  // cash book
+  if (old.cash || d.cash) {
+    const O = old.cash || [], ids = new Set(O.map(x => x.id)), N = Array.isArray(d.cash) ? d.cash : [], by = new Map(N.filter(Boolean).map(x => [x.id, x]));
+    d.cash = [...N.filter(x => x && ID.test(x.id) && !ids.has(x.id)).slice(0, 50).map(x => {
+      if (!DAY.test(x.d) || !['in', 'out'].includes(x.k)) throw bad('invalid cash entry');
+      return { id: x.id, t: when(x.t), d: x.d, k: x.k, a: amount(x.a, 1), m: txt(x.m, 30), c: txt(x.c, 40), n: txt(x.n, 200), by: txt(me.name, 80) };
+    }), ...O.map(o => { const n = by.get(o.id); return !o.x && n && n.x && me.role === 'owner' ? { ...o, x: when(n.x), xb: txt(me.name, 80) } : o; })];
+  }
+  // shifts: one open at a time, a closed one is final
+  if (old.shift || d.shift) {
+    const N = new Map((Array.isArray(d.shift) ? d.shift : []).filter(Boolean).map(x => [x.id, x]));
+    const O = shifts.map(o => { const n = N.get(o.id); return o.c || !n || !n.c ? o : { ...o, c: when(n.c), cb: txt(me.name, 80), exp: amount(n.exp, -1e11), cnt: amount(n.cnt, 0), n: txt(n.n, 200) }; });
+    const add = [...N.values()].filter(x => ID.test(x.id) && !shifts.some(o => o.id === x.id));
+    if (add.length > 1 || (add.length && O.some(x => !x.c))) throw bad('Đang có ca chưa chốt', 409);
+    d.shift = [...add.map(x => ({ id: x.id, o: when(x.o), by: txt(me.name, 80), ob: amount(x.ob, 0) })), ...O].slice(0, 2000);
+  }
 }
 function mergeHotel(me, old, neu) {
   if (me.role === 'viewer' || !neu) return old;
@@ -101,17 +142,19 @@ function mergeHotel(me, old, neu) {
     if (me.role === 'owner') { r.on = !!(c.allow && n.on); r.mk = Number.isFinite(n.mk) ? n.mk : c.mk; }
     return [k, r];
   }));
+  for (const k of ['cash', 'shift']) if (!['owner', 'front'].includes(me.role)) { if (k in old) d[k] = old[k]; else delete d[k]; }
   if (old.cx) d.cx = { ...old.cx, ...(neu.cx || {}), url: old.cx.url, token: old.cx.token }; else delete d.cx;
   // log of guest list downloads: append only, always under the real account
   if (old.dl || d.dl) { const seen = new Set((old.dl || []).map(x => x.id)); d.dl = [...(Array.isArray(d.dl) ? d.dl : []).filter(x => x && ID.test(x.id) && !seen.has(x.id)).slice(0, 50).map(x => ({ id: x.id, t: Date.now(), u: me.id, n: me.name, k: String(x.k).slice(0, 4), c: Math.max(0, Math.round(+x.c) || 0) })), ...(old.dl || [])].slice(0, 500); }
   checkData(d);
+  if (me.role === 'owner' || me.role === 'front') mergeMoney(me, old, d);
   if (!Object.entries(d.rs || {}).every(([q, x]) => /^[A-Za-z0-9._\/-]{1,12}$/.test(q) && x && ['clean', 'dirty', 'repair'].includes(x.st))) throw bad('invalid room status');
   d.ev = activity(me, old, d);
   return d;
 }
 async function takePw(u, old, me) {
   // u comes from the browser: ph is 1 (unchanged), null, or a new SHA-256 set by someone allowed to manage this account
-  const keep = { ph: old ? old.ph : null, ...(old && old.must ? { must: 1 } : {}) }; delete u.must; delete u.ph;
+  const keep = { ph: old ? old.ph : null, ...(old && old.must ? { must: 1 } : {}), ...(old && old.tf ? { tf: old.tf } : {}) }; delete u.must; delete u.ph; delete u.tf; delete u.tfa;
   return { ...u, ...keep, ...(u.id !== me.id && u._ph ? { ph: await wrapHash(u._ph), must: 1 } : {}), _ph: undefined };
 }
 async function mergeUsers(me, doc, list, inScope, allow) {

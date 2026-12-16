@@ -2,8 +2,9 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { sha256, safeEqual } from './crypto.mjs';
-import { checkHash, makeSessions, mayLogin, mergeFrom, preHash, viewFor, wrapHash } from './auth.mjs';
+import { makeSealer, sha256, safeEqual } from './crypto.mjs';
+import { backupIndex, checkCode, newBackup, newSecret, uri } from './totp.mjs';
+import { checkHash, makeSessions, mayLogin, mayReset2fa, mergeFrom, needs2fa, preHash, viewFor, wrapHash } from './auth.mjs';
 import { makePush, validSub } from './push.mjs';
 
 const MAX_BODY = 2 * 1024 * 1024;
@@ -22,12 +23,14 @@ function readJson(req, max = MAX_BODY) {
 // Simple in-memory rate limit per token/IP (replace with a shared store when running several instances)
 function limiter(max, windowMs) {
   const hits = new Map();
-  return key => {
+  const hit = key => {
     const now = Date.now(), h = (hits.get(key) || []).filter(t => now - t < windowMs);
     h.push(now); hits.set(key, h);
     if (hits.size > 5000) for (const [k, v] of hits) if (!v.some(t => now - t < windowMs)) hits.delete(k);
     return h.length <= max;
   };
+  hit.undo = key => { const h = hits.get(key); if (h) h.pop(); };       // a correct password does not count as an attempt
+  return hit;
 }
 
 const validState = ({ v, doc: d }) => Number.isInteger(v) && v >= 0 && !!d && typeof d === 'object' && Array.isArray(d.users) && Array.isArray(d.tenants) && !!d.data && typeof d.data === 'object';
@@ -37,9 +40,23 @@ export function createApp({ store, service, config, state }) {
   const badGate = limiter(10, 60_000);
   const tryIp = limiter(20, 300_000), tryUser = limiter(10, 300_000);
   const leadIp = limiter(5, 3600_000), leadAll = limiter(200, 86400_000);
-  const sessions = makeSessions(config.dataKey);
+  const tryCode = limiter(10, 900_000), used = new Map(), pending = new Map();      // used: last accepted time step per account
+  const sealer = makeSealer(config.dataKey), sessions = makeSessions(config.dataKey);
   const push = state && state.subs ? makePush({ state, secret: config.dataKey, contact: /^https:/.test(config.publicUrl || '') ? config.publicUrl : 'https://innsync.vn', send: config.pushSend }) : null;
   const load = async () => { const cur = await state.get(); return { v: cur.v, doc: cur.doc ? JSON.parse(cur.doc) : null }; };
+  // change one account in the newest document, retrying when someone saved in between; fn returns false to stop
+  const editUser = async (id, fn) => {
+    for (let i = 0; i < 6; i++) { const { v, doc } = await load(), u = doc.users.find(x => x.id === id); if (!u || fn(u, doc) === false) return null; if ((await state.put(v, JSON.stringify(doc))).ok) return u; }
+    throw Object.assign(new Error('Dữ liệu vừa thay đổi, hãy thử lại'), { status: 409 });
+  };
+  // a code from the app (each works once) or a backup code (removed when used)
+  const passCode = async (u, code) => {
+    const step = checkCode(sealer.open(u.tf.s), code);
+    if (step) { if (step <= (used.get(u.id) || 0)) return false; used.set(u.id, step); return true; }
+    if (backupIndex(u.id, u.tf.b, code) < 0) return false;
+    let hit = false; await editUser(u.id, x => { const i = x.tf ? backupIndex(x.id, x.tf.b, code) : -1; hit = i >= 0; if (!hit) return false; x.tf.b.splice(i, 1); });
+    return hit;
+  };
   let authOn = false;                                   // becomes true for good once real accounts exist
   const authMode = async () => authOn || (authOn = !!(state && ((await load()).doc || {}).nd));
 
@@ -56,12 +73,59 @@ export function createApp({ store, service, config, state }) {
       const { doc } = await load(), u = doc.users.find(x => x.un === un), ok = await checkHash(preHash(u ? u.id : '-', String(b.pw || '')), u && u.ph);
       console.log(`login ${ok ? 'ok' : 'failed'} ${un.replace(/[^a-z0-9._-]/g, '?')} from ${ip}`);
       if (!ok) return send(res, 401, { error: 'Sai tên đăng nhập hoặc mật khẩu.' });
+      tryIp.undo(ip); tryUser.undo(ip + '|' + un);
       if (u.status === 'locked') return send(res, 403, { error: 'Tài khoản đang bị khóa. Liên hệ quản trị viên Innsync.' });
       if (!mayLogin(u)) return send(res, 403, { error: 'Vai trò này chưa được mở trên hệ thống thật.' });
+      if (u.tf && !sessions.trusted(req, u)) {
+        if (!b.code) return send(res, 200, { step: 'code' });
+        if (!tryCode(u.id)) return send(res, 429, { error: 'Nhập sai mã nhiều lần. Vui lòng thử lại sau 15 phút.' });
+        const pass = await passCode(u, String(b.code).slice(0, 20));
+        console.log(`login code ${pass ? 'ok' : 'failed'} ${u.un} from ${ip}`);
+        if (!pass) return send(res, 401, { step: 'code', error: 'Mã không đúng hoặc đã dùng. Hãy chờ mã mới rồi thử lại.' });
+        return send(res, 200, { ok: true }, { 'Set-Cookie': b.trust === true ? [sessions.cookie(u), sessions.trust(u)] : sessions.cookie(u) });
+      }
       return send(res, 200, { ok: true }, { 'Set-Cookie': sessions.cookie(u) });
     }
     const cur = await load(), me = sessions.user(req, cur.doc);
     if (!me) return send(res, 401, { login: true });
+    if (path === '/api/2fa') {
+      if (method === 'GET') return send(res, 200, { on: !!me.tf, left: me.tf ? me.tf.b.length : 0, required: needs2fa(me, cur.doc), name: me.name, un: me.un });
+      if (method !== 'POST') return send(res, 405, { error: 'method not allowed' });
+      if (!allow('2fa|' + me.id)) return send(res, 429, { error: 'too many requests' });
+      const b = await readJson(req, 4096), wrong = () => send(res, 400, { error: 'Mã không đúng hoặc đã dùng. Hãy chờ mã mới rồi thử lại.' }), slow = () => send(res, 429, { error: 'Nhập sai mã nhiều lần. Vui lòng thử lại sau 15 phút.' });
+      if (b.op === 'start') {
+        if (me.tf) return send(res, 400, { error: 'Xác thực hai lớp đã bật' });
+        const p = pending.get(me.id), s = p && p.t > Date.now() - 900_000 ? p.s : newSecret();     // same key when the page is reloaded
+        pending.set(me.id, { s, t: Date.now() }); return send(res, 200, { secret: s, uri: uri(s, me.un) });
+      }
+      if (b.op === 'on') {
+        const p = pending.get(me.id); if (!p || p.t < Date.now() - 900_000 || me.tf) return send(res, 400, { error: 'Phiên thiết lập đã hết hạn, hãy tải lại trang' });
+        if (!tryCode(me.id)) return slow();
+        const step = checkCode(p.s, b.code); if (!step) return wrong();
+        const bk = newBackup(me.id), u = await editUser(me.id, x => { if (x.tf) return false; x.tf = { s: sealer.seal(p.s), b: bk.hashes, at: Date.now() }; });
+        if (!u) return send(res, 400, { error: 'Xác thực hai lớp đã bật' });
+        used.set(me.id, step); pending.delete(me.id); console.log(`2fa on ${me.un}`);
+        return send(res, 200, { codes: bk.codes }, { 'Set-Cookie': sessions.cookie(u) });
+      }
+      if (b.op === 'codes' || b.op === 'off') {
+        if (!me.tf) return send(res, 400, { error: 'Xác thực hai lớp chưa bật' });
+        if (b.op === 'off' && needs2fa(me, cur.doc)) return send(res, 403, { error: 'Tài khoản này bắt buộc dùng xác thực hai lớp' });
+        if (!tryCode(me.id)) return slow();
+        if (!await passCode(me, String(b.code || '').slice(0, 20))) return wrong();
+        const bk = newBackup(me.id), u = await editUser(me.id, x => { if (!x.tf) return false; if (b.op === 'off') delete x.tf; else x.tf.b = bk.hashes; });
+        if (!u) return send(res, 400, { error: 'Xác thực hai lớp chưa bật' });
+        console.log(`2fa ${b.op} ${me.un}`);
+        return send(res, 200, b.op === 'off' ? { ok: true } : { codes: bk.codes }, { 'Set-Cookie': sessions.cookie(u) });
+      }
+      if (b.op === 'reset') {
+        if (needs2fa(me, cur.doc) && !me.tf) return send(res, 403, { setup2: true });
+        const t = cur.doc.users.find(x => x.id === b.id); if (!t || !mayReset2fa(me, t, cur.doc)) return send(res, 403, { error: 'Bạn không có quyền' });
+        await editUser(t.id, x => { if (!x.tf) return false; delete x.tf; }); console.log(`2fa reset ${t.un} by ${me.un}`);
+        return send(res, 200, { ok: true });
+      }
+      return send(res, 400, { error: 'invalid request' });
+    }
+    if (needs2fa(me, cur.doc) && !me.tf) return send(res, 403, { setup2: true, error: 'Cần thiết lập xác thực hai lớp' });   // nothing else until it is set up
     if (path === '/api/password' && method === 'POST') {
       const b = await readJson(req, 4096), pw = String(b.new || '');
       if (!tryUser(clientIp(req) + '|pw|' + me.id)) return send(res, 429, { error: 'Nhập sai nhiều lần. Vui lòng thử lại sau 5 phút.' });
@@ -111,7 +175,7 @@ export function createApp({ store, service, config, state }) {
   const clientIp = req => (config.trustProxy && String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()) || req.socket.remoteAddress;
   const bearer = req => (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
 
-  return createServer(async (req, res) => {
+  const server = createServer(async (req, res) => {
     try {
       const url = new URL(req.url, 'http://x'), path = url.pathname, method = req.method;
       if (method === 'OPTIONS') return send(res, 204, {});
@@ -130,7 +194,7 @@ export function createApp({ store, service, config, state }) {
       }
 
       // --- real accounts: server-side login, no site password ---
-      const auth = (path in STATIC || /^\/api\/(state|login|logout|password|push|leads)$/.test(path)) && await authMode();
+      const auth = (path in STATIC || /^\/api\/(state|login|logout|password|push|leads|2fa)$/.test(path)) && await authMode();
       if (auth && path.startsWith('/api/')) return await authApi(req, res, path, method, url);
 
       // --- web app + shared state (demo accounts only: gated by SITE_PASSWORD) ---
@@ -211,4 +275,6 @@ export function createApp({ store, service, config, state }) {
       send(res, status, { error: status >= 500 ? 'internal error' : e.message });
     }
   });
+  server.twoStep = { used };                            // for tests: a code can otherwise be used only once per 30 seconds
+  return server;
 }

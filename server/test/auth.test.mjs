@@ -6,6 +6,7 @@ import { createApp } from '../src/app.mjs';
 import { sqliteState } from '../src/state.mjs';
 import { replaceDemoAccounts, resetPassword } from '../src/accounts.mjs';
 import { preHash } from '../src/auth.mjs';
+import { codeAt, checkCode } from '../src/totp.mjs';
 
 const hotel = g => ({ rooms: [{ id: 'r1', name: 'Deluxe', base: 1000000, units: ['101'], total: 1 }], book: [{ id: 'b1', guest: g, ci: '2026-12-20', co: '2026-12-21', ch: 'direct', rooms: [] }], cal: {}, guests: [], rp: [], rs: {}, map: { x: 1 }, log: [],
   ch: { booking: { on: false, allow: true, mk: 0, last: '' }, agoda: { on: false, allow: false, mk: 0, last: '' } }, cx: { url: 'https://x', token: 'isy_secret_' + g, last: '' } });
@@ -15,13 +16,24 @@ const demo = () => ({ users: [{ id: 'u0', un: 'admin', name: 'A', role: 'admin',
 const sent = [];
 const st = sqliteState(':memory:');
 const app = createApp({ store: null, service: null, state: st, config: { corsOrigin: '*', channexKey: '', sitePassword: 'gate', webRoot: new URL('../../', import.meta.url).pathname, dataKey: 'k'.repeat(40), pushSend: async (sub, body) => { if (/gone/.test(sub.endpoint)) throw Object.assign(new Error('gone'), { statusCode: 410 }); sent.push([sub.endpoint.split('/').pop(), JSON.parse(body)]); } } });
+const app2fa = app.twoStep;
 await new Promise(r => app.listen(0, '127.0.0.1', r));
 const base = 'http://127.0.0.1:' + app.address().port;
 after(() => app.close());
 
 let n = 0, pw = {};
 const call = (m, p, body, cookie, h = {}) => fetch(base + p, { method: m, headers: { 'Content-Type': 'application/json', ...(cookie ? { Cookie: cookie } : {}), ...h }, body: body && JSON.stringify(body) });
-const login = async (un, p) => { const r = await call('POST', '/api/login', { un, pw: p }); return { status: r.status, cookie: (r.headers.get('set-cookie') || '').split(';')[0], raw: r.headers.get('set-cookie') || '' }; };
+// signs in the way a person does: sets up two-step login when asked, later sends a code (codes are single use, so tests look ahead with a fake clock step)
+const seed = {}, step = {};
+const nextCode = un => { const s = Math.floor(Date.now() / 30000); app2fa.used.clear(); return codeAt(seed[un], s); };
+const login = async (un, p) => {
+  let r = await call('POST', '/api/login', { un, pw: p });
+  if (r.status === 200 && (await r.clone().json()).step) r = await call('POST', '/api/login', { un, pw: p, code: nextCode(un) });
+  else if (r.status === 200) {
+    const c = (r.headers.get('set-cookie') || '').split(';')[0], i = await (await call('GET', '/api/2fa', null, c)).json();
+    if (i.required && !i.on) { seed[un] = (await (await call('POST', '/api/2fa', { op: 'start' }, c)).json()).secret; r = await call('POST', '/api/2fa', { op: 'on', code: nextCode(un) }, c); }
+  }
+  return { status: r.status, cookie: (r.headers.get('set-cookie') || '').split(';')[0], raw: r.headers.get('set-cookie') || '' }; };
 const get = async c => (await call('GET', '/api/state', null, c)).json();
 const put = async (c, v, doc) => (await call('PUT', '/api/state', { v, doc }, c)).status;
 const stored = async () => JSON.parse((await st.get()).doc);
@@ -154,6 +166,63 @@ test('trial requests: consent needed, bots ignored, only admins read and delete 
   assert.equal((await (await call('POST', '/api/leads', { remove: l.id }, adm)).json()).leads.length, 0);
   for (let i = 0; i < 4; i++) await post(ok); assert.equal(await post(ok), 429);
   await st.leads.purge(Date.now() + 1000); assert.equal((await st.leads.list()).length, 0);
+});
+
+test('two-step login: RFC vectors, required for owner and front desk, single use, backup codes, trusted device, reset', async () => {
+  const S = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ'; for (const [t, c] of [[59, '287082'], [1111111109, '081804'], [2000000000, '279037']]) assert.ok(checkCode(S, c, t * 1000));
+  assert.equal(checkCode(S, '287082', 200e3), 0);
+  const T = [], s2 = sqliteState(':memory:'), doc = demo(); doc.nd = 1; doc.users = [];
+  const { wrapHash } = await import('../src/auth.mjs'); for (const [id, un, role, t, org] of [['o', 'own', 'owner', null, 'o1'], ['f', 'desk', 'front', 't1', null], ['h', 'keep', 'hk', 't1', null], ['a', 'adm', 'admin', '*', null], ['o2', 'own2', 'owner', null, 'o2']]) doc.users.push({ id, un, name: un, role, t, org, status: 'active', ph: await wrapHash(preHash(id, 'Pass-1234')) });
+  await s2.put(0, JSON.stringify(doc));
+  const a2 = createApp({ store: null, service: null, state: s2, config: { corsOrigin: '*', channexKey: '', webRoot: '/', trustProxy: true, dataKey: 'z'.repeat(40) } }); await new Promise(r => a2.listen(0, '127.0.0.1', r)); T.push(a2);
+  const b2 = 'http://127.0.0.1:' + a2.address().port, C = (m, p, b, c) => fetch(b2 + p, { method: m, headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.0.0.' + (++n % 250), ...(c ? { Cookie: c } : {}) }, body: b && JSON.stringify(b) });
+  const ck = r => r.headers.getSetCookie().map(x => x.split(';')[0]).join('; '), LG = (un, x = {}) => C('POST', '/api/login', { un, pw: 'Pass-1234', ...x });
+  try {
+    const keep = ck(await LG('keep')); assert.equal((await C('GET', '/api/state', null, keep)).status, 200);                  // housekeeping: not required
+    const c0 = ck(await LG('own')); let r = await C('GET', '/api/state', null, c0); assert.equal(r.status, 403); assert.equal((await r.json()).setup2, true);
+    for (const [m, p] of [['PUT', '/api/state'], ['POST', '/api/password'], ['GET', '/api/push']]) assert.equal((await C(m, p, m === 'GET' ? null : {}, c0)).status, 403);
+    const { secret } = await (await C('POST', '/api/2fa', { op: 'start' }, c0)).json(), code = (d = 0) => codeAt(secret, Math.floor(Date.now() / 30000) + d);
+    assert.equal((await C('POST', '/api/2fa', { op: 'on', code: '000000' === code() ? '111111' : '000000' }, c0)).status, 400);
+    r = await C('POST', '/api/2fa', { op: 'on', code: code(-1) }, c0); const { codes } = await r.json(), c1 = ck(r); assert.equal(codes.length, 8);
+    assert.equal((await C('GET', '/api/state', null, c0)).status, 401); r = await C('GET', '/api/state', null, c1); assert.equal(r.status, 200);
+    const body = await r.text(), raw = (await s2.get()).doc; assert.ok(!body.includes(secret) && !raw.includes(secret) && !codes.some(x => raw.includes(x))); assert.ok(!/"tf":/.test(body)); assert.match(body, /"tfa":1/);
+    assert.deepEqual(await (await LG('own')).json(), { step: 'code' }); assert.equal((await LG('own')).headers.get('set-cookie'), null);
+    assert.equal((await LG('own', { code: code(-1) })).status, 401);                                                          // already used during setup
+    r = await LG('own', { code: code(), trust: true }); assert.equal(r.status, 200); const tr = ck(r).split('; ').find(x => x.startsWith('__Host-isyt'));
+    assert.equal((await LG('own', { code: code() })).status, 401);                                                            // replay
+    r = await C('POST', '/api/login', { un: 'own', pw: 'Pass-1234' }, tr); assert.deepEqual(await r.json(), { ok: true });       // trusted device
+    assert.equal((await C('POST', '/api/login', { un: 'own', pw: 'bad' }, tr)).status, 401); assert.deepEqual(await (await C('POST', '/api/login', { un: 'own', pw: 'Pass-1234' }, tr.slice(0, -2) + 'xx')).json(), { step: 'code' });
+    assert.equal((await LG('own', { code: codes[0].toUpperCase() })).status, 200); assert.equal((await LG('own', { code: codes[0] })).status, 401);
+    // saving the document neither shows nor loses the second step; nobody can slip one in
+    let g = await (await C('GET', '/api/state', null, c1)).json(); g.doc.users.forEach(u => { u.tf = { s: 'x', b: [], at: 1 }; }); g.doc.data.t1.f2 = 0; assert.equal((await C('PUT', '/api/state', { v: g.v, doc: g.doc }, c1)).status, 200);
+    let d = JSON.parse((await s2.get()).doc); assert.equal(d.users.find(u => u.id === 'o').tf.b.length, 7); assert.equal(d.users.find(u => u.id === 'f').tf, undefined);
+    const f = ck(await LG('desk')); assert.equal((await C('GET', '/api/state', null, f)).status, 200);                         // owner switched it off for the desk
+    assert.equal((await C('POST', '/api/2fa', { op: 'reset', id: 'o' }, f)).status, 403); assert.equal((await C('POST', '/api/2fa', { op: 'off', code: codes[1] }, c1)).status, 403);
+    const o2 = ck(await LG('own2')); assert.equal((await C('POST', '/api/2fa', { op: 'reset', id: 'f' }, o2)).status, 403);
+    const { reset2fa } = await import('../src/accounts.mjs'); assert.equal(await reset2fa(s2, 'own'), true); assert.equal((await C('GET', '/api/state', null, c1)).status, 401);
+    assert.equal((await (await C('POST', '/api/login', { un: 'own', pw: 'Pass-1234' }, tr)).json()).ok, true);
+    let last; const c3 = ck(await LG('own')); await C('POST', '/api/2fa', { op: 'start' }, c3); for (let i = 0; i < 11; i++) last = await C('POST', '/api/2fa', { op: 'on', code: '12' }, c3); assert.equal(last.status, 429);
+  } finally { for (const x of T) x.close(); }
+});
+
+test('cash book and shifts: append only, real name, closed shifts final, only for owner and front desk', async () => {
+  const h = { rooms: [], book: [{ id: 'b1', ci: '2026-12-16', co: '2026-12-17', ch: 'direct', rooms: [], pay: [{ id: 'p0', k: 'dep', a: 5, m: 'Tiền mặt', d: '2026-12-16' }] }], cal: {}, guests: [], rp: [] };
+  let doc = { tenants: [{ id: 't1', org: 'o1' }], orgs: [], users: [], data: { t1: h } };
+  const as = r => ({ id: 'x' + r, name: 'N ' + r, role: r, t: 't1', org: r === 'owner' ? 'o1' : null });
+  const go = async (r, f) => { const n = structuredClone(viewFor(as(r), doc)); f(n.data.t1); doc = await mergeFrom(as(r), doc, n); return doc.data.t1; };
+  const E = (id, x = {}) => ({ id, t: 1, d: '2026-12-16', k: 'out', a: 1000.4, m: 'Tiền mặt', c: 'Khác', n: '<b>hi', by: 'Boss', ...x });
+  let d = await go('front', x => { x.cash = [E('c1')]; x.shift = [{ id: 's1', o: 5, ob: 100, by: 'zz' }]; x.book[0].pay.push({ id: 'p1', k: 'pay', a: 9, m: 'Tiền mặt', d: '2026-12-16', t: 3, by: 'Boss' }); });
+  assert.equal(d.cash[0].by, 'N front'); assert.equal(d.cash[0].a, 1000); assert.ok(Date.now() - d.cash[0].t < 5000 && !/</.test(d.cash[0].n)); assert.equal(d.shift[0].by, 'N front');
+  assert.equal(d.book[0].pay[1].by, 'N front'); assert.ok(d.book[0].pay[1].t > 1e12); assert.equal(d.book[0].pay[0].t, undefined);
+  d = await go('front', x => { x.cash = [E('c2', { k: 'in' })]; }); assert.deepEqual(d.cash.map(x => x.id), ['c2', 'c1']);                    // removing has no effect
+  d = await go('front', x => { x.cash[1].a = 1; x.cash[1].x = 5; }); assert.deepEqual([d.cash[1].a, d.cash[1].x], [1000, undefined]);
+  await assert.rejects(go('front', x => x.shift.unshift({ id: 's2', o: 1, ob: 0 })), /chưa chốt/); await assert.rejects(go('front', x => x.cash.unshift(E('c3', { a: -5 }))), /Số tiền/);
+  d = await go('front', x => { Object.assign(x.shift[0], { c: Date.now(), exp: 109, cnt: 100, n: 'thiếu', ob: 999 }); }); assert.deepEqual([d.shift[0].ob, d.shift[0].cnt, d.shift[0].cb], [100, 100, 'N front']);
+  d = await go('front', x => { x.shift[0].cnt = 5; }); assert.equal(d.shift[0].cnt, 100);
+  await assert.rejects(go('front', x => x.book[0].pay.pop()), /Ca đã chốt/); await assert.rejects(go('front', x => { x.book[0].pay[1].a = 1; }), /Ca đã chốt/);
+  d = await go('front', x => { x.book[0].pay.shift(); x.shift.unshift({ id: 's2', o: 1, ob: 100 }); }); assert.equal(d.shift.length, 2);
+  d = await go('owner', x => { x.cash[0].x = 1; }); assert.equal(d.cash[0].xb, 'N owner');
+  for (const r of ['hk', 'revenue', 'viewer']) { assert.deepEqual(viewFor(as(r), doc).data.t1.cash, []); d = await go(r, x => { x.cash = []; x.shift = []; }); assert.equal(d.cash.length, 2); assert.equal(d.shift.length, 2); }
 });
 
 test('repeated wrong passwords are slowed down', async () => {

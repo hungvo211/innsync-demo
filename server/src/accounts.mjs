@@ -1,6 +1,7 @@
 // Account maintenance, run on the server (passwords are printed once in the terminal, only hashes are stored):
 //   docker compose exec app node src/accounts.mjs replace-demo      remove the demo accounts, create 2 SaaS admins + 1 hotel owner
 //   docker compose exec app node src/accounts.mjs reset <username>  new initial password for one account
+//   docker compose exec app node src/accounts.mjs reset2 <username> remove two-step login (lost phone); it is set up again at the next login
 import { randomBytes, randomInt } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { preHash, wrapHash } from './auth.mjs';
@@ -43,6 +44,12 @@ export const resetPassword = (state, un) => edit(state, async d => {
   return setPw(u);
 });
 
+export const reset2fa = (state, un) => edit(state, async d => {
+  const u = d.users.find(x => x.un === un);
+  if (!u) throw new Error(`Khong co tai khoan ${un}`);
+  const had = !!u.tf; delete u.tf; return had;
+});
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const { loadConfig } = await import('./config.mjs'), { openState } = await import('./state.mjs');
   const state = await openState(loadConfig());
@@ -55,6 +62,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       console.log('\nDa xoa cac tai khoan demo cu. Moi tai khoan phai doi mat khau o lan dang nhap dau tien.');
       if (r.kept.length) console.log('Giu nguyen cac tai khoan ban tu tao: ' + r.kept.join(', '));
     } else if (cmd === 'reset' && un) console.log(`Mat khau ban dau moi cua ${un}: ${await resetPassword(state, un)}`);
-    else { console.error('Dung: node src/accounts.mjs replace-demo | reset <ten dang nhap>'); process.exitCode = 1; }
+    else if (cmd === 'reset2' && un) console.log(await reset2fa(state, un) ? `Da go xac thuc hai lop cua ${un}. Lan dang nhap toi se thiet lap lai.` : `${un} chua bat xac thuc hai lop.`);
+    else { console.error('Dung: node src/accounts.mjs replace-demo | reset <ten dang nhap> | reset2 <ten dang nhap>'); process.exitCode = 1; }
   } catch (e) { console.error('LOI: ' + e.message); process.exitCode = 1; } finally { await state.close(); }
 }
