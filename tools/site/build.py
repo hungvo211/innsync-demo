@@ -32,7 +32,7 @@ CSS+="""html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}body{margin:0;
 a{color:#0F4C5C}a:hover{color:#1B9AA0}h1,h2,h3{font-family:"Plus Jakarta Sans",sans-serif;margin:0}a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #F2A93B;outline-offset:2px}
 img{background:#EAF3F3}.hp{position:absolute;left:-9999px}#lm{margin:0;font-size:15px;line-height:1.5;color:#fff}#lm.ok{background:#1a7f4b;padding:14px;border-radius:10px}#lm.er{background:#8c1d18;padding:14px;border-radius:10px}
 .doc{max-width:760px;margin:0 auto;padding:24px 24px 80px;line-height:1.7}.doc h1{font-size:34px;color:#0F4C5C;margin:24px 0 8px}.doc h2{font-size:21px;color:#0F4C5C;margin:32px 0 8px}.doc li{margin:6px 0}
-@media(max-width:700px){h2{font-size:28px!important}header nav{gap:14px!important;font-size:14px!important}header nav a.x{display:none}section{scroll-margin-top:8px}#dang-ky>div{padding:28px 22px!important}section>div{padding-top:48px!important;padding-bottom:48px!important}#tinh-nang>div,#goi-cuoc>div,#demo>div{padding:0!important}}
+@media(max-width:700px){h2{font-size:28px!important}header nav{gap:14px!important;font-size:14px!important}header nav a.x{display:none}section{scroll-margin-top:8px}#dang-ky>div{padding:28px 22px!important}section>div{padding-top:48px!important;padding-bottom:48px!important}#tinh-nang>div,#goi-cuoc>div,#demo>div,#uu-dai>div{padding:0!important}#uu-dai>div[data-until]{padding:28px 20px!important;gap:24px!important}#uu-dai table{font-size:14px!important}#uu-dai td:nth-child(2),#uu-dai th:nth-child(2){padding-left:6px!important;padding-right:6px!important}#uu-dai td:last-child,#uu-dai th:last-child{padding-left:6px!important}#uu-dai>div>div{flex-basis:100%!important}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 """
 def page(lang,path,title,desc,inner):
@@ -69,7 +69,9 @@ for lang,p in(('vi','privacy/index.html'),('en','en/privacy/index.html')):
     t='Privacy policy – Innsync' if lang=='en' else 'Chính sách bảo mật – Innsync'
     w(p,page(lang,'privacy/',t,t,f'<header class="doc" style="display:flex;justify-content:space-between;align-items:center;padding-bottom:0">{logo.replace("#top",home)}{sw}</header>\n<main class="doc">{txt}</main>'))
 w('site.css',CSS)
-w('site.js',"""// Trial request form
+w('site.js',"""// Offers disappear by themselves after their last day (Vietnam time)
+document.querySelectorAll('[data-until]').forEach(function(e){if(Date.now()>=Date.parse(e.getAttribute('data-until')+'T23:59:59+07:00'))e.remove()});
+// Trial request form
 (function(){var f=document.getElementById('lead');if(!f)return;var en=document.documentElement.lang=='en',m=document.getElementById('lm'),b=f.querySelector('button');
 var T=en?{ok:'Thank you. We have received your request and will contact you soon.',wait:'Sending...',rate:'Too many requests. Please call or email us.',bad:'Please check the property name, email and phone number.',err:'Could not send. Please try again, or call or email us.'}:{ok:'Cảm ơn bạn. Chúng tôi đã nhận đăng ký và sẽ sớm liên hệ.',wait:'Đang gửi...',rate:'Gửi quá nhiều lần. Vui lòng gọi điện hoặc gửi email cho chúng tôi.',bad:'Vui lòng kiểm tra tên cơ sở, email và số điện thoại.',err:'Chưa gửi được. Vui lòng thử lại, hoặc gọi điện, gửi email cho chúng tôi.'};
 function say(t,c){m.textContent=t;m.className=c}
