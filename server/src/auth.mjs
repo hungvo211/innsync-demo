@@ -68,8 +68,10 @@ export function viewFor(me, doc) {
   if (me.role === 'admin') return { ...out, users: doc.users.map(u => noHash(u, me)) };
   const ids = tenantIds(me, doc), org = (doc.tenants.find(t => t.id === ids[0]) || {}).org;
   delete out.alog;
+  // identity papers are only for the people who register guests
+  const slim = d => ['owner', 'front'].includes(me.role) ? {} : { guests: (d.guests || []).map(({ id, name }) => ({ id, name })), dl: [] };
   out.tenants = doc.tenants.filter(t => ids.includes(t.id)).map(t => ({ ...t, note: '' }));
-  out.data = Object.fromEntries(ids.map(i => [i, { ...doc.data[i], ev: (doc.data[i].ev || []).filter(e => wants(me, e)) }]));
+  out.data = Object.fromEntries(ids.map(i => [i, { ...doc.data[i], ...slim(doc.data[i]), ev: (doc.data[i].ev || []).filter(e => wants(me, e)) }]));
   out.orgs = (doc.orgs || []).filter(o => o.id === org).map(o => ({ ...o, note: '', src: '', sale: null }));
   out.inv = me.role === 'owner' ? (doc.inv || []).filter(x => ids.includes(x.t)) : [];
   out.users = doc.users.filter(u => u.id === me.id || ids.includes(u.t) || (me.role === 'owner' && u.role === 'owner' && u.org === me.org)).map(u => noHash(u, me));
@@ -77,13 +79,13 @@ export function viewFor(me, doc) {
 }
 
 // ----- what each account may change: start from the stored document, take over only permitted parts -----
-const KEYS = { front: ['book', 'guests', 'gv', 'rs', 'blocks', 'seq', 'log', 'dirty'], revenue: ['cal', 'rp', 'mode', 'log', 'dirty'], hk: ['rs', 'log', 'dirty'] };
+const KEYS = { front: ['book', 'guests', 'gv', 'dl', 'rs', 'blocks', 'seq', 'log', 'dirty'], revenue: ['cal', 'rp', 'mode', 'log', 'dirty'], hk: ['rs', 'log', 'dirty'] };
 
 function checkData(d) {
   if (!d || typeof d !== 'object' || !Array.isArray(d.rooms) || !Array.isArray(d.book) || !d.cal || typeof d.cal !== 'object') throw bad('invalid hotel data');
   // ids and dates end up inside the page's markup: refuse anything but plain values
   const ids = l => (l || []).every(x => x && ID.test(x.id));
-  if (![d.rooms, d.book, d.guests, d.rp].every(ids) || !d.book.every(b => DAY.test(b.ci) && DAY.test(b.co) && ID.test(b.ch) && /^[\w-]{0,30}$/.test(b.code || '') && ids(b.pay) && Array.isArray(b.rooms)) || !d.rooms.every(r => Array.isArray(r.units) && r.units.every(u => /^[A-Za-z0-9._\/-]{1,12}$/.test(u)))) throw bad('invalid hotel data');
+  if (![d.rooms, d.book, d.guests, d.rp].every(ids) || !d.book.every(b => DAY.test(b.ci) && DAY.test(b.co) && ID.test(b.ch) && /^[\w-]{0,30}$/.test(b.code || '') && ids(b.pay) && Array.isArray(b.rooms) && (b.occ || []).every(x => x && ID.test(x.g))) || !d.rooms.every(r => Array.isArray(r.units) && r.units.every(u => /^[A-Za-z0-9._\/-]{1,12}$/.test(u)))) throw bad('invalid hotel data');
 }
 function mergeHotel(me, old, neu) {
   if (me.role === 'viewer' || !neu) return old;
@@ -100,6 +102,8 @@ function mergeHotel(me, old, neu) {
     return [k, r];
   }));
   if (old.cx) d.cx = { ...old.cx, ...(neu.cx || {}), url: old.cx.url, token: old.cx.token }; else delete d.cx;
+  // log of guest list downloads: append only, always under the real account
+  if (old.dl || d.dl) { const seen = new Set((old.dl || []).map(x => x.id)); d.dl = [...(Array.isArray(d.dl) ? d.dl : []).filter(x => x && ID.test(x.id) && !seen.has(x.id)).slice(0, 50).map(x => ({ id: x.id, t: Date.now(), u: me.id, n: me.name, k: String(x.k).slice(0, 4), c: Math.max(0, Math.round(+x.c) || 0) })), ...(old.dl || [])].slice(0, 500); }
   checkData(d);
   if (!Object.entries(d.rs || {}).every(([q, x]) => /^[A-Za-z0-9._\/-]{1,12}$/.test(q) && x && ['clean', 'dirty', 'repair'].includes(x.st))) throw bad('invalid room status');
   d.ev = activity(me, old, d);

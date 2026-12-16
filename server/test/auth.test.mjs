@@ -1,4 +1,5 @@
 // Real accounts: demo replacement, server-side login, and what each role may read and change.
+import { viewFor, mergeFrom } from '../src/auth.mjs';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp } from '../src/app.mjs';
@@ -157,4 +158,18 @@ test('trial requests: consent needed, bots ignored, only admins read and delete 
 
 test('repeated wrong passwords are slowed down', async () => {
   let last; for (let i = 0; i < 11; i++) last = await login('chu.demo', 'x' + i); assert.equal(last.status, 429);
+});
+
+test('identity papers: only owner and front desk receive them; download log is append-only under the real account', () => {
+  const g = { id: 'g1', name: 'Khach Mau', phone: '0900000000', nat: 'VN', idn: '000000000001', dob: '1990-01-01' };
+  const doc = { tenants: [{ id: 't1', org: 'o1' }], orgs: [], inv: [], users: [], data: { t1: { rooms: [{ id: 'r1', units: ['101'] }], book: [], cal: {}, guests: [g], dl: [{ id: 'd1', t: 1, u: 'u1', n: 'A', k: 'vn', c: 1 }] } } };
+  const as = role => ({ id: 'x' + role, name: 'N ' + role, role, t: 't1', org: role === 'owner' ? 'o1' : null });
+  for (const r of ['hk', 'revenue', 'viewer']) { const d = viewFor(as(r), doc).data.t1; assert.deepEqual(d.guests, [{ id: 'g1', name: 'Khach Mau' }]); assert.deepEqual(d.dl, []); }
+  for (const r of ['owner', 'front']) assert.equal(viewFor(as(r), doc).data.t1.guests[0].idn, g.idn);
+  return Promise.all(['hk', 'front'].map(async r => {
+    const neu = structuredClone(viewFor(as(r), doc)); if (r === 'front') neu.data.t1.dl = [{ id: 'd2', t: 5, u: 'zz', n: 'Someone else', k: 'nn', c: 2 }];
+    const d = (await mergeFrom(as(r), doc, neu)).data.t1;
+    assert.equal(d.guests[0].idn, g.idn);
+    assert.deepEqual(d.dl.map(x => [x.id, x.n]), r === 'front' ? [['d2', 'N front'], ['d1', 'A']] : [['d1', 'A']]);
+  }));
 });
