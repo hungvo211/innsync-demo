@@ -8,10 +8,12 @@ export function validSub(s) {
   try { const u = new URL(s.endpoint); return u.protocol === 'https:' && !u.port && HOSTS.test(u.hostname) && s.endpoint.length < 1000 && /^[\w-]{80,100}=?$/.test(s.keys.p256dh) && /^[\w-]{16,30}={0,2}$/.test(s.keys.auth); } catch { return false; }
 }
 const ST = { vi: { dirty: 'Chưa dọn', clean: 'Đã dọn', repair: 'Cần sửa chữa' }, en: { dirty: 'Not cleaned', clean: 'Clean', repair: 'Needs repair' } };
+const num = v => Number(v || 0).toLocaleString('vi-VN') + '₫';
 export function message(e, role, hotel, lang = 'vi') {
   const en = lang === 'en', room = en ? 'Room' : 'Phòng', m = (e.m || []).join(', '), L = en ? { new: 'New booking', cancel: 'Booking cancelled', restore: 'Booking restored', in: 'Checked in', out: 'Checked out' } : { new: 'Đặt phòng mới', cancel: 'Hủy đặt phòng', restore: 'Khôi phục đặt phòng', in: 'Nhận phòng', out: 'Trả phòng' };
   // notes may name a guest, so the text itself stays inside the app
   const hk = e.r === 'hk', T = { msg: e.q === 'chk' ? (en ? `Please check the minibar in room ${m}` : `Nhờ kiểm minibar phòng ${m}`) : en ? `Room ${m}: new note from ${hk ? 'housekeeping' : 'the front desk'}` : `Phòng ${m}: ghi chú mới từ ${hk ? 'buồng phòng' : 'lễ tân'}`,
+    ...Object.fromEntries([['px', 'Room price changed', 'Đổi tiền phòng'], ['ask', 'Price approval needed', 'Cần duyệt giá'], ['pok', 'New price approved', 'Đã duyệt giá'], ['pno', 'Price request declined', 'Không duyệt giá']].map(([k, a, b]) => [k, `${en ? a : b} ${e.c || ''}${e.k === 'pno' ? '' : `: ${num(e.f)} → ${num(e.z)}`}`])),
     chk: `${room} ${m}: ${en ? 'minibar checked' : 'đã kiểm minibar'}${e.x ? ', ' + e.x : en ? ', nothing used' : ', không dùng gì'}`, bn: en ? `Room ${m}: guest request updated` : `Phòng ${m}: ghi chú của khách vừa đổi` };
   const title = T[e.k] ? T[e.k] : e.k === 'rs' ? `${room} ${m}: ${ST[en ? 'en' : 'vi'][e.s] || ''}` : role === 'hk' ? (en ? `Room ${m} checked out, needs cleaning` : `Phòng ${m} đã trả, cần dọn`) : `${L[e.k] || 'Innsync'} ${e.c || ''}`.trim();
   return { id: e.id, title, body: [!['rs', 'msg', 'chk', 'bn'].includes(e.k) && role !== 'hk' && m ? room + ' ' + m : '', e.by, hotel].filter(Boolean).join(' · ') };

@@ -1,5 +1,6 @@
 // Server-side login, sessions and permissions for the shared CMS state.
 // Active as soon as the stored document has nd=1 (demo accounts replaced by accounts.mjs); before that the SITE_PASSWORD gate applies.
+import { price } from './price.mjs';
 import { createHash, createHmac, randomBytes, scrypt as scryptCb } from 'node:crypto';
 import { promisify } from 'node:util';
 import { safeEqual } from './crypto.mjs';
@@ -59,6 +60,9 @@ function activity(me, old, neu) {
     const o = was.get(b.id), x = { b: b.id, c: b.code || '', m: b.rooms.map(q => String((q && q.u) || '')).filter(Boolean).slice(0, 20) };
     if (!o) { if (b.st !== 'x') add('new', x); continue; }
     if (me.role !== 'hk' && b.st !== 'x' && b.note && (o.note || '') !== b.note && x.m.length && b.ph !== 'out' && b.ci <= vnDay()) add('bn', x);
+    const pk = new Set((o.pl || []).map(p => p.id));
+    for (const p of b.pl || []) if (!pk.has(p.id) && (['set', 'ok', 'no'].includes(p.k) || (p.k === 'std' && p.z < p.a))) add(p.k === 'ok' ? 'pok' : p.k === 'no' ? 'pno' : 'px', { ...x, f: p.a, z: p.z, n: p.n });
+    if (b.ask && (!o.ask || o.ask.id !== b.ask.id)) add('ask', { ...x, f: Math.round(+b.total) || 0, z: b.ask.a, n: b.ask.n });
     if (o.st !== b.st) add(b.st === 'x' ? 'cancel' : 'restore', x);
     if ((o.ph || '') !== (b.ph || '') && (b.ph === 'in' || b.ph === 'out')) { if (b.ph === 'out' && b.debt) x.d = Math.round(+b.debt.a) || 0; add(b.ph, x); if (b.ph === 'out') x.m.forEach(q => left.add(q)); }
   }
@@ -70,7 +74,7 @@ function activity(me, old, neu) {
   const keep = Date.now() - 30 * 864e5;
   return [...E.reverse(), ...(old.ev || []).filter(e => e.t > keep)].slice(0, 200);
 }
-export const wants = (me, e) => e.u !== me.id && (me.role === 'owner' ? !HK_KINDS.includes(e.k) || (e.r === 'hk' && (e.k !== 'chk' || e.n > 0)) : me.role === 'front' ? HK_KINDS.includes(e.k) && e.r === 'hk' : me.role === 'hk' ? e.k === 'out' || (HK_KINDS.includes(e.k) && e.k !== 'chk' && e.r !== 'hk') : false);
+export const wants = (me, e) => e.u !== me.id && (me.role === 'owner' ? !HK_KINDS.includes(e.k) || (e.r === 'hk' && (e.k !== 'chk' || e.n > 0)) : me.role === 'front' ? e.k === 'pok' || e.k === 'pno' || (HK_KINDS.includes(e.k) && e.r === 'hk') : me.role === 'hk' ? e.k === 'out' || (HK_KINDS.includes(e.k) && e.k !== 'chk' && e.r !== 'hk') : false);
 
 // ----- what each account may see -----
 const tenantIds = (u, doc) => u.role === 'admin' ? doc.tenants.map(t => t.id) : doc.tenants.filter(t => u.role === 'owner' ? u.org && t.org === u.org : t.id === u.t).map(t => t.id);
@@ -231,6 +235,49 @@ function mergeRooms(me, old, d, neu) {
   for (const c of [...add].reverse()) applyCheck(d, c);
   if (add.length || old.chk) d.chk = [...add, ...(old.chk || [])].slice(0, 3000); else delete d.chk;
 }
+// ----- room price: who changed it, from what to what and why. The front desk may go down by at most d.dc percent (10 unless set); more needs the owner. -----
+const near = (a, b) => Math.abs(a - b) <= 1, k1 = v => Math.round(v / 1000) * 1000;
+function guardPrice(me, old, d) {
+  const front = me.role === 'front', was = new Map(old.book.map(b => [b.id, b])), lim = Math.min(100, Math.max(0, Number(old.dc ?? 10) || 0)), by = txt(me.name, 80);
+  const key = b => JSON.stringify([b.rooms.map(x => x.t).sort(), b.ci, b.co, b.rp || 'bar', !!b.hr]);
+  if (front) { const now = new Set(d.book.map(b => b.id)); for (const [id, o] of was) if (!now.has(id)) d.book.push(o); }      // bookings are cancelled, never removed
+  for (const b of d.book) {
+    const o = was.get(b.id);
+    if (front) {
+      if (o && o.ph === 'out' && b.ph === 'out') continue;
+      for (const l of b.svc || []) if (!l.mb && (!(l.p >= 0) || !(l.q >= 0))) throw bad('Số lượng không hợp lệ');
+      if (o && o.tax) b.tax = o.tax;
+      if (b.hr) { const t = b.rooms[0] && b.rooms[0].t, h = old.hr || {}, set = (h.p || {})[t]; b.hr = { ...b.hr, i: o && o.hr ? o.hr.i : when(b.hr.i), ...(o && o.hr ? { b: o.hr.b, g: o.hr.g, p: o.hr.p } : set ? { b: h.b || 2, g: h.g ?? 15, p: [...set] } : {}), ...(b.hr.o ? { o: when(b.hr.o) } : {}) }; }
+    }
+    const seen = new Set(((o && o.pl) || []).map(x => x.id)), mine = (Array.isArray(b.pl) ? b.pl : []).find(x => x && ID.test(x.id) && !seen.has(x.id)), why = mine ? txt(mine.n, 200) : '', ask = b.ask;
+    if (o && o.pl) b.pl = o.pl; else delete b.pl;
+    if (o && o.ask) b.ask = o.ask; else delete b.ask;
+    if (!o) { delete b.bt; if (front && !(b.cxId && b.ch !== 'direct')) { b.total = price(d, b); delete b.pm; } continue; }
+    const was0 = Math.round(+o.total) || 0, f = key(o) !== key(b), hr = b.hr || o.hr, p1 = price(d, b), p0 = f ? price(d, o) : p1, out = b.ph === 'out' && o.ph !== 'out';
+    b.total = Math.round(+b.total) || 0; if (b.total < 0 || b.total > 1e11) throw bad('Số tiền không hợp lệ');
+    const log = (k, n, base) => { b.pl = [{ id: mine ? mine.id : randomBytes(6).toString('hex'), t: when(mine && mine.t), by, r: me.role, k, a: was0, z: b.total, n, ...(base ? { s: base } : {}) }, ...(o.pl || [])].slice(0, 50); };
+    let base = o.pm ? o.bt ?? was0 : f || hr ? p1 : was0, exp = o.pm ? was0 : base, moved = f;
+    if (o.pm && f) { if (o.hr && !b.hr) base = exp = p1; else if (!hr && p0 && p1 !== p0) { base = k1(base * p1 / p0); exp = k1(was0 * p1 / p0); if (p1 > p0) exp = Math.max(exp, k1(was0 + (base - (o.bt ?? was0)) * (1 - lim / 100))); } }
+    if (!b.pm) {
+      if (front) b.total = o.pm || f || hr || !near(b.total, was0) ? p1 : was0;
+      delete b.bt; delete b.pm; if (!hr && b.total !== was0) log(f ? 'auto' : 'std', '');
+    } else if (b.cxId && b.ch !== 'direct' && !mine && !near(b.total, exp)) { b.bt = b.total; log('auto', 'OTA'); }
+    else if (near(b.total, exp) || (out && near(b.total, was0) && b.total >= exp)) { b.bt = base; if (!hr && b.total !== was0) log('auto', ''); }
+    else {
+      if (front) {
+        if (b.hr) throw bad('Giá theo giờ tự tính theo thời gian ở. Hãy gửi chủ khách sạn duyệt nếu cần đổi', 403);
+        if (!why) throw bad('Nhập lý do đổi tiền phòng');
+        if (b.total < Math.floor(base * (1 - lim / 100)) - 1) throw bad('Giảm quá mức cho phép, cần chủ khách sạn duyệt', 403);
+      }
+      b.bt = base; moved = true; log(!front && o.ask && mine && mine.k === 'ok' ? 'ok' : 'set', why, base);
+    }
+    if (b.hr && !b.pm) delete b.bt;
+    // a request waits for the owner; it ends when the price, the dates or the rooms change
+    if (front && ask && (!o.ask || o.ask.id !== ask.id) && ID.test(ask.id || '')) { if (!txt(ask.n, 200)) throw bad('Nhập lý do đổi tiền phòng'); b.ask = { id: ask.id, t: when(ask.t), by, a: amount(ask.a, 0), n: txt(ask.n, 200) }; }
+    else if (!ask && o.ask) { delete b.ask; if (!front && near(b.total, was0)) log('no', why); }
+    if (b.ask && (moved || b.ph === 'out' || b.st === 'x')) delete b.ask;
+  }
+}
 function mergeHotel(me, old, neu) {
   if (me.role === 'viewer' || !neu) return old;
   let d;
@@ -255,7 +302,8 @@ function mergeHotel(me, old, neu) {
   if (d.rs) d.rs = Object.fromEntries(Object.entries(d.rs).map(([u, x]) => { if (!x || typeof x !== 'object') return [u, x]; const { pb, ...r } = x, was = ((old.rs || {})[u] || {}).pb, v = me.role === 'hk' ? was : pb; return [u, r.st === 'dirty' && ID.test(v || '') ? { ...r, pb: v } : r]; }));
   mergeRooms(me, old, d, neu);
   if (d.mb && !okMb(d.mb)) throw bad('invalid minibar');
-  if (me.role === 'owner' || me.role === 'front') { checkOuts(me, old, d); mergeMoney(me, old, d); }
+  if (d.dc !== undefined && !(d.dc >= 0 && d.dc <= 100)) throw bad('invalid limit');
+  if (me.role === 'owner' || me.role === 'front') { guardPrice(me, old, d); checkOuts(me, old, d); mergeMoney(me, old, d); }
   if (!Object.entries(d.rs || {}).every(([q, x]) => /^[A-Za-z0-9._\/-]{1,12}$/.test(q) && x && ['clean', 'dirty', 'repair'].includes(x.st))) throw bad('invalid room status');
   d.ev = activity(me, old, d);
   return d;

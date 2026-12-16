@@ -8,7 +8,7 @@ import { replaceDemoAccounts, resetPassword } from '../src/accounts.mjs';
 import { preHash  } from '../src/auth.mjs';
 import { codeAt, checkCode } from '../src/totp.mjs';
 
-const hotel = g => ({ rooms: [{ id: 'r1', name: 'Deluxe', base: 1000000, units: ['101'], total: 1 }], book: [{ id: 'b1', guest: g, ci: '2026-12-20', co: '2026-12-21', ch: 'direct', rooms: [] }], cal: {}, guests: [], rp: [], rs: {}, map: { x: 1 }, log: [],
+const hotel = g => ({ rooms: [{ id: 'r1', name: 'Deluxe', base: 0, units: ['101'], total: 1 }], book: [{ id: 'b1', guest: g, ci: '2026-12-20', co: '2026-12-21', ch: 'direct', rooms: [] }], cal: {}, guests: [], rp: [], rs: {}, map: { x: 1 }, log: [],
   ch: { booking: { on: false, allow: true, mk: 0, last: '' }, agoda: { on: false, allow: false, mk: 0, last: '' } }, cx: { url: 'https://x', token: 'isy_secret_' + g, last: '' } });
 const demo = () => ({ users: [{ id: 'u0', un: 'admin', name: 'A', role: 'admin', ph: 'a'.repeat(64) }, { id: 'u10', un: 'sale.quan', name: 'Q', role: 'sale' }, { id: 'real1', un: 'thu.ha', name: 'H', role: 'sale', mgr: 'u9' }],
   tenants: [{ id: 't1', org: 'o1', name: 'One', note: 'internal' }, { id: 't2', org: 'o2', name: 'Two' }], orgs: [{ id: 'o1', sale: 'u10', note: 'secret note' }, { id: 'o2', sale: 'real1' }],
@@ -100,7 +100,7 @@ test('front desk: bookings yes; prices, users and other hotels no', async () => 
   d.data.t1.book[0].guest = 'Desk'; d.data.t1.cal = { 'r1|2026-12-20': { rate: 1 } }; d.data.t1.rooms[0].base = 1; d.data.t1.rooms[0].units = ['101', '102']; d.users = [];
   assert.equal(await put(c, g.v, d), 200);
   const s = await stored();
-  assert.equal(s.data.t1.book[0].guest, 'Desk'); assert.deepEqual(s.data.t1.cal, {}); assert.equal(s.data.t1.rooms[0].base, 1000000); assert.deepEqual(s.data.t1.rooms[0], before.data.t1.rooms[0]);   // the list of rooms belongs to the owner assert.deepEqual(s.users, before.users);
+  assert.equal(s.data.t1.book[0].guest, 'Desk'); assert.deepEqual(s.data.t1.cal, {}); assert.equal(s.data.t1.rooms[0].base, 0); assert.deepEqual(s.data.t1.rooms[0], before.data.t1.rooms[0]);   // the list of rooms belongs to the owner assert.deepEqual(s.users, before.users);
 });
 
 test('activity feed: written by the server, each role gets only its own kind, no guest names', async () => {
@@ -323,4 +323,34 @@ test('minibar: housekeeping counts and front desk entries are never added up; ho
   // notes: text reaches the other side, only that side can mark it as seen
   d = await act('hk', x => { x.msg = [{ id: 'm2', t: Date.now(), u: '101', k: 'n', x: 'Them <b>khan', r: 'owner' }, ...x.msg]; }); assert.equal(d.msg[0].r, 'hk'); assert.ok(!/</.test(d.msg[0].x));
   d = await act('hk', x => { x.msg[0].ok = Date.now(); }); assert.ok(!d.msg[0].ok); d = await act('front', x => { x.msg[0].ok = Date.now(); }); assert.equal(d.msg[0].okb, 'N front');
+});
+
+test('room price: the front desk needs a reason, stops at the limit, and every change is recorded', async () => {
+  const mk = (id, x = {}) => ({ id, code: 'BK' + id, guest: 'Khach Mau', ci: '2026-12-21', co: '2026-12-23', ch: 'direct', rp: 'bar', st: 'ok', ph: '', total: 2000000, rooms: [{ t: 'r1', u: '101' }], svc: [], cost: [], pay: [], tax: { s: 5, incl: false }, ...x });
+  let doc = { tenants: [{ id: 't1', org: 'o1' }], orgs: [], inv: [], users: [], data: { t1: { rooms: [{ id: 'r1', base: 1000000, units: ['101', '102'] }], book: [mk('b1')], cal: {}, guests: [], rs: {}, rp: [{ id: 'bar', adj: 0, add: 0 }, { id: 'nr', adj: -10, add: 0 }], tax: { svc: 5, vat: 8, vat2: 10, vatFrom: '2027-01-01', incl: false }, hr: { on: 1, b: 2, g: 15, p: { r1: [300000, 50000] } } } } };
+  const as = role => ({ id: 'x' + role, name: 'N ' + role, role, t: 't1', org: role === 'owner' ? 'o1' : null });
+  const act = async (role, f) => { const neu = structuredClone(viewFor(as(role), doc)); f(neu.data.t1.book[0], neu.data.t1); doc = await mergeFrom(as(role), doc, neu); return doc.data.t1.book[0]; };
+  const set = (v, n) => b => { b.total = v; b.pm = true; b.pl = [{ id: 'p' + v, t: 1, by: 'forged', r: 'owner', k: 'ok', a: 5, z: 6, n }, ...(b.pl || [])]; };
+  const last = k => viewFor(as(k), doc).data.t1.ev[0] || {};
+  await assert.rejects(act('front', b => { b.total = 1; b.pm = true; }), /lý do/); await assert.rejects(act('front', set(1700000, 'quen')), /quá mức/);
+  let b = await act('front', b => { b.total = 1; }); assert.equal(b.total, 2000000);                                   // no flag, no reason: the price table wins
+  b = await act('front', set(1850000, 'Khach <quen')); assert.equal(b.total, 1850000); assert.equal(b.bt, 2000000);
+  assert.deepEqual([b.pl[0].by, b.pl[0].r, b.pl[0].k, b.pl[0].a, b.pl[0].z, b.pl[0].s], ['N front', 'front', 'set', 2000000, 1850000, 2000000]); assert.ok(Math.abs(Date.now() - b.pl[0].t) < 5000);
+  assert.deepEqual([last('owner').k, last('owner').f, last('owner').z], ['px', 2000000, 1850000]);
+  await assert.rejects(act('front', set(1700000, 'lan hai')), /quá mức/);                                              // 10% counts from the first price, not from the last one
+  b = await act('front', b => { b.pl = []; b.bt = 1; b.tax = { s: 0, incl: true }; }); assert.equal(b.pl.length, 1); assert.equal(b.bt, 2000000); assert.equal(b.tax.s, 5);
+  b = await act('front', b => { b.co = '2026-12-25'; }).catch(e => e); assert.match(String(b), /lý do/);                 // longer stay at the old price
+  b = await act('front', b => { b.co = '2026-12-25'; b.total = 3700000 + 278000; b.bt = 4300000; }).catch(e => e); assert.ok(b.total >= 3700000 || /lý do/.test(String(b)));
+  // a request changes nothing until the owner answers
+  doc.data.t1.book = [mk('b1')]; b = await act('front', b => { b.ask = { id: 'a1', t: 1, by: 'zz', a: 1200000, n: 'Doan 5 phong' }; }); assert.equal(b.total, 2000000); assert.equal(b.ask.by, 'N front'); assert.equal(last('owner').k, 'ask');
+  b = await act('front', b => { delete b.ask; b.total = 1200000; b.pm = true; b.pl = [{ id: 'q1', k: 'ok', n: 'x' }]; }).catch(e => e); assert.match(String(b), /quá mức/);
+  b = await act('owner', b => { b.total = b.ask.a; b.pm = true; b.pl = [{ id: 'q2', t: Date.now(), k: 'ok', n: b.ask.n }]; delete b.ask; }); assert.equal(b.total, 1200000); assert.equal(b.pl[0].k, 'ok'); assert.ok(!b.ask); assert.equal(last('front').k, 'pok');
+  b = await act('front', b => { b.ask = { id: 'a2', a: 5, n: 'nua' }; }); b = await act('owner', b => { delete b.ask; }); assert.equal(b.pl[0].k, 'no'); assert.equal(b.total, 1200000); assert.equal(last('front').k, 'pno');
+  // new bookings and hourly stays: price and hourly terms come from the hotel's settings
+  await act('front', (x, d) => { d.book.push(mk('b2', { total: 5, pm: true, rp: 'nr', pl: [{ id: 'z' }] }), mk('b3', { total: 1, ph: 'in', hr: { i: Date.now(), b: 9, g: 9, p: [1, 1] } })); });
+  const [, b2, b3] = doc.data.t1.book; assert.deepEqual([b2.total, b2.pm, b2.pl], [1800000, undefined, undefined]); assert.deepEqual([b3.total, b3.hr.p, b3.hr.b], [300000, [300000, 50000], 2]);
+  await act('front', (x, d) => { d.book = []; }); assert.equal(doc.data.t1.book.length, 3);
+  // limit set by the owner, not by the front desk
+  await act('front', (x, d) => { d.dc = 90; }); assert.equal(doc.data.t1.dc, undefined); await act('owner', (x, d) => { d.dc = 30; });
+  doc.data.t1.book = [mk('b1')]; b = await act('front', set(1400000, 'ok')); assert.equal(b.total, 1400000);
 });
