@@ -175,7 +175,6 @@ function mergeHotel(me, old, neu) {
   if (me.role === 'owner') d = { ...neu, map: old.map };
   else {
     d = { ...old }; for (const k of KEYS[me.role]) if (k in neu) d[k] = neu[k];
-    if (me.role === 'front' && Array.isArray(neu.rooms)) d.rooms = old.rooms.map(r => { const n = neu.rooms.find(x => x && x.id === r.id); return n && Array.isArray(n.units) && n.units.length ? { ...r, units: n.units.map(String), total: n.units.length } : r; });
   }
   // channels: which ones are opened, commissions and the Channex link belong to the SaaS admin
   d.ch = Object.fromEntries(Object.entries(old.ch || {}).map(([k, c]) => {

@@ -100,7 +100,7 @@ test('front desk: bookings yes; prices, users and other hotels no', async () => 
   d.data.t1.book[0].guest = 'Desk'; d.data.t1.cal = { 'r1|2026-12-20': { rate: 1 } }; d.data.t1.rooms[0].base = 1; d.data.t1.rooms[0].units = ['101', '102']; d.users = [];
   assert.equal(await put(c, g.v, d), 200);
   const s = await stored();
-  assert.equal(s.data.t1.book[0].guest, 'Desk'); assert.deepEqual(s.data.t1.cal, {}); assert.equal(s.data.t1.rooms[0].base, 1000000); assert.equal(s.data.t1.rooms[0].total, 2); assert.deepEqual(s.users, before.users);
+  assert.equal(s.data.t1.book[0].guest, 'Desk'); assert.deepEqual(s.data.t1.cal, {}); assert.equal(s.data.t1.rooms[0].base, 1000000); assert.deepEqual(s.data.t1.rooms[0], before.data.t1.rooms[0]);   // the list of rooms belongs to the owner assert.deepEqual(s.users, before.users);
 });
 
 test('activity feed: written by the server, each role gets only its own kind, no guest names', async () => {
