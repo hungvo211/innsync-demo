@@ -32,7 +32,9 @@ CSS+="""html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}body{margin:0;
 a{color:#0F4C5C}a:hover{color:#1B9AA0}h1,h2,h3{font-family:"Plus Jakarta Sans",sans-serif;margin:0}a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #F2A93B;outline-offset:2px}
 img{background:#EAF3F3}.hp{position:absolute;left:-9999px}#lm{margin:0;font-size:15px;line-height:1.5;color:#fff}#lm.ok{background:#1a7f4b;padding:14px;border-radius:10px}#lm.er{background:#8c1d18;padding:14px;border-radius:10px}
 .doc{max-width:760px;margin:0 auto;padding:24px 24px 80px;line-height:1.7}.doc h1{font-size:34px;color:#0F4C5C;margin:24px 0 8px}.doc h2{font-size:21px;color:#0F4C5C;margin:32px 0 8px}.doc li{margin:6px 0}
-@media(max-width:700px){h2{font-size:28px!important}header nav{gap:14px!important;font-size:14px!important}header nav a.x{display:none}section{scroll-margin-top:8px}#dang-ky>div{padding:28px 22px!important}section>div{padding-top:48px!important;padding-bottom:48px!important}#tinh-nang>div,#goi-cuoc>div,#demo>div,#uu-dai>div{padding:0!important}#uu-dai>div[data-until]{padding:28px 20px!important;gap:24px!important}#uu-dai table{font-size:14px!important}#uu-dai td:nth-child(2),#uu-dai th:nth-child(2){padding-left:6px!important;padding-right:6px!important}#uu-dai td:last-child,#uu-dai th:last-child{padding-left:6px!important}#uu-dai>div>div{flex-basis:100%!important}}
+@media(max-width:700px){h2{font-size:28px!important}header nav{gap:14px!important;font-size:14px!important}header nav a.x{display:none}section{scroll-margin-top:8px}#dang-ky>div{padding:28px 22px!important}section>div{padding-top:48px!important;padding-bottom:48px!important}#tinh-nang>div,#goi-cuoc>div,#demo>div,#uu-dai>div{padding:0!important}#goi-cuoc p{min-height:0!important}}
+h1,h2{text-wrap:balance}
+@media(min-width:1200px){.nav{position:sticky;top:0;z-index:15;background:#fff;max-width:none!important;padding:14px max(24px,calc(50vw - 580px))!important;box-shadow:0 1px 0 #D5E4E6}section{scroll-margin-top:76px}#up{display:none!important}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 """
 def page(lang,path,title,desc,inner):
@@ -56,8 +58,8 @@ def publish(b,lang):
     b=b.replace('src="img-dash"',f'src="/img/dash-{lang}.webp" width="1440" height="900"').replace('src="img-board"',f'src="/img/board-{lang}.webp" width="1440" height="900" loading="lazy"').replace('src="img-rates"',f'src="/img/rates-{lang}.webp" width="1440" height="900" loading="lazy"')
     b=b.replace(' onsubmit="return false"','')
     return b.replace('href="#chinh-sach"','href="/en/privacy/"' if lang=='en' else 'href="/privacy/"').replace('href="#ngon-ngu"','href="/" hreflang="vi" lang="vi"' if lang=='en' else 'href="/en/" hreflang="en" lang="en"').replace('>English<','>Tiếng Việt<' if lang=='en' else '>English<')
-D={'vi':'Phần mềm quản lý khách sạn, resort và homestay: đặt phòng, sơ đồ phòng, buồng phòng, giá, báo cáo và kênh OTA trên một hệ thống.','en':'Hotel management software for hotels, resorts and homestays: bookings, room chart, housekeeping, rates, reports and OTA channels in one system.'}
-T='Innsync – Quản lý khách sạn và đồng bộ kênh phòng'
+D={'vi':'Innsync giúp khách sạn, resort và homestay quản lý đặt phòng, buồng phòng, giá bán, báo cáo và các kênh OTA trên cùng một hệ thống. Dùng thử miễn phí 30 ngày.','en':'Innsync helps hotels, resorts and homestays run bookings, housekeeping, rates, reports and OTA channels in one system. Free 30-day trial.'}
+T='Innsync – Phần mềm quản lý khách sạn và kênh bán phòng'
 def w(p,s):
     p=os.path.join(R,p);os.makedirs(os.path.dirname(p),exist_ok=True);open(p,'w',encoding='utf-8').write(s)
 w('index.html',page('vi','',T,D['vi'],publish(body,'vi')))
@@ -67,13 +69,16 @@ for lang,p in(('vi','privacy/index.html'),('en','en/privacy/index.html')):
     home='/en/' if lang=='en' else '/';txt=open(os.path.join(H,f'privacy.{lang}.html'),encoding='utf-8').read().replace('{MAIL}',f'<a href="mailto:{MAIL}">{MAIL}</a>').replace('{PHONE}',f'<a href="tel:{TEL}">{PHONE}</a>')
     sw='<a href="/privacy/" lang="vi">Tiếng Việt</a>' if lang=='en' else '<a href="/en/privacy/" lang="en">English</a>'
     t='Privacy policy – Innsync' if lang=='en' else 'Chính sách bảo mật – Innsync'
-    w(p,page(lang,'privacy/',t,t,f'<header class="doc" style="display:flex;justify-content:space-between;align-items:center;padding-bottom:0">{logo.replace("#top",home)}{sw}</header>\n<main class="doc">{txt}</main>'))
+    w(p,page(lang,'privacy/',t,t,f'<header class="doc" style="display:flex;justify-content:space-between;align-items:center;padding-bottom:0">{logo.replace('href="#top"',f'href="{home}"')}{sw}</header>\n<main class="doc">{txt}</main>'))
 w('site.css',CSS)
 w('site.js',"""// Offers disappear by themselves after their last day (Vietnam time)
 document.querySelectorAll('[data-until]').forEach(function(e){if(Date.now()>=Date.parse(e.getAttribute('data-until')+'T23:59:59+07:00'))e.remove()});
+document.querySelectorAll('[data-after]').forEach(function(e){if(!document.querySelector('s')){e.textContent=document.documentElement.lang=='en'?e.getAttribute('data-after').replace(/\\./g,','):e.getAttribute('data-after');e.style.color='#0B1F26'}});
+// Back-to-top button
+(function(){var u=document.getElementById('up');if(!u)return;function f(){u.style.visibility=scrollY>700?'visible':'hidden'}addEventListener('scroll',f,{passive:true});f()})();
 // Trial request form
 (function(){var f=document.getElementById('lead');if(!f)return;var en=document.documentElement.lang=='en',m=document.getElementById('lm'),b=f.querySelector('button');
-var T=en?{ok:'Thank you. We have received your request and will contact you soon.',wait:'Sending...',rate:'Too many requests. Please call or email us.',bad:'Please check the property name, email and phone number.',err:'Could not send. Please try again, or call or email us.'}:{ok:'Cảm ơn bạn. Chúng tôi đã nhận đăng ký và sẽ sớm liên hệ.',wait:'Đang gửi...',rate:'Gửi quá nhiều lần. Vui lòng gọi điện hoặc gửi email cho chúng tôi.',bad:'Vui lòng kiểm tra tên cơ sở, email và số điện thoại.',err:'Chưa gửi được. Vui lòng thử lại, hoặc gọi điện, gửi email cho chúng tôi.'};
+var T=en?{ok:'Thank you. We have received your request and will contact you soon.',wait:'Sending...',rate:'Too many requests. Please call or email us.',bad:'Please check the hotel name, email and phone number.',err:'Could not send. Please try again, or call or email us.'}:{ok:'Cảm ơn bạn. Chúng tôi đã nhận được thông tin và sẽ sớm liên hệ.',wait:'Đang gửi...',rate:'Bạn đã gửi nhiều lần. Vui lòng gọi điện hoặc gửi email cho chúng tôi.',bad:'Vui lòng kiểm tra lại tên khách sạn, email và số điện thoại.',err:'Chưa gửi được. Vui lòng thử lại, hoặc gọi điện, gửi email cho chúng tôi.'};
 function say(t,c){m.textContent=t;m.className=c}
 f.addEventListener('submit',function(e){e.preventDefault();var d={lang:en?'en':'vi'};['name','email','phone','website'].forEach(function(k){d[k]=f.elements[k].value});d.consent=f.elements.consent.checked;b.disabled=true;say(T.wait,'');
 fetch('/api/lead',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).then(function(r){if(r.ok){f.reset();say(T.ok,'ok')}else say(r.status==429?T.rate:r.status==400?T.bad:T.err,'er')}).catch(function(){say(T.err,'er')}).then(function(){b.disabled=false})})})();

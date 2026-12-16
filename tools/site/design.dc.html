@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<title>Innsync – Quản lý khách sạn và đồng bộ kênh phòng</title>
+<title>Innsync – Phần mềm quản lý khách sạn và kênh bán phòng</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -16,59 +16,60 @@ a{color:#0F4C5C}a:hover{color:#1B9AA0}
 h1,h2,h3{font-family:'Plus Jakarta Sans',sans-serif;margin:0}
 </style>
 </helmet>
-<div style="width:100%;background:#fff;color:#0B1F26">
+<div id="top" style="width:100%;background:#fff;color:#0B1F26">
 
 <!-- BANNER -->
-<a href="#uu-dai" data-until="2027-03-31" style="display:block;background:#F2A93B;color:#0B1F26;text-align:center;text-decoration:none;font-size:15px;font-weight:500;line-height:1.5;padding:10px 20px">Founding: giảm 30% trong 12 tháng cho 100 cơ sở đầu tiên, từ 01/01 đến 31/03/2027. Xem điều kiện</a>
+<a href="#goi-cuoc" data-until="2027-03-31" style="display:block;background:#F2A93B;color:#0B1F26;text-align:center;text-decoration:none;font-size:15px;font-weight:500;line-height:1.5;padding:10px 20px">Giảm 30% trong 12 tháng đầu cho 100 khách hàng đầu tiên. Xem bảng giá</a>
 
 <!-- NAV -->
-<header style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;max-width:1160px;margin:0 auto;padding:20px 24px">
+<header class="nav" style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;max-width:1160px;margin:0 auto;padding:20px 24px">
 <a href="#top" aria-label="Innsync" style="display:flex;align-items:center;gap:10px;text-decoration:none;color:#0B1F26">
 <svg width="36" height="36" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="22" fill="none" stroke="#0F4C5C" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="54 15.2" transform="rotate(-62 32 32)"/><rect x="29.5" y="30" width="5" height="14" rx="2.5" fill="#0F4C5C"/><circle cx="32" cy="23.5" r="3.4" fill="#F2A93B"/></svg>
 <span style="font-family:'Plus Jakarta Sans',sans-serif;font-size:24px;color:#0F4C5C"><b style="font-weight:800">inn</b><span style="font-weight:500">sync</span></span>
 </a>
 <nav style="display:flex;flex-wrap:wrap;gap:24px;align-items:center;font-size:15px;font-weight:500">
+<a href="#top" style="text-decoration:none;color:#0B1F26">Trang chủ</a>
 <a class="x" href="#tinh-nang" style="text-decoration:none;color:#0B1F26">Tính năng</a>
-<a href="#goi-cuoc" style="text-decoration:none;color:#0B1F26">Gói cước</a>
-<a class="x" href="#mua" style="text-decoration:none;color:#0B1F26">Cách mua</a>
-<a class="x" href="#faq" style="text-decoration:none;color:#0B1F26">Câu hỏi thường gặp</a>
+<a href="#goi-cuoc" style="text-decoration:none;color:#0B1F26">Bảng giá</a>
+<a class="x" href="#mua" style="text-decoration:none;color:#0B1F26">Đăng ký sử dụng</a>
+<a class="x" href="#faq" style="text-decoration:none;color:#0B1F26">Hỏi đáp</a>
 <a href="https://app.innsync.vn/" style="text-decoration:none;color:#0B1F26">Đăng nhập</a>
 <a href="#ngon-ngu" style="text-decoration:none;color:#0B1F26">English</a>
-<a href="#dang-ky" style="text-decoration:none;background:#F2A93B;color:#0B1F26;font-weight:600;padding:12px 20px;border-radius:10px;min-height:20px">Dùng thử</a>
+<a href="#dang-ky" style="text-decoration:none;background:#F2A93B;color:#0B1F26;font-weight:600;padding:12px 20px;border-radius:10px;min-height:20px">Dùng thử miễn phí</a>
 </nav>
 </header>
 
 <!-- HERO -->
-<section id="top" style="background:#EAF3F3">
+<section style="background:#EAF3F3">
 <div style="max-width:1160px;margin:0 auto;padding:72px 24px;display:flex;flex-wrap:wrap;gap:48px;align-items:center">
 <div style="flex:1 1 440px;min-width:0">
-<div style="display:inline-block;background:#fff;color:#0F4C5C;font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px;margin-bottom:20px">Phần mềm cho khách sạn, resort và homestay</div>
-<h1 style="font-size:clamp(34px,6vw,52px);line-height:1.1;font-weight:800;color:#0F4C5C;letter-spacing:-0.02em">Một bảng điều khiển. Mọi kênh phòng.</h1>
-<p style="font-size:19px;line-height:1.6;color:#2B4650;margin:20px 0 32px;max-width:520px">Innsync đồng bộ phòng và giá lên Booking.com, Agoda và các kênh bán khác. Chủ khách sạn, lễ tân và buồng phòng cùng làm việc trên một hệ thống. Hết lo trùng phòng.</p>
+<div style="display:inline-block;background:#fff;color:#0F4C5C;font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px;margin-bottom:20px">Phần mềm quản lý khách sạn, resort và homestay</div>
+<h1 style="font-size:clamp(34px,6vw,52px);line-height:1.1;font-weight:800;color:#0F4C5C;letter-spacing:-0.02em">Quản lý mọi kênh bán phòng trên một màn hình</h1>
+<p style="font-size:19px;line-height:1.6;color:#2B4650;margin:20px 0 32px;max-width:520px">Innsync tự động cập nhật giá và phòng trống lên Booking.com, Agoda cùng nhiều kênh đặt phòng khác. Chủ khách sạn, lễ tân và nhân viên buồng phòng làm việc trên cùng một hệ thống, không còn lo bán trùng phòng.</p>
 <div style="display:flex;flex-wrap:wrap;gap:12px">
-<a href="#dang-ky" style="text-decoration:none;background:#F2A93B;color:#0B1F26;font-weight:600;font-size:16px;padding:16px 28px;border-radius:12px">Đăng ký dùng thử</a>
-<a href="#goi-cuoc" style="text-decoration:none;background:#fff;color:#0F4C5C;font-weight:600;font-size:16px;padding:16px 28px;border-radius:12px;border:1.5px solid #0F4C5C">Xem gói cước</a>
+<a href="#dang-ky" style="text-decoration:none;background:#F2A93B;color:#0B1F26;font-weight:600;font-size:16px;padding:16px 28px;border-radius:12px">Dùng thử miễn phí</a>
+<a href="#goi-cuoc" style="text-decoration:none;background:#fff;color:#0F4C5C;font-weight:600;font-size:16px;padding:16px 28px;border-radius:12px;border:1.5px solid #0F4C5C">Xem bảng giá</a>
 </div>
 </div>
 <div style="flex:1 1 400px;min-width:0">
-<img src="img-dash" alt="Bảng điều khiển Innsync: công suất, giá phòng trung bình và doanh thu theo kênh" style="width:100%;height:auto;display:block;border-radius:16px;border:1px solid #D5E4E6;box-shadow:0 20px 40px rgba(15,76,92,.18)">
+<img src="img-dash" alt="Màn hình Tổng quan của Innsync: công suất phòng, giá bán trung bình và doanh thu theo kênh" style="width:100%;height:auto;display:block;border-radius:16px;border:1px solid #D5E4E6;box-shadow:0 20px 40px rgba(15,76,92,.18)">
 </div>
 </div>
 </section>
 
 <!-- VẤN ĐỀ -->
 <section style="max-width:1160px;margin:0 auto;padding:80px 24px 40px">
-<h2 style="font-size:36px;font-weight:800;color:#0F4C5C;max-width:640px;line-height:1.2">Quản lý nhiều kênh bằng tay là cách nhanh nhất để bị trùng phòng</h2>
+<h2 style="font-size:36px;font-weight:800;color:#0F4C5C;max-width:640px;line-height:1.2">Cập nhật từng kênh bằng tay rất dễ bán trùng phòng</h2>
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;margin-top:36px">
-<div style="background:#EAF3F3;border-radius:16px;padding:28px"><h3 style="font-size:20px;color:#0F4C5C">Cập nhật từng kênh</h3><p style="margin:10px 0 0;line-height:1.6;color:#2B4650">Mỗi lần có khách đặt, phải vào từng extranet để đóng phòng. Chậm một phút là có thể bị bán trùng.</p></div>
-<div style="background:#EAF3F3;border-radius:16px;padding:28px"><h3 style="font-size:20px;color:#0F4C5C">Dữ liệu rời rạc</h3><p style="margin:10px 0 0;line-height:1.6;color:#2B4650">Lễ tân ghi sổ, kế toán chép lại, chủ khách sạn không biết nguồn khách nào hiệu quả.</p></div>
-<div style="background:#EAF3F3;border-radius:16px;padding:28px"><h3 style="font-size:20px;color:#0F4C5C">Thuế, phí dịch vụ</h3><p style="margin:10px 0 0;line-height:1.6;color:#2B4650">Tính VAT và phí dịch vụ thủ công dễ sai, khó đối chiếu khi chốt ca.</p></div>
+<div style="background:#EAF3F3;border-radius:16px;padding:28px"><h3 style="font-size:20px;color:#0F4C5C">Tốn công cập nhật</h3><p style="margin:10px 0 0;line-height:1.6;color:#2B4650">Mỗi khi có khách đặt, nhân viên phải đăng nhập từng kênh để đóng phòng. Chậm vài phút là một phòng có thể đã bán cho hai khách.</p></div>
+<div style="background:#EAF3F3;border-radius:16px;padding:28px"><h3 style="font-size:20px;color:#0F4C5C">Số liệu không khớp</h3><p style="margin:10px 0 0;line-height:1.6;color:#2B4650">Lễ tân ghi sổ, kế toán nhập lại, còn chủ khách sạn khó biết kênh nào đang mang về nhiều khách nhất.</p></div>
+<div style="background:#EAF3F3;border-radius:16px;padding:28px"><h3 style="font-size:20px;color:#0F4C5C">Dễ nhầm thuế và phí</h3><p style="margin:10px 0 0;line-height:1.6;color:#2B4650">Thuế GTGT và phí dịch vụ tính bằng tay rất dễ sai, đến cuối ca lại mất công đối chiếu.</p></div>
 </div>
 </section>
 
 <!-- TÍNH NĂNG -->
 <section id="tinh-nang" style="max-width:1160px;margin:0 auto;padding:60px 24px">
-<h2 style="font-size:36px;font-weight:800;color:#0F4C5C;line-height:1.2">Mọi thứ khách sạn cần, trong một hệ thống</h2>
+<h2 style="font-size:36px;font-weight:800;color:#0F4C5C;line-height:1.2">Đầy đủ công cụ cho công việc hằng ngày</h2>
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;margin-top:36px">
 <sc-for list="{{features}}" as="f" hint-placeholder-count="9">
 <div style="border:1px solid #D5E4E6;border-radius:16px;padding:28px;display:flex;flex-direction:column;gap:10px">
@@ -83,23 +84,23 @@ h1,h2,h3{font-family:'Plus Jakarta Sans',sans-serif;margin:0}
 <!-- CÁCH HOẠT ĐỘNG -->
 <section style="background:#0F4C5C;color:#fff">
 <div style="max-width:1160px;margin:0 auto;padding:72px 24px">
-<h2 style="font-size:36px;font-weight:800;line-height:1.2;color:#fff">Bắt đầu trong ba bước</h2>
+<h2 style="font-size:36px;font-weight:800;line-height:1.2;color:#fff">Ba bước để bắt đầu</h2>
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:32px;margin-top:36px">
-<div><div style="font-family:'Plus Jakarta Sans',sans-serif;font-size:44px;font-weight:800;color:#F2A93B">1</div><h3 style="font-size:20px;margin:6px 0 8px;color:#fff">Khai báo cơ sở</h3><p style="margin:0;line-height:1.6;color:#D5ECEE">Nhập loại phòng, giá và nhân sự. Phân quyền cho chủ khách sạn, quản lý giá, lễ tân và buồng phòng.</p></div>
-<div><div style="font-family:'Plus Jakarta Sans',sans-serif;font-size:44px;font-weight:800;color:#F2A93B">2</div><h3 style="font-size:20px;margin:6px 0 8px;color:#fff">Kết nối kênh bán</h3><p style="margin:0;line-height:1.6;color:#D5ECEE">Đội ngũ Innsync hỗ trợ cấp quyền và ánh xạ phòng với từng kênh OTA.</p></div>
-<div><div style="font-family:'Plus Jakarta Sans',sans-serif;font-size:44px;font-weight:800;color:#F2A93B">3</div><h3 style="font-size:20px;margin:6px 0 8px;color:#fff">Vận hành</h3><p style="margin:0;line-height:1.6;color:#D5ECEE">Đặt phòng, giá và tồn kho đồng bộ tự động. Xem báo cáo theo kênh bán và theo cơ sở.</p></div>
+<div><div style="font-family:'Plus Jakarta Sans',sans-serif;font-size:44px;font-weight:800;color:#F2A93B">1</div><h3 style="font-size:20px;margin:6px 0 8px;color:#fff">Nhập thông tin khách sạn</h3><p style="margin:0;line-height:1.6;color:#D5ECEE">Khai báo loại phòng, giá bán và tạo tài khoản cho nhân viên.</p></div>
+<div><div style="font-family:'Plus Jakarta Sans',sans-serif;font-size:44px;font-weight:800;color:#F2A93B">2</div><h3 style="font-size:20px;margin:6px 0 8px;color:#fff">Kết nối kênh bán phòng</h3><p style="margin:0;line-height:1.6;color:#D5ECEE">Đội ngũ Innsync giúp bạn kết nối với từng kênh OTA và ghép đúng loại phòng.</p></div>
+<div><div style="font-family:'Plus Jakarta Sans',sans-serif;font-size:44px;font-weight:800;color:#F2A93B">3</div><h3 style="font-size:20px;margin:6px 0 8px;color:#fff">Đưa vào sử dụng</h3><p style="margin:0;line-height:1.6;color:#D5ECEE">Giá, phòng trống và đơn đặt phòng tự động đồng bộ. Bạn xem báo cáo theo từng kênh và từng khách sạn.</p></div>
 </div>
 </div>
 </section>
 
 <!-- DEMO -->
 <section id="demo" style="max-width:1160px;margin:0 auto;padding:60px 24px 20px">
-<h2 style="font-size:36px;font-weight:800;color:#0F4C5C;line-height:1.2">Xem Innsync hoạt động</h2>
-<p style="font-size:17px;color:#2B4650;margin:12px 0 0;max-width:680px;line-height:1.6">Ảnh chụp từ ứng dụng với dữ liệu minh họa. Ba thao tác thường dùng nhất trong một ngày làm việc.</p>
+<h2 style="font-size:36px;font-weight:800;color:#0F4C5C;line-height:1.2">Làm việc với Innsync mỗi ngày</h2>
+<p style="font-size:17px;color:#2B4650;margin:12px 0 0;max-width:680px;line-height:1.6">Ba việc bạn sẽ làm thường xuyên nhất. Hình chụp từ phần mềm, dùng dữ liệu minh họa.</p>
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:28px;margin-top:36px">
-<figure style="margin:0;display:flex;flex-direction:column;gap:14px"><img src="img-dash" alt="Màn hình Tổng quan" style="width:100%;height:auto;border-radius:14px;border:1px solid #D5E4E6"><figcaption><b style="color:#0F4C5C">1. Nắm tình hình trong 10 giây</b><p style="margin:6px 0 0;line-height:1.6;color:#2B4650">Mở Tổng quan để xem công suất hôm nay, số phòng còn bán, giá phòng trung bình và doanh thu theo từng kênh.</p></figcaption></figure>
-<figure style="margin:0;display:flex;flex-direction:column;gap:14px"><img src="img-board" alt="Sơ đồ phòng 14 ngày" style="width:100%;height:auto;border-radius:14px;border:1px solid #D5E4E6"><figcaption><b style="color:#0F4C5C">2. Xếp phòng bằng cách kéo thả</b><p style="margin:6px 0 0;line-height:1.6;color:#2B4650">Vào Sơ đồ phòng, kéo trên ô trống để tạo đặt phòng. Bấm Sắp xếp thông minh để hệ thống tự xếp phòng liền mạch, hoặc khóa phòng đang sửa chữa.</p></figcaption></figure>
-<figure style="margin:0;display:flex;flex-direction:column;gap:14px"><img src="img-rates" alt="Giá và tồn kho theo ngày" style="width:100%;height:auto;border-radius:14px;border:1px solid #D5E4E6"><figcaption><b style="color:#0F4C5C">3. Đồng bộ giá và tồn kho lên OTA</b><p style="margin:6px 0 0;line-height:1.6;color:#2B4650">Sửa giá hoặc số phòng trong Giá và tồn kho, rồi bấm Đẩy lên OTA. Mỗi kênh có thể đặt mức markup riêng và bật hoặc ngắt bất cứ lúc nào.</p></figcaption></figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:14px"><img src="img-dash" alt="Màn hình Tổng quan" style="width:100%;height:auto;border-radius:14px;border:1px solid #D5E4E6"><figcaption><b style="color:#0F4C5C">1. Nắm tình hình trong ngày</b><p style="margin:6px 0 0;line-height:1.6;color:#2B4650">Mục Tổng quan cho biết công suất phòng, số phòng còn trống, giá bán trung bình và doanh thu của từng kênh.</p></figcaption></figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:14px"><img src="img-board" alt="Sơ đồ phòng 14 ngày" style="width:100%;height:auto;border-radius:14px;border:1px solid #D5E4E6"><figcaption><b style="color:#0F4C5C">2. Kéo chuột để tạo đặt phòng</b><p style="margin:6px 0 0;line-height:1.6;color:#2B4650">Trong Sơ đồ phòng, kéo chuột qua những ngày còn trống là tạo được đặt phòng. Bạn cũng có thể để phần mềm tự xếp phòng cho kín lịch, hoặc khóa phòng đang sửa chữa.</p></figcaption></figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:14px"><img src="img-rates" alt="Bảng giá và phòng trống theo ngày" style="width:100%;height:auto;border-radius:14px;border:1px solid #D5E4E6"><figcaption><b style="color:#0F4C5C">3. Cập nhật giá và phòng trống</b><p style="margin:6px 0 0;line-height:1.6;color:#2B4650">Đổi giá hoặc số phòng một lần rồi gửi lên tất cả các kênh OTA. Bạn có thể đặt giá cao hơn cho từng kênh, hoặc tạm ngừng bán trên kênh đó bất cứ lúc nào.</p></figcaption></figure>
 </div>
 </section>
 
@@ -109,90 +110,81 @@ h1,h2,h3{font-family:'Plus Jakarta Sans',sans-serif;margin:0}
 <div style="flex:1 1 420px;min-width:0">
 <div style="display:inline-block;background:#FDF0D8;color:#7A4B00;font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px;margin-bottom:16px">Sắp ra mắt</div>
 <h2 style="font-size:36px;font-weight:800;color:#0F4C5C;line-height:1.2">Trợ lý AI cho khách sạn</h2>
-<p style="font-size:17px;line-height:1.6;color:#2B4650;margin:16px 0 0">Gói bổ sung trả phí, đang phát triển. Mức giá và thời điểm ra mắt sẽ được công bố sau.</p>
+<p style="font-size:17px;line-height:1.6;color:#2B4650;margin:16px 0 0">Tính năng mua thêm, hiện đang được phát triển. Chúng tôi sẽ thông báo giá và ngày ra mắt sau.</p>
 </div>
 <ul style="flex:1 1 380px;min-width:0;margin:0;padding:0;list-style:none;display:grid;gap:14px">
 <li style="background:#EAF3F3;border-radius:12px;padding:16px 20px;font-weight:500">Trợ lý ảo hỗ trợ nhân viên</li>
 <li style="background:#EAF3F3;border-radius:12px;padding:16px 20px;font-weight:500">Lễ tân ảo trả lời khách 24/7</li>
-<li style="background:#EAF3F3;border-radius:12px;padding:16px 20px;font-weight:500">Gợi ý tối ưu giá và doanh thu</li>
+<li style="background:#EAF3F3;border-radius:12px;padding:16px 20px;font-weight:500">Gợi ý giá bán giúp tăng doanh thu</li>
 </ul>
 </div>
 </section>
 
-<!-- GÓI CƯỚC -->
-<section id="goi-cuoc" style="max-width:1160px;margin:0 auto;padding:60px 24px">
-<h2 style="font-size:36px;font-weight:800;color:#0F4C5C;line-height:1.2">Gói cước</h2>
-<p style="font-size:17px;color:#2B4650;margin:12px 0 0;max-width:760px;line-height:1.6">Giá tối thiểu mỗi tháng khi trả theo năm, áp dụng từ 01/01/2027. Trả theo tháng cộng thêm 20%. Không thu phí khởi tạo, dùng thử miễn phí 30 ngày.</p>
+<!-- BẢNG GIÁ -->
+<section id="goi-cuoc" style="max-width:1160px;margin:0 auto;padding:60px 24px 40px">
+<h2 style="font-size:36px;font-weight:800;color:#0F4C5C;line-height:1.2">Bảng giá</h2>
+<p style="font-size:17px;color:#2B4650;margin:12px 0 0;max-width:760px;line-height:1.6">Giá theo tháng khi thanh toán theo năm. Miễn phí cài đặt, dùng thử 30 ngày.</p>
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:20px;margin-top:36px;align-items:stretch">
 <div style="border:1px solid #D5E4E6;border-radius:20px;padding:26px 24px;display:flex;flex-direction:column;gap:14px;">
-<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="font-size:22px;color:#0F4C5C">Cơ bản</h3></div>
-<p style="margin:0;color:#2B4650;line-height:1.5;font-size:15px">Cho nhà nghỉ, homestay và villa chưa bán OTA.</p>
-<div><div style="font-family:'Plus Jakarta Sans',sans-serif;font-size:30px;font-weight:800;line-height:1.2">199.000₫</div><span style="font-size:14px;font-weight:500;color:#2B4650">/ tháng</span></div>
-<ul style="margin:0;padding:0;list-style:none;display:grid;gap:8px;line-height:1.5;font-size:15px;font-weight:500"><li>Đã gồm 10 phòng, thêm 15.000₫ mỗi phòng vượt</li><li>Tối đa 30 phòng, 3 tài khoản</li><li>Không kèm kênh OTA</li></ul>
-<ul style="margin:0;padding:14px 0 0;border-top:1px solid #D5E4E6;list-style:none;display:grid;gap:8px;line-height:1.5;font-size:15px"><li>Đặt phòng, sơ đồ phòng, nhận và trả phòng</li><li>Buồng phòng trên điện thoại, thông báo đẩy</li></ul>
-<div style="background:#FDF0D8;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.5;color:#5A3A00"><b style="font-weight:600">Dự kiến 01–02/2027</b><br>Giá theo giờ, VietQR, sổ quỹ theo ca, sổ doanh thu hộ kinh doanh, chuẩn bị dữ liệu khai báo lưu trú</div>
-<a href="#dang-ky" style="margin-top:auto;text-align:center;text-decoration:none;font-weight:600;padding:14px;border-radius:12px;background:#fff;color:#0F4C5C;border:1.5px solid #0F4C5C">Dùng thử 30 ngày</a>
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:30px"><h3 style="font-size:22px;color:#0F4C5C">Cơ bản</h3></div>
+<p style="margin:0;color:#2B4650;line-height:1.5;font-size:15px;min-height:45px">Dành cho nhà nghỉ, homestay, villa chưa bán phòng qua OTA.</p>
+<div><div data-until="2027-03-31" style="display:flex;align-items:center;gap:10px"><s style="font-size:17px;color:#5B747D">199.000₫</s><span style="background:#C2410C;color:#fff;font-size:13px;font-weight:700;padding:3px 9px;border-radius:999px">−30%</span></div>
+<div data-after="199.000₫" style="font-family:'Plus Jakarta Sans',sans-serif;font-size:32px;font-weight:800;line-height:1.25;color:#C2410C">139.300₫</div><span style="font-size:14px;font-weight:500;color:#2B4650">mỗi tháng</span></div>
+<ul style="margin:0;padding:0;list-style:none;display:grid;gap:8px;line-height:1.5;font-size:15px;font-weight:500"><li>Bao gồm 10 phòng</li><li>Từ phòng thứ 11: thêm 15.000₫ mỗi phòng</li><li>Tối đa 30 phòng, 3 tài khoản</li></ul>
+<ul style="margin:0;padding:14px 0 0;border-top:1px solid #D5E4E6;list-style:none;display:grid;gap:8px;line-height:1.5;font-size:15px"><li>Quản lý đặt phòng, nhận và trả phòng</li><li>Sơ đồ phòng và quản lý buồng phòng</li><li>Thông báo trên điện thoại</li></ul>
+<a href="#dang-ky" style="margin-top:auto;text-align:center;text-decoration:none;font-weight:600;padding:14px;border-radius:12px;background:#fff;color:#0F4C5C;border:1.5px solid #0F4C5C">Dùng thử miễn phí</a>
 </div>
-<div style="border:2px solid #0F4C5C;border-radius:20px;padding:26px 24px;display:flex;flex-direction:column;gap:14px;background:#EAF3F3">
-<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="font-size:22px;color:#0F4C5C">Kết nối</h3><span style="background:#F2A93B;color:#0B1F26;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;white-space:nowrap">Gợi ý</span></div>
-<p style="margin:0;color:#2B4650;line-height:1.5;font-size:15px">Cho khách sạn mini và homestay bán trên OTA.</p>
-<div><div style="font-family:'Plus Jakarta Sans',sans-serif;font-size:30px;font-weight:800;line-height:1.2">690.000₫</div><span style="font-size:14px;font-weight:500;color:#2B4650">/ tháng</span></div>
-<ul style="margin:0;padding:0;list-style:none;display:grid;gap:8px;line-height:1.5;font-size:15px;font-weight:500"><li>Đã gồm 10 phòng, thêm 35.000₫ mỗi phòng vượt</li><li>Tối đa 40 phòng, 5 tài khoản</li><li>3 kênh OTA</li></ul>
-<ul style="margin:0;padding:14px 0 0;border-top:1px solid #D5E4E6;list-style:none;display:grid;gap:8px;line-height:1.5;font-size:15px"><li>Toàn bộ gói Cơ bản</li><li>Gói giá, điều kiện bán, tự xếp phòng</li></ul>
-<div style="background:#FDF0D8;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.5;color:#5A3A00"><b style="font-weight:600">Dự kiến 02–03/2027</b><br>Kết nối chính thức với các kênh OTA, hóa đơn điện tử từ máy tính tiền</div>
-<a href="#dang-ky" style="margin-top:auto;text-align:center;text-decoration:none;font-weight:600;padding:14px;border-radius:12px;background:#F2A93B;color:#0B1F26">Dùng thử 30 ngày</a>
-</div>
-<div style="border:1px solid #D5E4E6;border-radius:20px;padding:26px 24px;display:flex;flex-direction:column;gap:14px;">
-<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="font-size:22px;color:#0F4C5C">Chuyên nghiệp</h3></div>
-<p style="margin:0;color:#2B4650;line-height:1.5;font-size:15px">Cho khách sạn 20–100 phòng.</p>
-<div><div style="font-family:'Plus Jakarta Sans',sans-serif;font-size:30px;font-weight:800;line-height:1.2">1.290.000₫</div><span style="font-size:14px;font-weight:500;color:#2B4650">/ tháng</span></div>
-<ul style="margin:0;padding:0;list-style:none;display:grid;gap:8px;line-height:1.5;font-size:15px;font-weight:500"><li>Đã gồm 20 phòng, thêm 40.000₫ mỗi phòng vượt</li><li>Tối đa 100 phòng, 15 tài khoản</li><li>Không giới hạn kênh OTA</li></ul>
-<ul style="margin:0;padding:14px 0 0;border-top:1px solid #D5E4E6;list-style:none;display:grid;gap:8px;line-height:1.5;font-size:15px"><li>Toàn bộ gói Kết nối</li><li>Báo cáo tài chính và đối soát OTA</li></ul>
-<div style="background:#FDF0D8;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.5;color:#5A3A00"><b style="font-weight:600">Dự kiến 04–06/2027</b><br>Booking engine, thanh toán trực tuyến, ưu đãi qua Zalo OA và email, minibar và kho, kết nối Power BI</div>
-<a href="#dang-ky" style="margin-top:auto;text-align:center;text-decoration:none;font-weight:600;padding:14px;border-radius:12px;background:#fff;color:#0F4C5C;border:1.5px solid #0F4C5C">Liên hệ</a>
+<div style="position:relative;border:2px solid #0F4C5C;border-radius:20px;padding:26px 24px;display:flex;flex-direction:column;gap:14px;background:#EAF3F3">
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:30px"><h3 style="font-size:22px;color:#0F4C5C">Kết nối</h3><span style="position:absolute;top:-14px;left:22px;color:#fff;background:#0F4C5C;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;white-space:nowrap">Phù hợp nhất với khách sạn nhỏ</span></div>
+<p style="margin:0;color:#2B4650;line-height:1.5;font-size:15px;min-height:45px">Dành cho khách sạn nhỏ và homestay bán phòng qua OTA.</p>
+<div><div data-until="2027-03-31" style="display:flex;align-items:center;gap:10px"><s style="font-size:17px;color:#5B747D">690.000₫</s><span style="background:#C2410C;color:#fff;font-size:13px;font-weight:700;padding:3px 9px;border-radius:999px">−30%</span></div>
+<div data-after="690.000₫" style="font-family:'Plus Jakarta Sans',sans-serif;font-size:32px;font-weight:800;line-height:1.25;color:#C2410C">483.000₫</div><span style="font-size:14px;font-weight:500;color:#2B4650">mỗi tháng</span></div>
+<ul style="margin:0;padding:0;list-style:none;display:grid;gap:8px;line-height:1.5;font-size:15px;font-weight:500"><li>Bao gồm 10 phòng</li><li>Từ phòng thứ 11: thêm 35.000₫ mỗi phòng</li><li>Tối đa 40 phòng, 5 tài khoản</li></ul>
+<ul style="margin:0;padding:14px 0 0;border-top:1px solid #D5E4E6;list-style:none;display:grid;gap:8px;line-height:1.5;font-size:15px"><li>Mọi tính năng của gói Cơ bản</li><li>Đồng bộ 3 kênh OTA</li><li>Nhiều mức giá và điều kiện đặt phòng</li><li>Tự động xếp phòng</li></ul>
+<a href="#dang-ky" style="margin-top:auto;text-align:center;text-decoration:none;font-weight:600;padding:14px;border-radius:12px;background:#F2A93B;color:#0B1F26">Dùng thử miễn phí</a>
 </div>
 <div style="border:1px solid #D5E4E6;border-radius:20px;padding:26px 24px;display:flex;flex-direction:column;gap:14px;">
-<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="font-size:22px;color:#0F4C5C">Resort &amp; Chuỗi</h3></div>
-<p style="margin:0;color:#2B4650;line-height:1.5;font-size:15px">Cho resort và chủ nhiều cơ sở.</p>
-<div><div style="font-family:'Plus Jakarta Sans',sans-serif;font-size:30px;font-weight:800;line-height:1.2">2.990.000₫</div><span style="font-size:14px;font-weight:500;color:#2B4650">/ tháng mỗi cơ sở</span></div>
-<ul style="margin:0;padding:0;list-style:none;display:grid;gap:8px;line-height:1.5;font-size:15px;font-weight:500"><li>Đã gồm 30 phòng; phòng 31–100 thêm 45.000₫, từ phòng 101 thêm 25.000₫</li><li>Không giới hạn phòng và tài khoản</li><li>Không giới hạn kênh OTA</li></ul>
-<ul style="margin:0;padding:14px 0 0;border-top:1px solid #D5E4E6;list-style:none;display:grid;gap:8px;line-height:1.5;font-size:15px"><li>Toàn bộ gói Chuyên nghiệp</li><li>Báo cáo gộp nhiều cơ sở, hỗ trợ ưu tiên</li></ul>
-<div style="background:#FDF0D8;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.5;color:#5A3A00"><b style="font-weight:600">Dự kiến 07–12/2027</b><br>Gợi ý giá theo công suất, POS nhà hàng và spa, đặt phòng đoàn, API</div>
-<a href="#dang-ky" style="margin-top:auto;text-align:center;text-decoration:none;font-weight:600;padding:14px;border-radius:12px;background:#fff;color:#0F4C5C;border:1.5px solid #0F4C5C">Liên hệ</a>
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:30px"><h3 style="font-size:22px;color:#0F4C5C">Chuyên nghiệp</h3></div>
+<p style="margin:0;color:#2B4650;line-height:1.5;font-size:15px;min-height:45px">Dành cho khách sạn từ 20 đến 100 phòng.</p>
+<div><div data-until="2027-03-31" style="display:flex;align-items:center;gap:10px"><s style="font-size:17px;color:#5B747D">1.290.000₫</s><span style="background:#C2410C;color:#fff;font-size:13px;font-weight:700;padding:3px 9px;border-radius:999px">−30%</span></div>
+<div data-after="1.290.000₫" style="font-family:'Plus Jakarta Sans',sans-serif;font-size:32px;font-weight:800;line-height:1.25;color:#C2410C">903.000₫</div><span style="font-size:14px;font-weight:500;color:#2B4650">mỗi tháng</span></div>
+<ul style="margin:0;padding:0;list-style:none;display:grid;gap:8px;line-height:1.5;font-size:15px;font-weight:500"><li>Bao gồm 20 phòng</li><li>Từ phòng thứ 21: thêm 40.000₫ mỗi phòng</li><li>Tối đa 100 phòng, 15 tài khoản</li></ul>
+<ul style="margin:0;padding:14px 0 0;border-top:1px solid #D5E4E6;list-style:none;display:grid;gap:8px;line-height:1.5;font-size:15px"><li>Mọi tính năng của gói Kết nối</li><li>Không giới hạn kênh OTA</li><li>Báo cáo tài chính và đối soát với OTA</li></ul>
+<a href="#dang-ky" style="margin-top:auto;text-align:center;text-decoration:none;font-weight:600;padding:14px;border-radius:12px;background:#fff;color:#0F4C5C;border:1.5px solid #0F4C5C">Liên hệ tư vấn</a>
+</div>
+<div style="border:1px solid #D5E4E6;border-radius:20px;padding:26px 24px;display:flex;flex-direction:column;gap:14px;">
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:30px"><h3 style="font-size:22px;color:#0F4C5C">Resort &amp; Chuỗi</h3></div>
+<p style="margin:0;color:#2B4650;line-height:1.5;font-size:15px;min-height:45px">Dành cho resort và chủ sở hữu nhiều khách sạn.</p>
+<div><div data-until="2027-03-31" style="display:flex;align-items:center;gap:10px"><s style="font-size:17px;color:#5B747D">2.990.000₫</s><span style="background:#C2410C;color:#fff;font-size:13px;font-weight:700;padding:3px 9px;border-radius:999px">−30%</span></div>
+<div data-after="2.990.000₫" style="font-family:'Plus Jakarta Sans',sans-serif;font-size:32px;font-weight:800;line-height:1.25;color:#C2410C">2.093.000₫</div><span style="font-size:14px;font-weight:500;color:#2B4650">mỗi tháng cho một khách sạn</span></div>
+<ul style="margin:0;padding:0;list-style:none;display:grid;gap:8px;line-height:1.5;font-size:15px;font-weight:500"><li>Bao gồm 30 phòng</li><li>Phòng 31 đến 100: thêm 45.000₫ mỗi phòng; từ phòng 101: thêm 25.000₫</li><li>Không giới hạn số phòng và tài khoản</li></ul>
+<ul style="margin:0;padding:14px 0 0;border-top:1px solid #D5E4E6;list-style:none;display:grid;gap:8px;line-height:1.5;font-size:15px"><li>Mọi tính năng của gói Chuyên nghiệp</li><li>Báo cáo tổng hợp nhiều khách sạn</li><li>Ưu tiên hỗ trợ</li></ul>
+<a href="#dang-ky" style="margin-top:auto;text-align:center;text-decoration:none;font-weight:600;padding:14px;border-radius:12px;background:#fff;color:#0F4C5C;border:1.5px solid #0F4C5C">Liên hệ tư vấn</a>
 </div>
 </div>
+<p data-until="2027-03-31" style="margin:20px 0 0;font-size:14px;line-height:1.6;color:#4A6670;max-width:900px">Mức giảm 30% dành cho 100 khách hàng đầu tiên thanh toán theo năm, áp dụng trong 12 tháng đầu và tính cả phí phòng thêm. Từ tháng thứ 13, phí trở về giá gốc và chúng tôi sẽ báo trước 30 ngày. Giá gốc được giữ nguyên trong 24 tháng.</p>
+<p style="margin:8px 0 0;font-size:14px;line-height:1.6;color:#4A6670;max-width:900px">Nếu thanh toán theo tháng, phí bằng giá gốc cộng thêm 20%.</p>
 </section>
 
 <!-- ƯU ĐÃI -->
 <section id="uu-dai" style="max-width:1160px;margin:0 auto;padding:20px 24px 72px">
-<h2 style="font-size:36px;font-weight:800;color:#0F4C5C;line-height:1.2">Ưu đãi</h2>
-<div data-until="2027-03-31" style="background:#0F4C5C;color:#fff;border-radius:24px;padding:36px;margin-top:28px;display:flex;flex-wrap:wrap;gap:36px;align-items:flex-start">
-<div style="flex:1 1 400px;min-width:0">
-<div style="display:inline-block;background:#F2A93B;color:#0B1F26;font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px;margin-bottom:16px">01/01/2027 – 31/03/2027 · 100 suất</div>
-<h3 style="font-size:28px;line-height:1.25;color:#fff">Founding: giảm 30% trong 12 tháng</h3>
-<ul style="margin:18px 0 0;padding:0 0 0 20px;display:grid;gap:8px;line-height:1.6;color:#D5ECEE"><li>Khóa giá niêm yết trong 24 tháng.</li><li>Cài đặt tận nơi cho cơ sở ở Đà Lạt.</li><li>Điều kiện: hợp đồng năm, và đồng ý làm câu chuyện khách hàng hoặc nhận cuộc gọi tham khảo từ khách hàng khác.</li><li>Không áp dụng khi trả theo tháng.</li></ul>
-</div>
-<div style="flex:1 1 320px;min-width:0">
-<table style="width:100%;border-collapse:collapse;font-size:15px;line-height:1.4"><tr><th style="text-align:left;padding:0 12px 10px 0;font-weight:500;color:#B8D3D6">Gói</th><th style="text-align:right;padding:0 12px 10px;font-weight:500;color:#B8D3D6">Niêm yết</th><th style="text-align:right;padding:0 0 10px 12px;font-weight:500;color:#B8D3D6">Founding</th></tr><tr><td style="padding:10px 12px 10px 0;border-top:1px solid rgba(255,255,255,.2)">Cơ bản</td><td style="padding:10px 12px;border-top:1px solid rgba(255,255,255,.2);text-align:right;color:#B8D3D6">199.000₫</td><td style="padding:10px 0 10px 12px;border-top:1px solid rgba(255,255,255,.2);text-align:right;font-weight:600;color:#fff">139.300₫</td></tr><tr><td style="padding:10px 12px 10px 0;border-top:1px solid rgba(255,255,255,.2)">Kết nối</td><td style="padding:10px 12px;border-top:1px solid rgba(255,255,255,.2);text-align:right;color:#B8D3D6">690.000₫</td><td style="padding:10px 0 10px 12px;border-top:1px solid rgba(255,255,255,.2);text-align:right;font-weight:600;color:#fff">483.000₫</td></tr><tr><td style="padding:10px 12px 10px 0;border-top:1px solid rgba(255,255,255,.2)">Chuyên nghiệp</td><td style="padding:10px 12px;border-top:1px solid rgba(255,255,255,.2);text-align:right;color:#B8D3D6">1.290.000₫</td><td style="padding:10px 0 10px 12px;border-top:1px solid rgba(255,255,255,.2);text-align:right;font-weight:600;color:#fff">903.000₫</td></tr><tr><td style="padding:10px 12px 10px 0;border-top:1px solid rgba(255,255,255,.2)">Resort &amp; Chuỗi</td><td style="padding:10px 12px;border-top:1px solid rgba(255,255,255,.2);text-align:right;color:#B8D3D6">2.990.000₫</td><td style="padding:10px 0 10px 12px;border-top:1px solid rgba(255,255,255,.2);text-align:right;font-weight:600;color:#fff">2.093.000₫</td></tr></table>
-<p style="margin:12px 0 0;font-size:13px;line-height:1.5;color:#B8D3D6">Giá tối thiểu mỗi tháng. Phí phòng vượt cũng được giảm 30%.</p>
-</div>
-</div>
+<h2 style="font-size:26px;font-weight:800;color:#0F4C5C;line-height:1.2">Ưu đãi thêm</h2>
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px;margin-top:20px">
-<div style="background:#EAF3F3;border-radius:16px;padding:26px"><h3 style="font-size:20px;color:#0F4C5C">Giới thiệu khách mới</h3><p style="margin:10px 0 0;line-height:1.6;color:#2B4650">Người giới thiệu và khách mới, mỗi bên được 1 tháng miễn phí khi khách mới đã trả phí từ 3 tháng. Từ 01/01 đến 31/12/2027.</p></div>
-<div style="background:#EAF3F3;border-radius:16px;padding:26px"><h3 style="font-size:20px;color:#0F4C5C">Chủ nhiều cơ sở</h3><p style="margin:10px 0 0;line-height:1.6;color:#2B4650">Giảm 10% cho chủ có từ 3 cơ sở trong cùng một hợp đồng. Từ 01/01 đến 31/12/2027.</p></div>
+<div style="background:#EAF3F3;border-radius:16px;padding:26px"><h3 style="font-size:20px;color:#0F4C5C">Giới thiệu khách hàng mới</h3><p style="margin:10px 0 0;line-height:1.6;color:#2B4650">Khi khách hàng bạn giới thiệu đã trả phí đủ 3 tháng, cả hai bên đều được tặng 1 tháng sử dụng.</p></div>
+<div style="background:#EAF3F3;border-radius:16px;padding:26px"><h3 style="font-size:20px;color:#0F4C5C">Sở hữu từ 3 khách sạn</h3><p style="margin:10px 0 0;line-height:1.6;color:#2B4650">Giảm 10% khi đăng ký chung một hợp đồng cho từ 3 khách sạn trở lên.</p></div>
 </div>
-<p style="margin:20px 0 0;font-size:14px;line-height:1.6;color:#4A6670;max-width:860px">Mỗi khách hàng nhận một ưu đãi giảm phí thuê bao, cộng tối đa một ưu đãi giới thiệu. Tổng mức giảm không quá 50% phí năm đầu. Hết thời gian ưu đãi, phí trở về giá niêm yết và chúng tôi báo trước 30 ngày.</p>
+<p style="margin:16px 0 0;font-size:14px;line-height:1.6;color:#4A6670;max-width:900px">Mỗi khách hàng được hưởng một chương trình giảm giá và có thể cộng thêm ưu đãi giới thiệu. Tổng mức giảm không quá 50% phí năm đầu.</p>
 </section>
 
 <!-- CÁCH MUA -->
 <section id="mua" style="background:#EAF3F3">
 <div style="max-width:1160px;margin:0 auto;padding:72px 24px">
-<h2 style="font-size:36px;font-weight:800;color:#0F4C5C;line-height:1.2">Mua Innsync thế nào</h2>
+<h2 style="font-size:36px;font-weight:800;color:#0F4C5C;line-height:1.2">Đăng ký sử dụng Innsync</h2>
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px;margin-top:36px">
-<div style="background:#fff;border-radius:16px;padding:24px"><b style="color:#0F4C5C">1. Chọn gói</b><p style="margin:8px 0 0;line-height:1.5;color:#2B4650">Chọn gói và số phòng của cơ sở.</p></div>
-<div style="background:#fff;border-radius:16px;padding:24px"><b style="color:#0F4C5C">2. Tạo tài khoản</b><p style="margin:8px 0 0;line-height:1.5;color:#2B4650">Gửi thông tin cơ sở, chúng tôi tạo tài khoản để bạn dùng thử miễn phí 30 ngày.</p></div>
-<div style="background:#fff;border-radius:16px;padding:24px"><b style="color:#0F4C5C">3. Thanh toán</b><p style="margin:8px 0 0;line-height:1.5;color:#2B4650">Nhận báo giá theo số phòng, hiệu lực 14 ngày, và thanh toán bằng chuyển khoản.</p></div>
-<div style="background:#fff;border-radius:16px;padding:24px"><b style="color:#0F4C5C">4. Kích hoạt</b><p style="margin:8px 0 0;line-height:1.5;color:#2B4650">Nhận hướng dẫn và hỗ trợ kết nối kênh OTA.</p></div>
+<div style="background:#fff;border-radius:16px;padding:24px"><b style="color:#0F4C5C">1. Chọn gói phù hợp</b><p style="margin:8px 0 0;line-height:1.5;color:#2B4650">Dựa vào số phòng và nhu cầu bán phòng qua OTA.</p></div>
+<div style="background:#fff;border-radius:16px;padding:24px"><b style="color:#0F4C5C">2. Dùng thử 30 ngày</b><p style="margin:8px 0 0;line-height:1.5;color:#2B4650">Bạn để lại thông tin, chúng tôi tạo tài khoản để bạn dùng thử miễn phí.</p></div>
+<div style="background:#fff;border-radius:16px;padding:24px"><b style="color:#0F4C5C">3. Nhận báo giá</b><p style="margin:8px 0 0;line-height:1.5;color:#2B4650">Báo giá theo đúng số phòng của bạn, có hiệu lực 14 ngày. Thanh toán bằng chuyển khoản.</p></div>
+<div style="background:#fff;border-radius:16px;padding:24px"><b style="color:#0F4C5C">4. Bắt đầu sử dụng</b><p style="margin:8px 0 0;line-height:1.5;color:#2B4650">Chúng tôi hướng dẫn nhân viên và hỗ trợ kết nối kênh OTA.</p></div>
 </div>
 </div>
 </section>
@@ -201,17 +193,17 @@ h1,h2,h3{font-family:'Plus Jakarta Sans',sans-serif;margin:0}
 <section id="dang-ky" style="max-width:1160px;margin:0 auto;padding:80px 24px">
 <div style="background:#0F4C5C;border-radius:24px;padding:48px;display:flex;flex-wrap:wrap;gap:40px;align-items:center">
 <div style="flex:1 1 360px;min-width:0">
-<h2 style="font-size:34px;font-weight:800;color:#fff;line-height:1.2">Đăng ký dùng thử Innsync</h2>
-<p style="color:#D5ECEE;line-height:1.6;margin:14px 0 0">Để lại thông tin, chúng tôi liên hệ và tạo tài khoản cho cơ sở của bạn.</p>
+<h2 style="font-size:34px;font-weight:800;color:#fff;line-height:1.2">Đăng ký dùng thử miễn phí</h2>
+<p style="color:#D5ECEE;line-height:1.6;margin:14px 0 0">Bạn để lại thông tin, đội ngũ Innsync sẽ gọi lại và tạo tài khoản dùng thử.</p>
 <p style="color:#D5ECEE;line-height:1.8;margin:18px 0 0">Hoặc liên hệ trực tiếp:<br><a href="tel:+84707470731" style="color:#fff;font-weight:600">0707 470 731</a><br><a href="mailto:sales@innsync.vn" style="color:#fff;font-weight:600">sales@innsync.vn</a></p>
 </div>
 <form style="flex:1 1 360px;min-width:0;display:grid;gap:14px" id="lead" onsubmit="return false">
-<label style="display:grid;gap:6px;color:#fff;font-size:14px;font-weight:500">Tên cơ sở lưu trú<input type="text" name="name" autocomplete="organization" required maxlength="120" style="padding:14px;border-radius:10px;border:0;font-size:16px;font-family:inherit"></label>
+<label style="display:grid;gap:6px;color:#fff;font-size:14px;font-weight:500">Tên khách sạn hoặc homestay<input type="text" name="name" autocomplete="organization" required maxlength="120" style="padding:14px;border-radius:10px;border:0;font-size:16px;font-family:inherit"></label>
 <label style="display:grid;gap:6px;color:#fff;font-size:14px;font-weight:500">Email<input type="email" name="email" autocomplete="email" required maxlength="120" style="padding:14px;border-radius:10px;border:0;font-size:16px;font-family:inherit"></label>
 <label style="display:grid;gap:6px;color:#fff;font-size:14px;font-weight:500">Số điện thoại<input type="tel" name="phone" autocomplete="tel" required maxlength="120" style="padding:14px;border-radius:10px;border:0;font-size:16px;font-family:inherit"></label>
 <label class="hp" aria-hidden="true" style="position:absolute;left:-9999px">Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
-<label style="display:flex;gap:10px;align-items:flex-start;color:#D5ECEE;font-size:14px;line-height:1.5"><input type="checkbox" name="consent" required style="width:20px;height:20px;margin:1px 0 0;flex:none"><span>Tôi đồng ý để Innsync dùng thông tin này để liên hệ tư vấn, theo <a href="#chinh-sach" style="color:#fff">Chính sách bảo mật</a></span></label>
-<button type="submit" style="background:#F2A93B;color:#0B1F26;font-weight:600;font-size:16px;padding:16px;border-radius:12px;border:0;cursor:pointer;font-family:inherit">Gửi đăng ký</button>
+<label style="display:flex;gap:10px;align-items:flex-start;color:#D5ECEE;font-size:14px;line-height:1.5"><input type="checkbox" name="consent" required style="width:20px;height:20px;margin:1px 0 0;flex:none"><span>Tôi đồng ý cho Innsync dùng thông tin trên để liên hệ tư vấn, theo <a href="#chinh-sach" style="color:#fff">Chính sách bảo mật</a></span></label>
+<button type="submit" style="background:#F2A93B;color:#0B1F26;font-weight:600;font-size:16px;padding:16px;border-radius:12px;border:0;cursor:pointer;font-family:inherit">Gửi thông tin</button>
 <p id="lm" role="status" style="margin:0;color:#fff"></p>
 </form>
 </div>
@@ -221,13 +213,15 @@ h1,h2,h3{font-family:'Plus Jakarta Sans',sans-serif;margin:0}
 <section id="faq" style="max-width:860px;margin:0 auto;padding:20px 24px 80px">
 <h2 style="font-size:36px;font-weight:800;color:#0F4C5C;line-height:1.2">Câu hỏi thường gặp</h2>
 <div style="display:grid;gap:12px;margin-top:28px">
-<details style="border:1px solid #D5E4E6;border-radius:12px;padding:18px 22px"><summary style="font-weight:600;cursor:pointer">Innsync kết nối được với những kênh nào?</summary><p style="margin:12px 0 0;line-height:1.6;color:#2B4650">Booking.com, Agoda, Expedia, Traveloka và Airbnb. Kết nối chính thức dự kiến mở từ 02–03/2027. Gói Kết nối chọn 3 kênh, gói Chuyên nghiệp và Resort &amp; Chuỗi không giới hạn.</p></details>
-<details style="border:1px solid #D5E4E6;border-radius:12px;padding:18px 22px"><summary style="font-weight:600;cursor:pointer">Tôi có phải tự cài đặt kết nối OTA không?</summary><p style="margin:12px 0 0;line-height:1.6;color:#2B4650">Không. Đội ngũ Innsync hỗ trợ cấp quyền kênh và ánh xạ phòng, giá cho bạn.</p></details>
-<details style="border:1px solid #D5E4E6;border-radius:12px;padding:18px 22px"><summary style="font-weight:600;cursor:pointer">Giá được tính thế nào?</summary><p style="margin:12px 0 0;line-height:1.6;color:#2B4650">Mỗi gói có giá tối thiểu đã gồm sẵn một số phòng, phòng vượt tính thêm. Ví dụ gói Kết nối cho 15 phòng: 690.000₫ + 5 × 35.000₫ = 865.000₫/tháng khi trả theo năm. Trả theo tháng cộng thêm 20%. Không có phí khởi tạo.</p></details>
-<details style="border:1px solid #D5E4E6;border-radius:12px;padding:18px 22px"><summary style="font-weight:600;cursor:pointer">Có ứng dụng di động không?</summary><p style="margin:12px 0 0;line-height:1.6;color:#2B4650">Innsync chạy trên trình duyệt của điện thoại, máy tính bảng và máy tính. Bạn có thể thêm vào màn hình chính và bật thông báo đẩy. Ứng dụng trên App Store và Google Play chưa có lịch phát hành.</p></details>
-<details style="border:1px solid #D5E4E6;border-radius:12px;padding:18px 22px"><summary style="font-weight:600;cursor:pointer">Dữ liệu của tôi được lưu ở đâu?</summary><p style="margin:12px 0 0;line-height:1.6;color:#2B4650">Dữ liệu được lưu trên máy chủ đặt tại Việt Nam và có bản sao lưu mã hóa hằng ngày.</p></details>
+<details style="border:1px solid #D5E4E6;border-radius:12px;padding:18px 22px"><summary style="font-weight:600;cursor:pointer">Innsync kết nối với những kênh nào?</summary><p style="margin:12px 0 0;line-height:1.6;color:#2B4650">Booking.com, Agoda và nhiều kênh đặt phòng khác. Gói Kết nối dùng được 3 kênh; gói Chuyên nghiệp và Resort &amp; Chuỗi không giới hạn số kênh.</p></details>
+<details style="border:1px solid #D5E4E6;border-radius:12px;padding:18px 22px"><summary style="font-weight:600;cursor:pointer">Tôi có phải tự kết nối với OTA không?</summary><p style="margin:12px 0 0;line-height:1.6;color:#2B4650">Không. Đội ngũ Innsync sẽ cùng bạn kết nối từng kênh và ghép đúng loại phòng, mức giá.</p></details>
+<details style="border:1px solid #D5E4E6;border-radius:12px;padding:18px 22px"><summary style="font-weight:600;cursor:pointer">Phí sử dụng được tính như thế nào?</summary><p style="margin:12px 0 0;line-height:1.6;color:#2B4650">Mỗi gói đã bao gồm một số phòng nhất định, từ phòng tiếp theo sẽ tính thêm phí. Ví dụ, khách sạn 15 phòng dùng gói Kết nối: 690.000₫ + 5 × 35.000₫ = 865.000₫ mỗi tháng, chưa trừ giảm giá. Bạn không phải trả phí cài đặt.</p></details>
+<details style="border:1px solid #D5E4E6;border-radius:12px;padding:18px 22px"><summary style="font-weight:600;cursor:pointer">Có dùng được trên điện thoại không?</summary><p style="margin:12px 0 0;line-height:1.6;color:#2B4650">Có. Bạn mở Innsync bằng trình duyệt trên điện thoại, máy tính bảng hoặc máy tính, không cần cài đặt. Trên điện thoại, bạn có thể thêm Innsync vào màn hình chính và bật thông báo. Hiện chưa có ứng dụng trên App Store và Google Play.</p></details>
+<details style="border:1px solid #D5E4E6;border-radius:12px;padding:18px 22px"><summary style="font-weight:600;cursor:pointer">Dữ liệu của tôi được lưu ở đâu?</summary><p style="margin:12px 0 0;line-height:1.6;color:#2B4650">Dữ liệu được lưu trên máy chủ đặt tại Việt Nam và được sao lưu, mã hóa hằng ngày.</p></details>
 </div>
 </section>
+
+<a href="#top" id="up" aria-label="Về đầu trang" style="position:fixed;right:20px;bottom:20px;z-index:20;width:48px;height:48px;border-radius:50%;background:#0F4C5C;color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;text-decoration:none;box-shadow:0 6px 18px rgba(15,76,92,.35)">↑</a>
 
 <!-- FOOTER -->
 <footer style="background:#0B1F26;color:#B8D3D6">
@@ -236,7 +230,7 @@ h1,h2,h3{font-family:'Plus Jakarta Sans',sans-serif;margin:0}
 <svg width="32" height="32" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="22" fill="none" stroke="#7FD1D6" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="54 15.2" transform="rotate(-62 32 32)"/><rect x="29.5" y="30" width="5" height="14" rx="2.5" fill="#7FD1D6"/><circle cx="32" cy="23.5" r="3.4" fill="#F2A93B"/></svg>
 <span style="font-family:'Plus Jakarta Sans',sans-serif;font-size:20px;color:#fff"><b style="font-weight:800">inn</b><span style="font-weight:500">sync</span></span>
 </div>
-<div style="font-size:14px;line-height:1.8">Một bảng điều khiển. Mọi kênh phòng.<br><a href="tel:+84707470731" style="color:#B8D3D6">0707 470 731</a> · <a href="mailto:sales@innsync.vn" style="color:#B8D3D6">sales@innsync.vn</a><br><a href="#chinh-sach" style="color:#B8D3D6">Chính sách bảo mật</a></div>
+<div style="font-size:14px;line-height:1.8">Quản lý mọi kênh bán phòng trên một màn hình<br><a href="tel:+84707470731" style="color:#B8D3D6">0707 470 731</a> · <a href="mailto:sales@innsync.vn" style="color:#B8D3D6">sales@innsync.vn</a><br><a href="#chinh-sach" style="color:#B8D3D6">Chính sách bảo mật</a> · <a href="#top" style="color:#B8D3D6">Về đầu trang</a></div>
 </div>
 </footer>
 
@@ -246,15 +240,15 @@ h1,h2,h3{font-family:'Plus Jakarta Sans',sans-serif;margin:0}
 class Component extends DCLogic {
 renderVals() {
 return { features: [
-{ title: 'Đồng bộ kênh phòng', text: 'Phòng, giá và tồn kho cập nhật hai chiều với các kênh OTA, giảm rủi ro trùng phòng.', icon: 'M21 12a9 9 0 0 1-15.5 6.2M3 12A9 9 0 0 1 18.5 5.8M18 2v4h-4M6 22v-4h4' },
-{ title: 'Quản lý đặt phòng', text: 'Lịch phòng trực quan, nhận phòng, trả phòng và chuyển phòng trong vài thao tác.', icon: 'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4' },
-{ title: 'Phân quyền theo vai trò', text: 'Chủ khách sạn, quản lý giá, lễ tân, buồng phòng và tài khoản chỉ xem: mỗi người chỉ thấy phần việc của mình.', icon: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.9' },
-{ title: 'Giá, VAT và phí dịch vụ', text: 'Cấu hình VAT và phí dịch vụ cho từng cơ sở, tổng tiền tách rõ trên mỗi đặt phòng.', icon: 'M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6' },
-{ title: 'Báo cáo và đối soát', text: 'Công suất, ADR, RevPAR, doanh thu theo kênh và công nợ OTA, đối chiếu dễ dàng khi chốt kỳ.', icon: 'M4 20V10M10 20V4M16 20v-7M22 20H2' },
-{ title: 'Nhiều cơ sở, một tài khoản', text: 'Quản lý nhiều khách sạn hoặc resort tại một nơi với báo cáo hợp nhất.', icon: 'M3 21h18M5 21V7l8-4v18M19 21V11l-6-3M9 9v.01M9 13v.01M9 17v.01' },
-{ title: 'Thông báo tức thì', text: 'Lễ tân trả phòng, buồng phòng nhận tin ngay. Chủ khách sạn biết mọi đặt phòng mới, hủy, nhận và trả phòng, kể cả khi đã khóa màn hình.', icon: 'M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0' },
-{ title: 'Buồng phòng trên điện thoại', text: 'Nhân viên cập nhật phòng đã dọn, chưa dọn hoặc cần sửa ngay tại phòng. Lễ tân thấy thay đổi sau vài giây.', icon: 'M7 2h10v20H7zM11 18h2' },
-{ title: 'Tiếng Việt và tiếng Anh', text: 'Mỗi người chọn ngôn ngữ riêng trên cùng một hệ thống, phù hợp với đội ngũ có nhân sự nước ngoài.', icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M3 12h18M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18' }
+{ title: 'Đồng bộ kênh bán phòng', text: 'Giá, phòng trống và đơn đặt phòng được cập nhật hai chiều với các kênh đặt phòng trực tuyến (OTA), tránh bán trùng phòng.', icon: 'M21 12a9 9 0 0 1-15.5 6.2M3 12A9 9 0 0 1 18.5 5.8M18 2v4h-4M6 22v-4h4' },
+{ title: 'Quản lý đặt phòng', text: 'Xem tình trạng tất cả các phòng trên một sơ đồ. Nhận phòng, trả phòng hay đổi phòng chỉ mất vài thao tác.', icon: 'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4' },
+{ title: 'Phân quyền theo công việc', text: 'Chủ khách sạn, người phụ trách giá, lễ tân và nhân viên buồng phòng chỉ thấy đúng phần việc của mình.', icon: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.9' },
+{ title: 'Thuế GTGT và phí dịch vụ', text: 'Đặt mức thuế và phí riêng cho từng khách sạn. Mỗi đơn đặt phòng đều tách rõ tiền phòng, phí dịch vụ và thuế.', icon: 'M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6' },
+{ title: 'Báo cáo và đối soát', text: 'Theo dõi công suất phòng, giá bán trung bình, doanh thu từng kênh và khoản tiền OTA còn phải trả cho khách sạn.', icon: 'M4 20V10M10 20V4M16 20v-7M22 20H2' },
+{ title: 'Quản lý nhiều khách sạn', text: 'Chỉ cần một tài khoản để theo dõi tất cả khách sạn bạn sở hữu và xem báo cáo tổng hợp.', icon: 'M3 21h18M5 21V7l8-4v18M19 21V11l-6-3M9 9v.01M9 13v.01M9 17v.01' },
+{ title: 'Thông báo tức thì', text: 'Khách vừa trả phòng, nhân viên buồng phòng được báo ngay. Chủ khách sạn cũng biết khi có khách đặt, hủy, nhận hay trả phòng, kể cả lúc điện thoại đang khóa màn hình.', icon: 'M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0' },
+{ title: 'Buồng phòng trên điện thoại', text: 'Nhân viên báo phòng đã dọn, chưa dọn hay cần sửa chữa ngay trên điện thoại. Vài giây sau, lễ tân đã nắm được.', icon: 'M7 2h10v20H7zM11 18h2' },
+{ title: 'Tiếng Việt và tiếng Anh', text: 'Mỗi người tự chọn ngôn ngữ hiển thị, thuận tiện cho khách sạn có nhân viên nước ngoài.', icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M3 12h18M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18' }
 ] };
 }
 }
