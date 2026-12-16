@@ -132,7 +132,7 @@ tr.bk td:nth-child(4){grid-column:1;font-size:13px}tr.bk td:nth-child(5){grid-co
 }
 @media(max-height:480px) and (orientation:landscape){.mo{padding:0}.md{max-width:none;border-radius:0;height:100%}}
 /* app shell v24 */
-html{-webkit-tap-highlight-color:transparent}body{overscroll-behavior-y:none}.btn,.tab,.bn button{-webkit-user-select:none;user-select:none;touch-action:manipulation}
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;text-size-adjust:100%}body{overscroll-behavior-y:none}.btn,.tab,.bn button{-webkit-user-select:none;user-select:none;touch-action:manipulation}
 .btn:active,.tab:active{transform:scale(.97)}.mb,.md{overscroll-behavior:contain}
 .bn,.sh{display:none}
 @media(min-width:900px){#app.shell{display:grid;grid-template-columns:224px minmax(0,1fr);grid-template-areas:"top top" "tabs main";align-items:start}
@@ -183,6 +183,11 @@ input[type=date]::-webkit-datetime-edit,input[type=time]::-webkit-datetime-edit{
 .g th.rn{z-index:2;box-shadow:1px 0 0 var(--bd)}.g td{position:relative;z-index:0}
 .g td small,.g td .mu{display:block;white-space:nowrap}
 .g input:not([type=checkbox]){width:70px;padding:4px 6px}
+/* tick boxes keep one size everywhere; in grids the whole cell is the touch target */
+input[type=checkbox],input[type=radio]{width:18px!important;height:18px!important;min-height:0!important;flex:none;margin:0;padding:0;accent-color:var(--ac);vertical-align:middle}
+@media(pointer:coarse){input[type=checkbox],input[type=radio]{width:22px!important;height:22px!important}}
+.ckc{display:flex;align-items:center;justify-content:center;min-height:30px;cursor:pointer}@media(pointer:coarse){.ckc{min-height:40px}}
+.rt td:not(.th){padding:2px 3px;min-width:54px}.rt input[type=number]{text-align:center;height:32px!important;min-height:0}
 .lg>input{min-width:0;width:auto}.lg>small{min-width:0;flex:0 1 auto;overflow-wrap:anywhere}.lg>.btn{flex:none}
 .kp br{display:none}.spark{margin-top:10px}.bn button{font-size:10.5px}
 @media(min-width:700px){.kp>div:last-child:nth-child(4n+1){grid-column:1/-1}}
@@ -1021,8 +1026,8 @@ let ok=0;const skip=[];on.forEach(c=>{const m=mapCnt(c[0]);if(!m.ok){skip.push(c
 if(!ok)return toast('Chưa ánh xạ phòng và rate plan cho kênh nào. Vào Kênh OTA để ánh xạ.');
 if(!skip.length)T.dirty=0;save();render();toast(`Đã đồng bộ tới ${ok} kênh (mô phỏng)`+(skip.length?`, bỏ qua ${skip.join(', ')} vì chưa ánh xạ`:''))}
 function vRestr(W,ed){const d=ed?'':'disabled';
-return `<div class="card"><b>Điều kiện bán</b><div class="sc"><table class="g"><tr><th></th>${W.map(x=>`<th>${x.getDate()}/${x.getMonth()+1}</th>`).join('')}</tr>`+
-T.rooms.map(r=>`<tr><td class="th" colspan="${W.length+1}">${esc(r.name)}</td></tr>`+[['ms','Đêm tối thiểu','Số đêm ở tối thiểu, tính theo ngày nhận phòng'],['cta','CTA','Closed to Arrival: không nhận khách đến vào ngày này'],['ctd','CTD','Closed to Departure: không cho khách trả phòng vào ngày này'],['cl','Đóng bán','Ngừng bán hạng phòng này cả ngày']].map(([f,l,tt])=>`<tr><th class="rn" title="${tt}"><small>${l}</small></th>`+W.map(x=>{const k=fmt(x),c=cell(r,k);return f=='ms'?`<td><input type="number" min="1" value="${c.ms}" ${d} onchange="setR('${r.id}','${k}','ms',Math.max(1,+this.value))" style="width:48px"></td>`:`<td><input type="checkbox" ${c[f]?'checked':''} ${d} onchange="setR('${r.id}','${k}','${f}',this.checked)"></td>`}).join('')+'</tr>').join('')).join('')+`</table></div></div>`}
+return `<div class="card"><b>Điều kiện bán</b><div class="sc"><table class="g rt"><tr><th></th>${W.map(x=>`<th>${x.getDate()}/${x.getMonth()+1}</th>`).join('')}</tr>`+
+T.rooms.map(r=>`<tr><td class="th" colspan="${W.length+1}">${esc(r.name)}</td></tr>`+[['ms','Đêm tối thiểu','Số đêm ở tối thiểu, tính theo ngày nhận phòng'],['cta','CTA','Closed to Arrival: không nhận khách đến vào ngày này'],['ctd','CTD','Closed to Departure: không cho khách trả phòng vào ngày này'],['cl','Đóng bán','Ngừng bán hạng phòng này cả ngày']].map(([f,l,tt])=>`<tr><th class="rn" title="${tt}"><small>${l}</small></th>`+W.map(x=>{const k=fmt(x),c=cell(r,k);return f=='ms'?`<td><input type="number" min="1" value="${c.ms}" ${d} onchange="setR('${r.id}','${k}','ms',Math.max(1,+this.value))" style="width:48px"></td>`:`<td><label class="ckc"><input type="checkbox" aria-label="${l} ${x.getDate()}/${x.getMonth()+1}" ${c[f]?'checked':''} ${d} onchange="setR('${r.id}','${k}','${f}',this.checked)"></label></td>`}).join('')+'</tr>').join('')).join('')+`</table></div></div>`}
 function vRP(ed){const d=ed?'':'disabled';
 return `<div class="card"><b>Rate plan & điều kiện bán</b><div class="sc"><table><tr><th>Tên</th><th>Mã</th><th>% so BAR</th><th>Phụ thu/đêm (₫)</th><th>Chính sách hủy</th><th>Trả trước</th><th>Đêm tối thiểu</th><th>Bật</th><th></th></tr>`+
 T.rp.map((p,i)=>`<tr><td><input value="${esc(p.name)}" ${d} onchange="setRPF(${i},'name',this.value)" style="min-width:160px"></td><td><small>${esc(p.id)}</small></td><td><input type="number" value="${p.adj}" ${p.id=='bar'?'disabled':d} style="width:70px" onchange="setRPF(${i},'adj',+this.value)"></td><td><input type="number" value="${p.add}" ${d} style="width:100px" onchange="setRPF(${i},'add',+this.value)"></td><td><select ${d} onchange="setRPF(${i},'cxl',+this.value)"><option value="-1" ${p.cxl<0?'selected':''}>Không hoàn hủy</option>${[0,1,2,3,7,14].map(n=>`<option value="${n}" ${p.cxl==n?'selected':''}>Miễn phí hủy trước ${n} ngày</option>`).join('')}</select></td><td><input type="checkbox" ${p.pre?'checked':''} ${d} onchange="setRPF(${i},'pre',this.checked)"></td><td><input type="number" min="1" value="${p.minLos||1}" ${d} style="width:60px" onchange="setRPF(${i},'minLos',Math.max(1,+this.value))"></td><td><input type="checkbox" ${p.on?'checked':''} ${p.id=='bar'?'disabled':d} onchange="setRPF(${i},'on',this.checked)"></td><td>${p.id=='bar'||!ed?'':`<button class="btn s" onclick="delRP(${i})">✕</button>`}</td></tr>`).join('')+`</table></div>`+
