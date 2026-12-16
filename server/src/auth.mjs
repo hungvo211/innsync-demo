@@ -111,6 +111,14 @@ function mergeMoney(me, old, d) {
     for (const k of ['t', 'by']) if (o[k] === undefined) delete p[k]; else p[k] = o[k];
   }
   if (me.role === 'front') for (const [id, o] of was) if (o.t && o.t <= closed && !now.has(id)) throw bad('Ca đã chốt: không sửa hoặc xóa được khoản tiền này', 403);
+  // hourly stays: the server's clock decides when the guest came and left
+  const hrs = new Map(old.book.filter(b => b.hr).map(b => [b.id, b.hr]));
+  for (const b of d.book) {
+    if (!b.hr) continue; const o = hrs.get(b.id), h = b.hr;
+    if (!Array.isArray(h.p) || h.p.length !== 2) throw bad('invalid hourly stay');
+    b.hr = { i: o ? o.i : when(h.i), b: amount(o ? o.b : h.b, 1), g: amount(o ? o.g : h.g, 0), p: (o ? o.p : h.p).map(v => amount(v, 0)) };
+    if (o && o.o) b.hr.o = o.o; else if (h.o) b.hr.o = when(h.o);
+  }
   // cash book
   if (old.cash || d.cash) {
     const O = old.cash || [], ids = new Set(O.map(x => x.id)), N = Array.isArray(d.cash) ? d.cash : [], by = new Map(N.filter(Boolean).map(x => [x.id, x]));

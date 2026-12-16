@@ -9,7 +9,7 @@ import { makePush, validSub } from './push.mjs';
 
 const MAX_BODY = 2 * 1024 * 1024;
 const MAX_STATE = 25 * 1024 * 1024;
-const STATIC = { '/': ['index.html', 'text/html; charset=utf-8'], '/index.html': ['index.html', 'text/html; charset=utf-8'], '/manifest.webmanifest': ['manifest.webmanifest', 'application/manifest+json'], '/icon.svg': ['icon.svg', 'image/svg+xml'], '/icon-192.png': ['icon-192.png', 'image/png'], '/icon-512.png': ['icon-512.png', 'image/png'], '/sw.js': ['sw.js', 'text/javascript; charset=utf-8'] };
+const STATIC = { '/': ['index.html', 'text/html; charset=utf-8'], '/index.html': ['index.html', 'text/html; charset=utf-8'], '/manifest.webmanifest': ['manifest.webmanifest', 'application/manifest+json'], '/icon.svg': ['icon.svg', 'image/svg+xml'], '/icon-192.png': ['icon-192.png', 'image/png'], '/icon-512.png': ['icon-512.png', 'image/png'], '/sw.js': ['sw.js', 'text/javascript; charset=utf-8'], '/jsqr.js': ['jsqr.js', 'text/javascript; charset=utf-8'] };
 
 function readJson(req, max = MAX_BODY) {
   return new Promise((resolve, reject) => {

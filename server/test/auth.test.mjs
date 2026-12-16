@@ -242,3 +242,15 @@ test('identity papers: only owner and front desk receive them; download log is a
     assert.deepEqual(d.dl.map(x => [x.id, x.n]), r === 'front' ? [['d2', 'N front'], ['d1', 'A']] : [['d1', 'A']]);
   }));
 });
+
+test('hourly stays: arrival and departure time come from the server clock and cannot be changed', async () => {
+  let doc = { tenants: [{ id: 't1', org: 'o1' }], orgs: [], users: [], data: { t1: { rooms: [], book: [], cal: {}, guests: [], rp: [] } } };
+  const me = { id: 'x', name: 'N', role: 'front', t: 't1', org: null };
+  const go = async f => { const n = structuredClone(viewFor(me, doc)); f(n.data.t1.book); doc = await mergeFrom(me, doc, n); return doc.data.t1.book[0].hr; };
+  const near = t => Math.abs(Date.now() - t) < 5000;
+  let h = await go(b => b.push({ id: 'b1', ci: '2026-12-16', co: '2026-12-17', ch: 'direct', rooms: [], pay: [], hr: { i: Date.now() + 36e5, b: 2, g: 15, p: [300000, 80000], z: 1 } }));
+  assert.ok(near(h.i)); assert.equal(h.z, undefined); const i = h.i;
+  h = await go(b => { Object.assign(b[0].hr, { i: i + 9e6, p: [1, 1], o: 5 }); }); assert.equal(h.i, i); assert.deepEqual(h.p, [300000, 80000]); assert.ok(near(h.o)); const o = h.o;
+  h = await go(b => { b[0].hr.o = o - 6e4; }); assert.equal(h.o, o);
+  await assert.rejects(go(b => { b.push({ id: 'b2', ci: '2026-12-16', co: '2026-12-17', ch: 'direct', rooms: [], pay: [], hr: { i: 1, b: 2, g: 1, p: 'x' } }); }), /hourly/);
+});
