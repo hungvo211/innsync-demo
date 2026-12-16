@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { createApp } from '../src/app.mjs';
 import { sqliteState } from '../src/state.mjs';
 import { replaceDemoAccounts, resetPassword } from '../src/accounts.mjs';
-import { preHash } from '../src/auth.mjs';
+import { preHash  } from '../src/auth.mjs';
 import { codeAt, checkCode } from '../src/totp.mjs';
 
 const hotel = g => ({ rooms: [{ id: 'r1', name: 'Deluxe', base: 1000000, units: ['101'], total: 1 }], book: [{ id: 'b1', guest: g, ci: '2026-12-20', co: '2026-12-21', ch: 'direct', rooms: [] }], cal: {}, guests: [], rp: [], rs: {}, map: { x: 1 }, log: [],
@@ -114,8 +114,10 @@ test('activity feed: written by the server, each role gets only its own kind, no
   await act(desk, d => { d.book.at(-1).ph = 'out'; d.rs['101'] = { st: 'dirty' }; });
   await act(hk, d => { d.rs['101'] = { st: 'clean' }; });
   await act(desk, d => { d.rs['102'] = { st: 'dirty' }; });
+  await act(desk, d => { d.book.at(-1).st = 'x'; });                                                     // closed at check-out: the desk cannot cancel it any more
+  await act(desk, d => { d.book.push({ id: 'b18', code: 'BK00018', guest: 'Secret Name', ci: '2026-12-22', co: '2026-12-23', ch: 'direct', st: 'ok', ph: '', rooms: [{ t: 'r1', u: '101' }] }); });
   await act(desk, d => { d.book.at(-1).st = 'x'; });
-  assert.deepEqual(await feed(own), ['new', 'in', 'out', 'rs:clean', 'cancel']);
+  assert.deepEqual(await feed(own), ['new', 'in', 'out', 'rs:clean', 'new', 'cancel']);
   assert.deepEqual(await feed(desk), ['rs:clean']);
   assert.deepEqual(await feed(hk), ['out', 'rs:dirty']);
   const ev = (await stored()).data.t1.ev; assert.ok(!/Secret|fake/.test(JSON.stringify(ev)));
@@ -264,4 +266,27 @@ test('identity paper readers are served from this server and may be cached', asy
     const r = await fetch(`${u}/ocr/1/${f}`); assert.equal(r.status, 200, f); assert.match(r.headers.get('cache-control'), /immutable/); assert.ok((await r.arrayBuffer()).byteLength > 4e4);
   }
   assert.equal((await fetch(u + '/ocr/README.md')).status, 404); assert.match((await fetch(u + '/')).headers.get('cache-control'), /no-cache/); a.close();
+});
+
+test('check-out: nothing unpaid without a named debt; closed bookings are locked for the front desk', async () => {
+  const bk = (id, x = {}) => ({ id, code: 'BK1', ci: '2026-12-15', co: '2026-12-16', ch: 'direct', st: 'ok', ph: 'in', guest: 'A', rooms: [{ t: 'r1', u: '101' }], svc: [{ n: 'x', p: 100, q: 1 }], cost: [], pay: [], total: 900, tax: { s: 5, incl: false }, ...x });
+  const gross = 1000 + 50 + 84;
+  let doc = { tenants: [{ id: 't1', org: 'o1' }], orgs: [], users: [], data: { t1: { rooms: [], tax: { svc: 5, vat: 8, vat2: 10, vatFrom: '2027-01-01' }, ch: { agoda: { col: 'ota' } }, cal: {}, guests: [], rp: [], rs: {}, book: [bk('b1'), bk('b2'), bk('b3'), bk('b4', { ch: 'agoda', svc: [] })] } } };
+  const as = r => ({ id: 'x' + r, name: 'N ' + r, role: r, t: 't1', org: r === 'owner' ? 'o1' : null }), B = id => doc.data.t1.book.find(b => b.id === id);
+  const go = async (r, f) => { const n = structuredClone(viewFor(as(r), doc)); f(n.data.t1, id => n.data.t1.book.find(b => b.id === id)); doc = await mergeFrom(as(r), doc, n); };
+  const P = (id, a, k = 'pay') => ({ id, k, a, m: 'Tiền mặt', d: '2026-12-16' }), D = (a, x = {}) => ({ a, w: 'Cty <b>', tel: '0901234567', due: '2026-12-30', n: '', by: 'zz', ...x });
+  await assert.rejects(go('front', (d, b) => { b('b1').ph = 'out'; }), /chưa thanh toán đủ/); await assert.rejects(go('owner', (d, b) => { b('b1').ph = 'out'; }), /chưa thanh toán đủ/);
+  await assert.rejects(go('front', (d, b) => { Object.assign(b('b1'), { ph: 'out', debt: D(5) }); }), /chưa thanh toán đủ/); await assert.rejects(go('front', (d, b) => { Object.assign(b('b1'), { ph: 'out', debt: D(gross, { w: '' }) }); }), /người nợ/);
+  await go('front', (d, b) => { Object.assign(b('b1'), { ph: 'out', pay: [P('p1', gross)], out: { t: 1, by: 'zz' } }); }); assert.equal(B('b1').out.by, 'N front'); assert.ok(B('b1').out.t > 1e12);
+  await go('front', (d, b) => { Object.assign(b('b2'), { ph: 'out', pay: [P('p2', 134)], debt: D(1000) }); }); assert.equal(B('b2').debt.by, 'N front'); assert.ok(!/</.test(B('b2').debt.w));
+  assert.equal(doc.data.t1.ev[0].d, 1000); assert.ok(viewFor(as('hk'), doc).data.t1.ev.every(e => e.d === undefined)); assert.doesNotMatch(JSON.stringify(viewFor(as('hk'), doc).data.t1.book), /debt|0901234567/);
+  await go('front', (d, b) => { b('b4').ph = 'out'; }); assert.equal(B('b4').ph, 'out');                                         // the OTA collects
+  // locked for the front desk, except further payments
+  await go('front', (d, b) => { Object.assign(b('b2'), { total: 1, guest: 'Z', ph: 'in', debt: null, svc: [], co: '2026-12-20' }); b('b2').pay.push(P('p3', 400), P('p4', 9, 'fee')); });
+  assert.deepEqual([B('b2').total, B('b2').guest, B('b2').ph, B('b2').debt.a, B('b2').svc.length, B('b2').co, B('b2').pay.length], [900, 'A', 'out', 1000, 1, '2026-12-16', 2]);
+  await go('front', d => { d.book = d.book.filter(b => b.id !== 'b2'); }); assert.ok(B('b2'));
+  await go('owner', (d, b) => { b('b2').total = 800; b('b2').debt = D(1); }); assert.deepEqual([B('b2').total, B('b2').debt.a], [800, 1000]);
+  await go('owner', (d, b) => { b('b2').ph = 'in'; }); assert.equal(B('b2').debt, undefined); assert.equal(B('b2').out, undefined);
+  // the owner can forbid debts at the front desk
+  await go('owner', d => { d.nd = 0; }); await assert.rejects(go('front', (d, b) => { Object.assign(b('b3'), { ph: 'out', debt: D(gross) }); }), /không cho lễ tân/); await go('owner', (d, b) => { Object.assign(b('b3'), { ph: 'out', debt: D(gross) }); }); assert.equal(B('b3').debt.by, 'N owner');
 });
