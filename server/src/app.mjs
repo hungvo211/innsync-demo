@@ -179,8 +179,8 @@ export function createApp({ store, service, config, state }) {
       const b = await readJson(req, 4096);
       if (b.op === 'add' && !suIp('add|' + me.id)) return send(res, 429, { error: 'Mỗi ngày thêm tối đa 3 cơ sở. Cần thêm, vui lòng gọi 0909 598 007' });
       for (let i = 0; i < 6; i++) {
-        const { v, doc } = await load(), u = doc.users.find(x => x.id === me.id), r = subApi(doc, u, b);
-        if ((await state.put(v, JSON.stringify(doc))).ok) { console.log(`sub ${String(b.op).replace(/[^a-z]/g, '')} by ${me.un}`); return send(res, 200, r); }
+        const { v, doc } = await load(), u = doc.users.find(x => x.id === me.id), was = (doc.pays || []).map(p => ({ id: p.id, st: p.st })), r = subApi(doc, u, b);
+        if ((await state.put(v, JSON.stringify(doc))).ok) { if (push) push.paid(was, doc).catch(e => console.error('push failed:', e.message)); console.log(`sub ${String(b.op).replace(/[^a-z]/g, '')} by ${me.un}`); return send(res, 200, r); }
       }
       return send(res, 409, { error: 'Dữ liệu vừa thay đổi, hãy thử lại' });
     }
@@ -206,6 +206,7 @@ export function createApp({ store, service, config, state }) {
     const next = await mergeFrom(me, cur.doc, d), r = await state.put(cur.v, JSON.stringify(next));
     // a hotel that is removed or emptied by the platform admin takes its old data with it
     if (r.ok && state.hist && me.role === 'admin') for (const t of Object.keys(cur.doc.data)) if (!next.data[t] || (cur.doc.data[t].book.length && !next.data[t].book.length)) await state.hist.purge(t);
+    if (r.ok && push && me.role === 'admin') push.paid(cur.doc.pays, next).catch(e => console.error('push failed:', e.message));
     if (r.ok && push) push.changed(cur.doc, next).catch(e => console.error('push failed:', e.message));
     return r.ok ? send(res, 200, { v: r.v }) : send(res, 409, { error: 'conflict', v: r.v });
   }

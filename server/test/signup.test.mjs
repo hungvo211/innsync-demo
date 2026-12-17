@@ -52,3 +52,11 @@ test('prices, plan changes and payment requests', async () => {
   assert.equal(subApi(doc, me, { op: 'add', ...H, prop: 'Co so 2' }).t, doc.tenants[1].id); assert.equal(viewFor(me, doc).tenants.length, 2);
   const big = structuredClone(viewFor(me, doc)); big.data[t.id].log = ['x'.repeat(21e5)]; await assert.rejects(mergeFrom(me, doc, big), e => e.status === 413);
 });
+
+test('payments: admins hear about a reported transfer, the owner about the result', async () => {
+  const { makePush } = await import('../src/push.mjs'), got = [];
+  const push = makePush({ secret: 'k', contact: 'https://x.vn', state: { subs: { of: async ids => ids.map(uid => ({ uid, endpoint: uid, sub: JSON.stringify({ endpoint: uid, lang: 'vi' }) })) } }, send: async (s, b) => { got.push([s.endpoint, JSON.parse(b).title]); } });
+  const doc = st => ({ tenants: [{ id: 't1', name: 'A', org: 'o1' }], users: [{ id: 'adm', role: 'admin' }, { id: 'own', role: 'owner', org: 'o1' }, { id: 'oth', role: 'owner', org: 'o2' }, { id: 'f', role: 'front', t: 't1' }], pays: [{ id: 'p1', t: 't1', amt: 5, ref: 'IS1', st }] });
+  await push.paid([{ id: 'p1', st: 'new' }], doc('sent')); await push.paid([{ id: 'p1', st: 'sent' }], doc('sent')); await push.paid([{ id: 'p1', st: 'sent' }], doc('ok')); await push.paid([{ id: 'p1', st: 'sent' }], doc('no'));
+  assert.deepEqual(got.map(x => x[0]), ['adm', 'own', 'own']); assert.match(got[1][1], /đã nhận/); assert.match(got[2][1], /chưa tìm thấy/);
+});

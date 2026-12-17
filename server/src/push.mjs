@@ -32,6 +32,20 @@ export function makePush({ state, secret, contact, send }) {
   return {
     key: pub, vapidDetails,
     async test(uid) { let n = 0; for (const r of await state.subs.of([uid])) if (await one(r, lang => ({ id: 'test' + Date.now(), test: 1, title: 'Innsync', body: lang === 'en' ? 'Notifications are working on this device.' : 'Thông báo đã hoạt động trên thiết bị này.' }))) n++; return n; },
+    // a payment was reported (to the platform admins) or checked (to the owner who paid)
+    async paid(before, after) {
+      const was = new Map((before || []).map(p => [p.id, p.st])), jobs = [];
+      for (const p of after.pays || []) {
+        const old = was.get(p.id); if (old === p.st) continue;
+        const t = after.tenants.find(x => x.id === p.t); if (!t) continue;
+        const who = p.st === 'sent' ? after.users.filter(u => u.role === 'admin') : old === 'sent' && (p.st === 'ok' || p.st === 'no') ? after.users.filter(u => u.role === 'owner' && u.org === t.org) : [];
+        const text = { sent: ['Khách báo đã chuyển khoản', 'Payment reported'], ok: ['Innsync đã nhận được tiền, gói đã kích hoạt', 'Payment received, your plan is active'], no: ['Innsync chưa tìm thấy khoản chuyển', 'Payment not found'] }[p.st];
+        for (const u of who) if (u.status !== 'locked') jobs.push([u.id, lang => ({ id: 'pay' + p.id + p.st, title: text[lang === 'en' ? 1 : 0], body: `${t.name} · ${num(p.amt)} · ${p.ref}` })]);
+      }
+      if (!jobs.length) return;
+      const rows = await state.subs.of([...new Set(jobs.map(j => j[0]))]);
+      await Promise.all(rows.flatMap(r => jobs.filter(j => j[0] === r.uid).map(j => one(r, j[1]))));
+    },
     // after a save: every new feed entry goes to the people it concerns
     async changed(before, after) {
       const jobs = [];
