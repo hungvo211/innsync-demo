@@ -322,7 +322,14 @@ test('minibar: housekeeping counts and front desk entries are never added up; ho
   d = await act('hk', x => { x.chk = [chk('c6', [{ n: 'Bia', q: 4 }]), ...x.chk]; }); assert.equal(JSON.stringify(d.book[0].svc), bill); assert.equal(d.chk[0].late, 1);
   // notes: text reaches the other side, only that side can mark it as seen
   d = await act('hk', x => { x.msg = [{ id: 'm2', t: Date.now(), u: '101', k: 'n', x: 'Them <b>khan', r: 'owner' }, ...x.msg]; }); assert.equal(d.msg[0].r, 'hk'); assert.ok(!/</.test(d.msg[0].x));
-  d = await act('hk', x => { x.msg[0].ok = Date.now(); }); assert.ok(!d.msg[0].ok); d = await act('front', x => { x.msg[0].ok = Date.now(); }); assert.equal(d.msg[0].okb, 'N front');
+  d = await act('hk', x => { x.msg[0].s = { hk: 1, front: 1, owner: 1 }; }); assert.ok(!d.msg[0].s);
+  d = await act('front', x => { x.msg[0].s = { front: Date.now(), owner: 1 }; }); assert.deepEqual(Object.keys(d.msg[0].s), ['front']);      // the owner still has it as new
+  d = await act('owner', x => { x.msg[0].s = { ...x.msg[0].s, owner: Date.now() }; }); assert.deepEqual(Object.keys(d.msg[0].s).sort(), ['front', 'owner']);
+  // a note from one reaches the other two, never the sender; a minibar request reaches housekeeping only
+  const got = (r, id) => viewFor(as(r), doc).data.t1.ev.some(e => e.k === 'msg' && e.x === id), all = ['owner', 'front', 'hk'];
+  for (const r of all) { await act(r, x => { x.msg = [{ id: 'n' + r, t: Date.now(), u: '101', k: 'n', x: 'tin ' + r }, ...x.msg]; }); assert.deepEqual(all.filter(q => got(q, 'tin ' + r)), all.filter(q => q !== r)); }
+  await act('owner', x => { x.msg = [{ id: 'q1', t: Date.now(), u: '101', k: 'chk' }, ...x.msg]; });
+  assert.deepEqual(all.filter(r => viewFor(as(r), doc).data.t1.ev.some(e => e.q === 'chk' && e.u === 'xowner')), ['hk']);
 });
 
 test('room price: the front desk needs a reason, stops at the limit, and every change is recorded', async () => {

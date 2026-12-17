@@ -74,7 +74,8 @@ function activity(me, old, neu) {
   const keep = Date.now() - 30 * 864e5;
   return [...E.reverse(), ...(old.ev || []).filter(e => e.t > keep)].slice(0, 200);
 }
-export const wants = (me, e) => e.u !== me.id && (me.role === 'owner' ? !HK_KINDS.includes(e.k) || (e.r === 'hk' && (e.k !== 'chk' || e.n > 0)) : me.role === 'front' ? e.k === 'pok' || e.k === 'pno' || (HK_KINDS.includes(e.k) && e.r === 'hk') : me.role === 'hk' ? e.k === 'out' || (HK_KINDS.includes(e.k) && e.k !== 'chk' && e.r !== 'hk') : false);
+// Room notes and guest requests reach everybody at the hotel except the sender; a minibar request only concerns housekeeping.
+export const wants = (me, e) => e.u !== me.id && (['owner', 'front'].includes(me.role) && (e.k === 'bn' || e.k === 'msg') ? e.q !== 'chk' : me.role === 'owner' ? !HK_KINDS.includes(e.k) || (e.r === 'hk' && (e.k !== 'chk' || e.n > 0)) : me.role === 'front' ? e.k === 'pok' || e.k === 'pno' || (HK_KINDS.includes(e.k) && (e.r === 'hk' || (e.r === 'owner' && e.k === 'rs'))) : me.role === 'hk' ? e.k === 'out' || (HK_KINDS.includes(e.k) && e.k !== 'chk' && (e.r !== 'hk' || (e.k === 'msg' && e.q !== 'chk'))) : false);
 
 // ----- what each account may see -----
 const tenantIds = (u, doc) => u.role === 'admin' ? doc.tenants.map(t => t.id) : doc.tenants.filter(t => u.role === 'owner' ? u.org && t.org === u.org : t.id === u.t).map(t => t.id);
@@ -222,9 +223,10 @@ function staying(d, u, want) {
 function mergeRooms(me, old, d, neu) {
   const may = ['owner', 'front', 'hk'].includes(me.role), units = new Set(d.rooms.flatMap(r => r.units)), by = txt(me.name, 80);
   const fresh = (k, n) => { const ids = new Set((old[k] || []).map(x => x.id)); return may ? (Array.isArray(neu[k]) ? neu[k] : []).filter(x => x && ID.test(x.id) && !ids.has(x.id) && units.has(x.u)).slice(0, n) : []; };
-  const ok = new Map((may && Array.isArray(neu.msg) ? neu.msg : []).filter(x => x && x.ok).map(x => [x.id, x]));
+  // m.s: when each role has seen a note. One role can only answer for itself. (ok: closed minibar request, or a note seen before 17/12/2026)
+  const ok = new Map((may && Array.isArray(neu.msg) ? neu.msg : []).filter(x => x && ((x.s && x.s[me.role]) || x.ok)).map(x => [x.id, (x.s && x.s[me.role]) || x.ok]));
   const msg = [...fresh('msg', 20).map(x => ({ id: x.id, t: when(x.t), u: x.u, by, r: me.role, k: x.k === 'chk' ? 'chk' : 'n', x: x.k === 'chk' ? '' : txt(x.x, 300) })).filter(x => x.k === 'chk' || x.x),
-    ...(old.msg || []).map(o => !o.ok && o.k !== 'chk' && ok.has(o.id) && (o.r === 'hk') !== (me.role === 'hk') ? { ...o, ok: when(ok.get(o.id).ok), okb: by } : { ...o })].filter(x => x.t > Date.now() - 90 * 864e5).slice(0, 500);
+    ...(old.msg || []).map(o => !o.ok && o.k !== 'chk' && ok.has(o.id) && o.r !== me.role && !(o.s && o.s[me.role]) ? { ...o, s: { ...o.s, [me.role]: when(ok.get(o.id)) } } : { ...o })].filter(x => x.t > Date.now() - 90 * 864e5).slice(0, 500);
   if (msg.length || old.msg) d.msg = msg; else delete d.msg;
   const add = fresh('chk', 20).map(x => {
     const s = staying(d, x.u, x.b); if (!s) throw bad('Phòng này không có khách để ghi minibar', 409);
