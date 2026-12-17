@@ -82,6 +82,16 @@ test('CMS refuses invalid prices before they can reach Channex', async () => {
   ctx.T().cal = JSON.parse(keep); ctx.T().dirty = dirty;
 });
 
+test('weekend price: off unless the hotel switches it on, same sum in app and server', async () => {
+  const { price } = await import('../src/price.mjs'), T = ctx.T(), r = T.rooms[0], was = T.we, cal = T.cal, b = { ci: '2026-12-21', co: '2026-12-28', rooms: [{ t: r.id }], rp: 'bar', ch: 'booking' };
+  const app = () => [0, 1, 2, 3, 4, 5, 6].reduce((a, i) => a + ctx.cell(r, ctx.dayAdd(b.ci, i)).rate, 0);
+  T.cal = {}; delete T.we; assert.equal(app(), r.base * 7); assert.equal(price(T, b), app());
+  T.we = { on: 1, d: [5, 6, 0], p: 20 }; T.cal = { [r.id + '|2026-12-26']: { rate: 900000 } };
+  assert.equal(ctx.cell(r, '2026-12-25').rate, Math.round(r.base * 1.2 / 1000) * 1000); assert.equal(ctx.cell(r, '2026-12-26').rate, 900000); assert.equal(ctx.cell(r, '2026-12-24').rate, r.base);
+  assert.equal(price(T, b), app()); T.we.on = 0; assert.equal(ctx.cell(r, '2026-12-25').rate, r.base);
+  T.cal = cal; if (was) T.we = was; else delete T.we;
+});
+
 test('inbound new booking from Channex becomes a CMS booking with rooms assigned', async () => {
   const T = ctx.T(), n0 = T.book.length, maps = store.maps('sunrise');
   const rt = maps.room['r2'], rpBar = maps.plan['r2|bar'];

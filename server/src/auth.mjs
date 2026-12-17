@@ -146,13 +146,14 @@ export function viewFor(who, doc) {
 }
 
 // ----- what each account may change: start from the stored document, take over only permitted parts -----
-const KEYS = { book: ['book', 'rs', 'blocks', 'seq'], guest: ['guests', 'gv'], cash: ['cash', 'shift'], hk: ['rs'], rates: ['cal', 'rp', 'mode'], cfg: ['rooms', 'cat', 'combos', 'mb', 'tax', 'hr', 'los', 'el', 'sto', 'pi'] };
+const KEYS = { book: ['book', 'rs', 'blocks', 'seq'], guest: ['guests', 'gv'], cash: ['cash', 'shift'], hk: ['rs'], rates: ['cal', 'rp', 'mode'], cfg: ['rooms', 'cat', 'combos', 'mb', 'tax', 'hr', 'los', 'el', 'sto', 'pi', 'we'] };
 
 function checkData(d) {
   if (!d || typeof d !== 'object' || !Array.isArray(d.rooms) || !Array.isArray(d.book) || !d.cal || typeof d.cal !== 'object') throw bad('invalid hotel data');
   // ids and dates end up inside the page's markup: refuse anything but plain values
   const ids = l => (l || []).every(x => x && ID.test(x.id));
   if (d.roles !== undefined) d.roles = cleanRoles(d.roles);
+  if (d.we !== undefined) { const w = d.we; if (!w || !Array.isArray(w.d) || !w.d.every(x => Number.isInteger(x) && x >= 0 && x <= 6) || !(Number.isFinite(w.p) && w.p >= 0 && w.p <= 200)) throw bad('invalid weekend price'); d.we = { on: w.on ? 1 : 0, d: [...new Set(w.d)], p: w.p }; }
   if (![d.rooms, d.book, d.guests, d.rp].every(ids) || !d.book.every(b => DAY.test(b.ci) && DAY.test(b.co) && ID.test(b.ch) && /^[\w-]{0,30}$/.test(b.code || '') && ids(b.pay) && Array.isArray(b.rooms) && (b.occ || []).every(x => x && ID.test(x.g))) || !d.rooms.every(r => Array.isArray(r.units) && r.units.every(u => /^[A-Za-z0-9._\/-]{1,12}$/.test(u)))) throw bad('invalid hotel data');
 }
 // ----- money: entries are added, never edited or removed; time and name come from the signed-in account -----

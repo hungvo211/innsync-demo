@@ -2,7 +2,7 @@
 const day = k => Date.parse(k + 'T00:00:00Z'), plus = (k, n) => new Date(day(k) + n * 864e5).toISOString().slice(0, 10), k1 = v => Math.round(v / 1000) * 1000;
 export const nights = (a, b) => Math.round((day(b) - day(a)) / 864e5);
 function rate(d, r, k, rp) {
-  const c = (d.cal || {})[r.id + '|' + k] || {}, g = new Date(day(k)).getUTCDay(), bar = c.rate ?? k1(r.base * (g === 5 || g === 6 ? 1.15 : 1)), p = (d.rp || []).find(x => x.id === (rp || 'bar'));
+  const c = (d.cal || {})[r.id + '|' + k] || {}, g = new Date(day(k)).getUTCDay(), bar = c.rate ?? k1(r.base * (d.we && d.we.on && d.we.d.includes(g) ? 1 + d.we.p / 100 : 1)), p = (d.rp || []).find(x => x.id === (rp || 'bar'));
   return !p || (!p.adj && !p.add) ? bar : Math.max(0, k1(bar * (1 + (p.adj || 0) / 100)) + (p.add || 0));
 }
 function stay(d, b, ch, co) {

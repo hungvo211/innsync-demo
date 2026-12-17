@@ -1491,5 +1491,19 @@
  "có": "yes",
  "Chạm ngày đầu, rồi chạm ngày cuối để sửa một lần. Chỉ một ngày: chạm hai lần.": "Tap the first day, then the last day to edit them at once. For one day, tap it twice.",
  "Chạm ngày cuối để chọn nhiều ngày": "Tap the last day to select several days",
- "Sửa ngày này": "Edit this day"
+ "Sửa ngày này": "Edit this day",
+ "Giá cuối tuần": "Weekend price",
+ "Tự cộng thêm vào giá mặc định cho những đêm bạn chọn. Ngày đã đặt giá riêng trong Giá & tồn kho giữ nguyên.": "Added to the default price on the nights you choose. Days with their own price in Rates & availability stay as they are.",
+ "Tăng giá cuối tuần": "Raise prices at the weekend",
+ "Áp dụng cho đêm": "Nights",
+ "Mức tăng (%)": "Increase (%)",
+ "Mức tăng từ 0 đến 200%": "Increase: 0 to 200%",
+ "Chọn ít nhất một đêm để áp dụng.": "Choose at least one night.",
+ "Giá cuối tuần đang bật: đêm": "Weekend price is on: nights",
+ "%, trừ ngày đã đặt giá riêng.": "%, except days with their own price.",
+ ": ngày thường": ": weekdays",
+ "cộng": "plus",
+ "Đêm": "Night",
+ "Ví dụ": "Example for",
+ ", đêm": ", nights"
 }
