@@ -1088,5 +1088,9 @@
  "Dùng thử": "Try it",
  "miễn phí": "free",
  "Về": "Back to",
- "trang web": "website"
+ "trang web": "website",
+ "Chi phí nội bộ": "Internal costs",
+ "Không tính cho khách": "Not charged to the guest",
+ "Khoản khách sạn tự chi cho đặt phòng này, ví dụ giặt ủi thuê ngoài. Không cộng vào hóa đơn, khách và lễ tân không thấy. Muốn thu tiền khách thì thêm ở Dịch vụ và combo.": "What the hotel itself spends on this booking, such as outside laundry. Not added to the bill, and not shown to the guest or the front desk. To charge the guest, add it under Services and combos.",
+ "Hoa hồng OTA": "OTA commission"
 }
