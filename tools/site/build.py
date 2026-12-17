@@ -71,11 +71,11 @@ def w(p,s):
 w('index.html',page('vi','',T,D['vi'],publish(body,'vi')))
 w('en/index.html',page('en','',EN[T],D['en'],publish(tr(body),'en')))
 logo=re.search(r'<a href="#top".*?</a>',body,re.S).group(0)
-for lang,p in(('vi','privacy/index.html'),('en','en/privacy/index.html')):
-    home='/en/' if lang=='en' else '/';txt=open(os.path.join(H,f'privacy.{lang}.html'),encoding='utf-8').read().replace('{MAIL}',f'<a href="mailto:{MAIL}">{MAIL}</a>').replace('{PHONE}',f'<a href="tel:{TEL}">{PHONE}</a>')
-    sw='<a href="/privacy/" lang="vi">Tiếng Việt</a>' if lang=='en' else '<a href="/en/privacy/" lang="en">English</a>'
-    t='Privacy policy – Innsync' if lang=='en' else 'Chính sách bảo mật – Innsync'
-    w(p,page(lang,'privacy/',t,t,f'<header class="doc" style="display:flex;justify-content:space-between;align-items:center;padding-bottom:0">{logo.replace('href="#top"',f'href="{home}"')}{sw}</header>\n<main class="doc">{txt}</main>'))
+for lang,pg in(('vi','privacy'),('en','privacy'),('vi','terms'),('en','terms')):
+    home='/en/' if lang=='en' else '/';p=home[1:]+pg+'/index.html';txt=open(os.path.join(H,f'{pg}.{lang}.html'),encoding='utf-8').read().replace('{MAIL}',f'<a href="mailto:{MAIL}">{MAIL}</a>').replace('{PHONE}',f'<a href="tel:{TEL}">{PHONE}</a>')
+    sw=f'<a href="/{pg}/" lang="vi">Tiếng Việt</a>' if lang=='en' else f'<a href="/en/{pg}/" lang="en">English</a>'
+    t={'privacy':('Chính sách bảo mật – Innsync','Privacy policy – Innsync'),'terms':('Điều khoản dùng thử – Innsync','Trial terms – Innsync')}[pg][lang=='en']
+    w(p,page(lang,pg+'/',t,t,f'<header class="doc" style="display:flex;justify-content:space-between;align-items:center;padding-bottom:0">{logo.replace('href="#top"',f'href="{home}"')}{sw}</header>\n<main class="doc">{txt}</main>'))
 w('site.css',CSS);w('fonts/fonts.css',FONTS)
 w('site.js',r"""// Offers disappear by themselves after their last day (Vietnam time)
 document.querySelectorAll('[data-until]').forEach(function(e){if(Date.now()>=Date.parse(e.getAttribute('data-until')+'T23:59:59+07:00'))e.remove()});
@@ -114,7 +114,7 @@ f.addEventListener('submit',function(e){e.preventDefault();var d={lang:en?'en':'
 fetch('/api/lead',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).then(function(r){if(r.ok){f.reset();say(T.ok,'ok')}else say(r.status==429?T.rate:r.status==400?T.bad:T.err,'er')}).catch(function(){say(T.err,'er')}).then(function(){b.disabled=false})})})();
 """)
 w('robots.txt','User-agent: *\nAllow: /\nSitemap: https://innsync.vn/sitemap.xml\n')
-w('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join(f'<url><loc>https://innsync.vn/{p}</loc></url>' for p in('','en/','privacy/','en/privacy/'))+'</urlset>\n')
+w('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join(f'<url><loc>https://innsync.vn/{p}</loc></url>' for p in('','en/','privacy/','en/privacy/','terms/','en/terms/'))+'</urlset>\n')
 left=[x for x in re.sub(r'<[^>]+>','\n',tr(body)).split('\n') if VN.search(x)]
 if miss: sys.exit('no English for:\n'+'\n'.join(dict.fromkeys(miss)))
 print('ok',len(feats),'features; Vietnamese left in English page:',left)

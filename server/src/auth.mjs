@@ -6,7 +6,9 @@ import { promisify } from 'node:util';
 import { safeEqual } from './crypto.mjs';
 
 const scrypt = promisify(scryptCb);
-export const SHARED = ['tenants', 'users', 'data', 'plans', 'inv', 'orgs', 'pv', 'msur', 'sv', 'alog', 'nd'];
+import { payable } from './plans.mjs';
+
+export const SHARED = ['tenants', 'users', 'data', 'plans', 'inv', 'orgs', 'pv', 'msur', 'sv', 'alog', 'nd', 'pf', 'pays'];
 const STAFF = ['revenue', 'front', 'hk', 'viewer'], PLATFORM = ['admin', 'dev', 'support', 'head', 'sale'];
 // Roles that may sign in. Other platform roles stay closed until their data scope is enforced here too.
 const OPEN = r => r === 'admin' || r === 'owner' || isStaff(r);
@@ -126,6 +128,9 @@ export function viewFor(who, doc) {
   if (me.role === 'admin') return { ...out, users: doc.users.map(u => noHash(u, me)) };
   const ids = tenantIds(me, doc), org = (doc.tenants.find(t => t.id === ids[0]) || {}).org;
   delete out.alog;
+  // the company's bank details only reach owners, and only when Innsync takes payments
+  const pf = doc.pf || {}; delete out.pf; delete out.pays;
+  if (me.role === 'owner') { out.pays = (doc.pays || []).filter(p => ids.includes(p.t)); if (payable(doc)) out.pf = { co: pf.co, bank: pf.bank, pay: 1 }; }
   // identity papers are only for the people who register guests; names, money and costs only for roles that work with them
   const see = (...k) => !me.P || k.some(x => me.P.v.has(x)), edit = k => !me.P || me.P.e.has(k), names = see('book', 'board', 'guest', 'cash');
   const oneBook = b => { const { debt, ulg, ...r } = b; return { ...r, ...(edit('book') || see('cash') ? { ...(debt ? { debt } : {}), ...(ulg ? { ulg } : {}) } : {}), ...(see('stat') ? {} : { cost: [] }), ...(names ? {} : { guest: '', phone: '', email: '', note: '' }) }; };
@@ -386,6 +391,7 @@ export async function mergeFrom(who, doc, neu) {
   const me = resolve(who, doc);
   if (me.role === 'admin') {
     const out = {}; for (const k of SHARED) if (k in neu) out[k] = neu[k];
+    for (const k of ['pf', 'pays']) if (!(k in neu) && k in doc) out[k] = doc[k];           // a page opened before this version does not know them
     if (!neu.tenants.every(t => t && ID.test(t.id) && neu.data[t.id])) throw bad('invalid state');
     for (const t of neu.tenants) { const d = neu.data[t.id], o = doc.data[t.id]; checkData(d); d.ev = o && d.book.length ? o.ev || [] : []; }
     out.users = await mergeUsers(me, doc, neu.users, () => true, (u, o) => {
@@ -400,7 +406,11 @@ export async function mergeFrom(who, doc, neu) {
     return out;
   }
   const ids = tenantIds(me, doc), out = { ...doc, data: { ...doc.data } };
-  for (const i of ids) out.data[i] = mergeHotel(me, doc.data[i], neu.data[i]);
+  for (const i of ids) {
+    out.data[i] = mergeHotel(me, doc.data[i], neu.data[i]);
+    // everybody can open a trial: keep one of them from filling the shared store
+    const t = doc.tenants.find(x => x.id === i); if (t.self && t.status === 'trial') { const n = JSON.stringify(out.data[i]).length; if (n > 2e6 && n > JSON.stringify(doc.data[i]).length) throw bad('Tài khoản dùng thử đã đầy dung lượng. Vui lòng gọi 0909 598 007', 413); }
+  }
   if (me.role === 'owner') {
     out.users = await mergeUsers(me, doc, neu.users, u => isStaff(u.role) && ids.includes(u.t), (u, o) =>
       u.id === me.id || !isStaff(u.role) || !ids.includes(u.t) ? null : { id: u.id, name: u.name.slice(0, 80), un: u.un, email: String(u.email || ''), role: u.role, t: u.t, org: null, status: o ? o.status : 'active' });

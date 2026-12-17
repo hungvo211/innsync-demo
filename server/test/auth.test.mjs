@@ -50,7 +50,7 @@ test('site password applies until real accounts exist, then server login takes o
   assert.deepEqual(d.data, demo().data);
   await assert.rejects(replaceDemoAccounts(st), /da ton tai/i);
   assert.equal((await fetch(base + '/')).status, 200);                                             // login page is public
-  const s = await call('GET', '/api/state'); assert.equal(s.status, 401); assert.deepEqual(await s.json(), { login: true });
+  const s = await call('GET', '/api/state'); assert.equal(s.status, 401); assert.deepEqual(await s.json(), { login: true, su: true });
   assert.equal((await call('GET', '/api/state', null, null, { Authorization: 'Basic ' + Buffer.from('x:gate').toString('base64') })).status, 401);
   assert.equal(await put(null, 2, demo()), 401);
 });

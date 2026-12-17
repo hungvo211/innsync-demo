@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createApp } from '../src/app.mjs';
+import { sqliteState } from '../src/state.mjs';
+import { amount, choose, payable, today } from '../src/plans.mjs';
+import { mergeFrom, viewFor } from '../src/auth.mjs';
+
+const H = { prop: 'Nha nghi Mau', type: 'Homestay', city: 'Da Lat', region: 'Miền Nam', rooms: 12, plan: 'basic', cycle: 'Năm', name: 'Chu Mau', phone: '0900 000 001', email: 'chu@example.com', un: 'chumau', pw: 'mat-khau-9', terms: true };
+async function boot(doc = {}) {
+  const st = sqliteState(':memory:'); await st.put(0, JSON.stringify({ tenants: [], orgs: [], users: [{ id: 'adm', un: 'admin1', name: 'A', role: 'admin', t: '*', status: 'active' }], data: {}, inv: [], nd: 1, ...doc }));
+  const app = createApp({ store: null, service: null, state: st, config: { corsOrigin: '*', channexKey: '', webRoot: '.', dataKey: 'k'.repeat(40) } }); await new Promise(r => app.listen(0, r));
+  const url = `http://127.0.0.1:${app.address().port}`, post = (p, b, h = {}) => fetch(url + p, { method: 'POST', headers: { 'Content-Type': 'application/json', ...h }, body: JSON.stringify(b) });
+  return { st, url, post, doc: async () => JSON.parse((await st.get()).doc), end: async () => { app.close(); await st.close(); } };
+}
+
+test('a hotel signs up by itself: checks, own data only, two-step login next', async () => {
+  const s = await boot();
+  assert.equal((await (await fetch(s.url + '/api/state')).json()).su, true); assert.equal((await (await fetch(s.url + '/api/signup')).json()).plans.pro.p, 1290000);
+  for (const [k, v] of [['prop', ''], ['rooms', 0], ['rooms', 31], ['plan', 'constructor'], ['phone', 'abc'], ['email', 'x'], ['un', 'a b'], ['pw', '12345678'], ['pw', 'chumau'], ['terms', false]]) assert.equal((await s.post('/api/signup', { ...H, [k]: v })).status, 400, k);
+  assert.equal((await s.post('/api/signup', H, { Origin: 'https://evil.example' })).status, 403);
+  assert.equal((await s.post('/api/signup', { ...H, website: 'x' })).status, 200); assert.equal((await s.doc()).tenants.length, 0);
+  const r = await s.post('/api/signup', { ...H, role: 'admin', status: 'active', price: 1 }); assert.equal(r.status, 200); const ck = r.headers.get('set-cookie'); assert.match(ck, /HttpOnly/);
+  const d = await s.doc(), t = d.tenants[0], u = d.users.find(x => x.un === 'chumau'), o = d.orgs[0];
+  assert.deepEqual([u.role, u.org, t.org, t.status, t.price, t.paidTo, o.tos.v], ['owner', o.id, o.id, 'trial', null, today(30), '2026-12-17']); assert.ok(!JSON.stringify(d).includes(H.pw)); assert.equal(d.data[t.id].rooms[0].units.length, 12);
+  const me = await fetch(s.url + '/api/state', { headers: { Cookie: ck.split(';')[0] } }); assert.equal((await me.json()).setup2, true);
+  for (const b of [H, { ...H, un: 'khac1' }, { ...H, email: 'b@example.com' }]) assert.equal((await s.post('/api/signup', b)).status, 400);
+  await s.end();
+  const c = await boot({ pf: { open: 0 } }); assert.equal((await (await fetch(c.url + '/api/state')).json()).su, false); assert.equal((await c.post('/api/signup', H)).status, 403); await c.end();
+});
+
+test('at most three new accounts per address and day', async () => {
+  const s = await boot(), n = i => ({ ...H, un: 'chumau' + i, email: `c${i}@example.com` }); for (const i of [1, 2, 3]) assert.equal((await s.post('/api/signup', n(i))).status, 200);
+  assert.equal((await s.post('/api/signup', n(4))).status, 429); assert.equal((await s.doc()).tenants.length, 3); await s.end();
+});
+
+test('prices, plan changes and payment requests', async () => {
+  const { signUp, subApi } = await import('../src/plans.mjs'), doc = { tenants: [], orgs: [], users: [], data: {}, inv: [] }, me = await signUp(doc, H), t = doc.tenants[0];
+  const T = (plan, cycle) => choose({ status: 'trial', paidTo: '2027-01-10', plan, cycle, price: null }, plan, cycle);
+  assert.equal(amount(doc, T('basic', 'Tháng'), 12), Math.round((199000 + 30000) * 1.2)); assert.equal(amount(doc, T('resort', 'Tháng'), 120), Math.round((2990000 + 70 * 45000 + 20 * 25000) * 1.2));
+  if (today() <= '2027-03-31') assert.equal(amount(doc, T('basic', 'Năm'), 12), Math.round(229000 * .7) * 12);
+  assert.throws(() => subApi(doc, { ...me, role: 'front' }, { op: 'plan', t: t.id }), e => e.status === 403); assert.throws(() => subApi(doc, { ...me, org: 'x' }, { op: 'plan', t: t.id }), e => e.status === 403);
+  subApi(doc, me, { op: 'plan', t: t.id, plan: 'pro', cycle: 'Tháng' }); assert.deepEqual([t.plan, t.cycle, t.dc], ['pro', 'Tháng', 0]);
+  // no payments before the company is entered
+  assert.throws(() => subApi(doc, me, { op: 'pay', t: t.id }), e => e.status === 403); doc.pf = { bank: { bin: '970436', acc: '123456789', nm: 'CONG TY MAU' }, co: { name: 'Cong ty Mau' } }; assert.equal(payable(doc), false); assert.ok(!viewFor(me, doc).pf);
+  doc.pf.co.tax = '0123456789'; assert.equal(payable(doc), true); assert.equal(viewFor(me, doc).pf.bank.acc, '123456789'); assert.ok(!viewFor({ id: 's', role: 'front', t: t.id }, doc).pf);
+  const { pay } = subApi(doc, me, { op: 'pay', t: t.id, plan: 'pro', cycle: 'Năm', amt: 1 }); assert.equal(pay.amt, amount(doc, choose(t, 'pro', 'Năm'), 12)); assert.match(pay.ref, /^IS[A-Z2-9]{7}$/); assert.equal(t.cycle, 'Tháng');
+  subApi(doc, me, { op: 'sent', id: pay.id }); assert.throws(() => subApi(doc, me, { op: 'pay', t: t.id }), e => e.status === 409);
+  // an owner cannot confirm the payment, change the price or the plan through the normal save
+  const neu = structuredClone(viewFor(me, doc)); neu.pays[0].st = 'ok'; neu.tenants[0].status = 'active'; neu.tenants[0].price = 1; neu.pf.bank.acc = '999999999'; const out = await mergeFrom(me, doc, neu);
+  assert.deepEqual([out.pays[0].st, out.tenants[0].status, out.tenants[0].price, out.pf.bank.acc], ['sent', 'trial', null, '123456789']);
+  assert.equal(subApi(doc, me, { op: 'add', ...H, prop: 'Co so 2' }).t, doc.tenants[1].id); assert.equal(viewFor(me, doc).tenants.length, 2);
+  const big = structuredClone(viewFor(me, doc)); big.data[t.id].log = ['x'.repeat(21e5)]; await assert.rejects(mergeFrom(me, doc, big), e => e.status === 413);
+});

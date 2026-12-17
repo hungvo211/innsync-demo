@@ -35,6 +35,7 @@ export async function histApi(hist, user, doc, b) {
   if (b.op === 'add') {
     need(owner); if (!ID.test(b.im || '') || !Array.isArray(b.rows) || b.rows.length > 1000) throw bad('Dữ liệu không hợp lệ');
     const rows = b.rows.map(x => clean(t, b.im, x));
+    const T = doc.tenants.find(x => x.id === t); if (T && T.self && T.status === 'trial' && await hist.count(t) + rows.length > 20_000) throw bad('Bản dùng thử nhận tối đa 20.000 dòng dữ liệu cũ', 413);
     if (await hist.count(t) + rows.length > MAX_ROWS) throw bad('Dữ liệu cũ vượt 100.000 dòng. Hãy chia bớt các năm quá cũ hoặc liên hệ Innsync', 413);
     return { added: await hist.add(rows) };
   }

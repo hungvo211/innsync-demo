@@ -6,6 +6,7 @@ import { makeSealer, sha256, safeEqual } from './crypto.mjs';
 import { backupIndex, checkCode, newBackup, newSecret, uri } from './totp.mjs';
 import { checkHash, makeSessions, mayLogin, mayReset2fa, mergeFrom, needs2fa, preHash, viewFor, wrapHash } from './auth.mjs';
 import { histApi } from './hist.mjs';
+import { plansOf, PROMO, signUp, signupOpen, subApi, TOS } from './plans.mjs';
 import { makePush, validSub } from './push.mjs';
 
 const MAX_BODY = 2 * 1024 * 1024;
@@ -44,6 +45,7 @@ export function createApp({ store, service, config, state }) {
   const badGate = limiter(10, 60_000);
   const tryIp = limiter(20, 300_000), tryUser = limiter(10, 300_000);
   const leadIp = limiter(5, 3600_000), leadAll = limiter(200, 86400_000);
+  const suTry = limiter(20, 3600_000), suIp = limiter(3, 86400_000), suAll = limiter(30, 86400_000);     // sign-up: attempts per address, then accounts per address and in total
   const tryCode = limiter(10, 900_000), used = new Map(), pending = new Map();      // used: last accepted time step per account
   const sealer = makeSealer(config.dataKey), sessions = makeSessions(config.dataKey);
   const push = state && state.subs ? makePush({ state, secret: config.dataKey, contact: /^https:/.test(config.publicUrl || '') ? config.publicUrl : 'https://innsync.vn', send: config.pushSend }) : null;
@@ -90,8 +92,22 @@ export function createApp({ store, service, config, state }) {
       }
       return send(res, 200, { ok: true }, { 'Set-Cookie': sessions.cookie(u) });
     }
+    if (path === '/api/signup') {                                          // hotels create their own account and first property
+      const { doc } = await load();
+      if (method === 'GET') return send(res, 200, { open: signupOpen(doc), plans: plansOf(doc), msur: doc.msur ?? 20, promo: PROMO, tos: TOS });
+      if (method !== 'POST') return send(res, 405, { error: 'method not allowed' });
+      const b = await readJson(req, 4096), ip = clientIp(req);
+      if (b.website) return send(res, 200, { ok: true });                    // hidden field: only bots fill it in
+      if (!suTry(ip)) return send(res, 429, { error: 'Thử quá nhiều lần. Vui lòng thử lại sau một giờ hoặc gọi 0909 598 007' });
+      for (let i = 0; i < 6; i++) {
+        const { v, doc } = await load(), u = await signUp(doc, b);
+        if (i === 0 && (!suIp(ip) || !suAll('all'))) return send(res, 429, { error: 'Hôm nay đã có quá nhiều đăng ký. Vui lòng thử lại ngày mai hoặc gọi 0909 598 007' });
+        if ((await state.put(v, JSON.stringify(doc))).ok) { console.log(`signup ${u.un} from ${ip}`); return send(res, 200, { ok: true }, { 'Set-Cookie': sessions.cookie(u) }); }
+      }
+      return send(res, 409, { error: 'Dữ liệu vừa thay đổi, hãy thử lại' });
+    }
     const cur = await load(), me = sessions.user(req, cur.doc);
-    if (!me) return send(res, 401, { login: true });
+    if (!me) return send(res, 401, { login: true, su: signupOpen(cur.doc) });
     if (path === '/api/2fa') {
       if (method === 'GET') return send(res, 200, { on: !!me.tf, left: me.tf ? me.tf.b.length : 0, required: needs2fa(me, cur.doc), name: me.name, un: me.un });
       if (method !== 'POST') return send(res, 405, { error: 'method not allowed' });
@@ -156,6 +172,18 @@ export function createApp({ store, service, config, state }) {
       for (const r of (await state.subs.of([me.id])).slice(10)) await state.subs.remove(r.endpoint);      // 10 newest devices per person
       return send(res, 200, { ok: true });
     }
+    if (path === '/api/sub') {                                             // plan, extra property and payment requests of an owner
+      if (method !== 'POST') return send(res, 405, { error: 'method not allowed' });
+      if (me.must) return send(res, 403, { error: 'Hãy đổi mật khẩu ban đầu trước' });
+      if (!tryIp('sub|' + me.id)) return send(res, 429, { error: 'Thao tác quá nhanh, hãy chờ một phút' });
+      const b = await readJson(req, 4096);
+      if (b.op === 'add' && !suIp('add|' + me.id)) return send(res, 429, { error: 'Mỗi ngày thêm tối đa 3 cơ sở. Cần thêm, vui lòng gọi 0909 598 007' });
+      for (let i = 0; i < 6; i++) {
+        const { v, doc } = await load(), u = doc.users.find(x => x.id === me.id), r = subApi(doc, u, b);
+        if ((await state.put(v, JSON.stringify(doc))).ok) { console.log(`sub ${String(b.op).replace(/[^a-z]/g, '')} by ${me.un}`); return send(res, 200, r); }
+      }
+      return send(res, 409, { error: 'Dữ liệu vừa thay đổi, hãy thử lại' });
+    }
     if (path === '/api/hist' && state.hist) {                              // data from the hotel's previous software
       if (method !== 'POST') return send(res, 405, { error: 'method not allowed' });
       if (me.must) return send(res, 403, { error: 'Hãy đổi mật khẩu ban đầu trước' });
@@ -209,7 +237,7 @@ export function createApp({ store, service, config, state }) {
       }
 
       // --- real accounts: server-side login, no site password ---
-      const auth = (path in STATIC || /^\/api\/(state|login|logout|password|push|leads|hist|2fa)$/.test(path)) && await authMode();
+      const auth = (path in STATIC || /^\/api\/(state|login|logout|password|push|leads|hist|signup|sub|2fa)$/.test(path)) && await authMode();
       if (auth && path.startsWith('/api/')) return await authApi(req, res, path, method, url);
 
       // --- web app + shared state (demo accounts only: gated by SITE_PASSWORD) ---
