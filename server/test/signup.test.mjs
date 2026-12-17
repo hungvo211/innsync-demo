@@ -21,7 +21,7 @@ test('a hotel signs up by itself: checks, own data only, two-step login next', a
   assert.equal((await s.post('/api/signup', { ...H, website: 'x' })).status, 200); assert.equal((await s.doc()).tenants.length, 0);
   const r = await s.post('/api/signup', { ...H, role: 'admin', status: 'active', price: 1 }); assert.equal(r.status, 200); const ck = r.headers.get('set-cookie'); assert.match(ck, /HttpOnly/);
   const d = await s.doc(), t = d.tenants[0], u = d.users.find(x => x.un === 'chumau'), o = d.orgs[0];
-  assert.deepEqual([u.role, u.org, t.org, t.status, t.price, t.paidTo, o.tos.v], ['owner', o.id, o.id, 'trial', null, today(30), '2026-12-17']); assert.ok(!JSON.stringify(d).includes(H.pw)); assert.equal(d.data[t.id].rooms[0].units.length, 12);
+  assert.deepEqual([u.role, u.org, t.org, t.status, t.price, t.paidTo, o.tos.v], ['owner', o.id, o.id, 'trial', null, today(30), '2026-12-17.2']); assert.ok(!JSON.stringify(d).includes(H.pw)); assert.equal(d.data[t.id].rooms[0].units.length, 12);
   const me = await fetch(s.url + '/api/state', { headers: { Cookie: ck.split(';')[0] } }); assert.equal((await me.json()).setup2, true);
   for (const b of [H, { ...H, un: 'khac1' }, { ...H, email: 'b@example.com' }]) assert.equal((await s.post('/api/signup', b)).status, 400);
   await s.end();
@@ -42,6 +42,7 @@ test('prices, plan changes and payment requests', async () => {
   subApi(doc, me, { op: 'plan', t: t.id, plan: 'pro', cycle: 'Tháng' }); assert.deepEqual([t.plan, t.cycle, t.dc], ['pro', 'Tháng', 0]);
   // no payments before the company is entered
   assert.throws(() => subApi(doc, me, { op: 'pay', t: t.id }), e => e.status === 403); doc.pf = { bank: { bin: '970436', acc: '123456789', nm: 'CONG TY MAU' }, co: { name: 'Cong ty Mau' } }; assert.equal(payable(doc), false); assert.ok(!viewFor(me, doc).pf);
+  doc.pf.who = 'p'; assert.equal(payable(doc), true); assert.equal(viewFor(me, doc).pf.who, 'p'); doc.pf.co.tax = '12'; assert.equal(payable(doc), false); doc.pf.who = 'c';
   doc.pf.co.tax = '0123456789'; assert.equal(payable(doc), true); assert.equal(viewFor(me, doc).pf.bank.acc, '123456789'); assert.ok(!viewFor({ id: 's', role: 'front', t: t.id }, doc).pf);
   const { pay } = subApi(doc, me, { op: 'pay', t: t.id, plan: 'pro', cycle: 'Năm', amt: 1 }); assert.equal(pay.amt, amount(doc, choose(t, 'pro', 'Năm'), 12)); assert.match(pay.ref, /^IS[A-Z2-9]{7}$/); assert.equal(t.cycle, 'Tháng');
   subApi(doc, me, { op: 'sent', id: pay.id }); assert.throws(() => subApi(doc, me, { op: 'pay', t: t.id }), e => e.status === 409);

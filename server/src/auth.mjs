@@ -130,7 +130,7 @@ export function viewFor(who, doc) {
   delete out.alog;
   // the company's bank details only reach owners, and only when Innsync takes payments
   const pf = doc.pf || {}; delete out.pf; delete out.pays;
-  if (me.role === 'owner') { out.pays = (doc.pays || []).filter(p => ids.includes(p.t)); if (payable(doc)) out.pf = { co: pf.co, bank: pf.bank, pay: 1 }; }
+  if (me.role === 'owner') { out.pays = (doc.pays || []).filter(p => ids.includes(p.t)); if (payable(doc)) out.pf = { co: pf.co, bank: pf.bank, who: pf.who === 'p' ? 'p' : 'c', pay: 1 }; }
   // identity papers are only for the people who register guests; names, money and costs only for roles that work with them
   const see = (...k) => !me.P || k.some(x => me.P.v.has(x)), edit = k => !me.P || me.P.e.has(k), names = see('book', 'board', 'guest', 'cash');
   const oneBook = b => { const { debt, ulg, ...r } = b; return { ...r, ...(edit('book') || see('cash') ? { ...(debt ? { debt } : {}), ...(ulg ? { ulg } : {}) } : {}), ...(see('stat') ? {} : { cost: [] }), ...(names ? {} : { guest: '', phone: '', email: '', note: '' }) }; };

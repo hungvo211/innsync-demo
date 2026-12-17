@@ -2,7 +2,7 @@
 import { randomBytes, randomInt } from 'node:crypto';
 import { preHash, wrapHash } from './auth.mjs';
 
-export const TOS = '2026-12-17';                       // version of the trial terms on innsync.vn/terms/
+export const TOS = '2026-12-17.2';                     // version of the trial terms on innsync.vn/terms/
 export const PROMO = { until: '2027-03-31', dc: 30 };  // 30% off the first 12 months when paid yearly, as shown on the website
 const MAX_SELF = 100, MAX_HOTELS = 10, TIER = 100;
 const PDEF = { basic: { p: 199000, inc: 10, r: 15000, r2: 15000, s: 3, c: 0, mx: 30 }, connect: { p: 690000, inc: 10, r: 35000, r2: 35000, s: 5, c: 3, mx: 40 }, pro: { p: 1290000, inc: 20, r: 40000, r2: 40000, s: 15, c: 99, mx: 100 }, resort: { p: 2990000, inc: 30, r: 45000, r2: 25000, s: 99, c: 99, mx: 0 } };
@@ -36,8 +36,8 @@ export function choose(t, plan, cycle) {
   return x;
 }
 export const signupOpen = doc => !(doc.pf && doc.pf.open === 0) && doc.tenants.filter(t => t.self && t.status === 'trial').length < MAX_SELF;
-// Money is only taken once the company behind Innsync is entered: no paid contract without a legal entity
-export const payable = doc => { const { co, bank } = doc.pf || {}; return !!(co && co.name && /^\d{10}(\d{3})?$/.test(co.tax || '') && bank && /^\d{6}$/.test(bank.bin || '') && /^[0-9A-Za-z]{6,19}$/.test(bank.acc || '') && bank.nm); };
+// Who receives the money must be entered first. who 'p': a person, for the time until the company exists (owner's decision of 17/12/2026); a tax code is then optional
+export const payable = doc => { const { co, bank, who } = doc.pf || {}; return !!(co && co.name && (who === 'p' ? /^(\d{10}|\d{12}|\d{13})?$/ : /^\d{10}(\d{3})?$/).test(co.tax || '') && bank && /^\d{6}$/.test(bank.bin || '') && /^[0-9A-Za-z]{6,19}$/.test(bank.acc || '') && bank.nm); };
 
 function hotelData(n) {
   const ch = {}; for (const c of ['booking', 'agoda', 'expedia', 'traveloka', 'airbnb']) ch[c] = { on: false, allow: false, mk: 0, last: '' };
