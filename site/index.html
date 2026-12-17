@@ -100,41 +100,40 @@
 <h2>Bảng giá</h2>
 <p class="lead">Giá theo tháng khi thanh toán theo năm. Miễn phí cài đặt, dùng thử 30 ngày.</p>
 <div class="cal" id="calc">
-<div><h3>Tính giá cho khách sạn của bạn</h3>
+<div><h3>Tính giá theo số phòng</h3>
 <div class="in"><label>Số phòng<input id="cr" type="number" min="1" max="500" value="15" inputmode="numeric"></label>
-<label>Bán phòng qua OTA<select id="co"><option value="3">1 đến 3 kênh</option><option value="9">Trên 3 kênh</option><option value="0">Chưa bán qua OTA</option></select></label>
-<label>Thanh toán<select id="cy"><option value="y">Theo năm</option><option value="m">Theo tháng</option></select></label></div></div>
+<label>Thanh toán<select id="cy"><option value="y">Theo năm</option><option value="m">Theo tháng</option></select></label>
+<label class="f">Bán phòng qua OTA<select id="co"><option value="3">1 đến 3 kênh</option><option value="9">Trên 3 kênh</option><option value="0">Chưa bán qua OTA</option></select></label></div></div>
 <output id="cx" for="cr co cy">Nhập số phòng để xem gói phù hợp và chi phí mỗi tháng.</output>
 </div>
 <div class="pl">
 <div><h3>Cơ bản</h3><p class="d">Dành cho nhà nghỉ, homestay, villa chưa bán phòng qua OTA.</p>
-<div><div class="was" data-until="2027-03-31"><s>199.000₫</s><span class="off">−30%</span></div><div class="pr" data-after="199.000₫">139.300₫</div><span class="per">mỗi tháng</span></div>
-<ul class="r"><li>Bao gồm 10 phòng</li><li>Từ phòng thứ 11: thêm 15.000₫ mỗi phòng</li><li>Tối đa 30 phòng, 3 tài khoản</li></ul>
+<div class="px"><div class="pr"><b data-after="199.000₫">139.300₫</b><span>/tháng</span></div><div class="was" data-until="2027-03-31"><span>Giá gốc</span><s>199.000₫</s><span class="off">−30%</span></div></div>
+<dl class="sp"><div><dt>Đã gồm</dt><dd>10 phòng</dd></div><div><dt>Mỗi phòng thêm</dt><dd>15.000₫</dd></div><div><dt>Tối đa</dt><dd>30 phòng</dd></div><div><dt>Tài khoản</dt><dd>3</dd></div><div><dt>Kênh OTA</dt><dd>Không có</dd></div></dl>
 <details open><summary>Tính năng của gói</summary><ul><li>Đặt phòng, nhận và trả phòng</li><li>Sơ đồ phòng và quản lý buồng phòng</li><li>Thu chi, chốt ca và mã VietQR</li><li>Danh sách khách lưu trú</li><li>Thông báo trên điện thoại</li></ul></details>
 <a class="bt o" href="#lead" data-plan="basic">Dùng thử miễn phí</a></div>
 <div class="hot"><span class="tag">Phù hợp nhất với khách sạn nhỏ</span><h3>Kết nối</h3><p class="d">Dành cho khách sạn nhỏ và homestay bán phòng qua OTA.</p>
-<div><div class="was" data-until="2027-03-31"><s>690.000₫</s><span class="off">−30%</span></div><div class="pr" data-after="690.000₫">483.000₫</div><span class="per">mỗi tháng</span></div>
-<ul class="r"><li>Bao gồm 10 phòng</li><li>Từ phòng thứ 11: thêm 35.000₫ mỗi phòng</li><li>Tối đa 40 phòng, 5 tài khoản</li></ul>
-<details open><summary>Tính năng của gói</summary><ul><li>Mọi tính năng của gói Cơ bản</li><li>Đồng bộ 3 kênh OTA</li><li>Nhiều mức giá và điều kiện đặt phòng</li><li>Tự động xếp phòng</li></ul></details>
+<div class="px"><div class="pr"><b data-after="690.000₫">483.000₫</b><span>/tháng</span></div><div class="was" data-until="2027-03-31"><span>Giá gốc</span><s>690.000₫</s><span class="off">−30%</span></div></div>
+<dl class="sp"><div><dt>Đã gồm</dt><dd>10 phòng</dd></div><div><dt>Mỗi phòng thêm</dt><dd>35.000₫</dd></div><div><dt>Tối đa</dt><dd>40 phòng</dd></div><div><dt>Tài khoản</dt><dd>5</dd></div><div><dt>Kênh OTA</dt><dd>3 kênh</dd></div></dl>
+<details open><summary>Tính năng của gói</summary><ul><li>Mọi tính năng của gói Cơ bản</li><li>Đồng bộ giá và phòng với OTA</li><li>Nhiều mức giá và điều kiện đặt phòng</li><li>Tự động xếp phòng</li></ul></details>
 <a class="bt y" href="#lead" data-plan="connect">Dùng thử miễn phí</a></div>
 <div><h3>Chuyên nghiệp</h3><p class="d">Dành cho khách sạn từ 20 đến 100 phòng.</p>
-<div><div class="was" data-until="2027-03-31"><s>1.290.000₫</s><span class="off">−30%</span></div><div class="pr" data-after="1.290.000₫">903.000₫</div><span class="per">mỗi tháng</span></div>
-<ul class="r"><li>Bao gồm 20 phòng</li><li>Từ phòng thứ 21: thêm 40.000₫ mỗi phòng</li><li>Tối đa 100 phòng, 15 tài khoản</li></ul>
-<details open><summary>Tính năng của gói</summary><ul><li>Mọi tính năng của gói Kết nối</li><li>Không giới hạn kênh OTA</li><li>Báo cáo tài chính và đối soát với OTA</li></ul></details>
+<div class="px"><div class="pr"><b data-after="1.290.000₫">903.000₫</b><span>/tháng</span></div><div class="was" data-until="2027-03-31"><span>Giá gốc</span><s>1.290.000₫</s><span class="off">−30%</span></div></div>
+<dl class="sp"><div><dt>Đã gồm</dt><dd>20 phòng</dd></div><div><dt>Mỗi phòng thêm</dt><dd>40.000₫</dd></div><div><dt>Tối đa</dt><dd>100 phòng</dd></div><div><dt>Tài khoản</dt><dd>15</dd></div><div><dt>Kênh OTA</dt><dd>Không giới hạn</dd></div></dl>
+<details open><summary>Tính năng của gói</summary><ul><li>Mọi tính năng của gói Kết nối</li><li>Báo cáo tài chính và đối soát với OTA</li></ul></details>
 <a class="bt o" href="#lead" data-plan="pro">Liên hệ tư vấn</a></div>
-<div><h3>Resort &amp; Chuỗi</h3><p class="d">Dành cho resort và chủ sở hữu nhiều khách sạn.</p>
-<div><div class="was" data-until="2027-03-31"><s>2.990.000₫</s><span class="off">−30%</span></div><div class="pr" data-after="2.990.000₫">2.093.000₫</div><span class="per">mỗi tháng cho một khách sạn</span></div>
-<ul class="r"><li>Bao gồm 30 phòng</li><li>Phòng 31 đến 100: thêm 45.000₫ mỗi phòng; từ phòng 101: thêm 25.000₫</li><li>Không giới hạn số phòng và tài khoản</li></ul>
+<div><h3>Resort &amp; Chuỗi</h3><p class="d">Dành cho resort và chủ nhiều khách sạn. Giá tính cho từng khách sạn.</p>
+<div class="px"><div class="pr"><b data-after="2.990.000₫">2.093.000₫</b><span>/tháng</span></div><div class="was" data-until="2027-03-31"><span>Giá gốc</span><s>2.990.000₫</s><span class="off">−30%</span></div></div>
+<dl class="sp"><div><dt>Đã gồm</dt><dd>30 phòng</dd></div><div><dt>Phòng 31–100</dt><dd>45.000₫/phòng</dd></div><div><dt>Từ phòng 101</dt><dd>25.000₫/phòng</dd></div><div><dt>Tối đa</dt><dd>Không giới hạn</dd></div><div><dt>Tài khoản</dt><dd>Không giới hạn</dd></div><div><dt>Kênh OTA</dt><dd>Không giới hạn</dd></div></dl>
 <details open><summary>Tính năng của gói</summary><ul><li>Mọi tính năng của gói Chuyên nghiệp</li><li>Báo cáo tổng hợp nhiều khách sạn</li><li>Ưu tiên hỗ trợ</li></ul></details>
 <a class="bt o" href="#lead" data-plan="resort">Liên hệ tư vấn</a></div>
 </div>
-<p class="fine" data-until="2027-03-31">Mức giảm 30% dành cho 100 khách hàng đầu tiên thanh toán theo năm, áp dụng trong 12 tháng đầu và tính cả phí phòng thêm. Từ tháng thứ 13, phí trở về giá gốc và chúng tôi sẽ báo trước 30 ngày. Giá gốc được giữ nguyên trong 24 tháng.</p>
-<p class="fine">Nếu thanh toán theo tháng, phí bằng giá gốc cộng thêm 20%.</p>
-<div class="pb" id="uu-dai" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))">
-<div><h3>Giới thiệu khách hàng mới</h3><p>Khi khách hàng bạn giới thiệu đã trả phí đủ 3 tháng, cả hai bên đều được tặng 1 tháng sử dụng.</p></div>
-<div><h3>Sở hữu từ 3 khách sạn</h3><p>Giảm 10% khi đăng ký chung một hợp đồng cho từ 3 khách sạn trở lên.</p></div>
+<div class="pb nt">
+<div data-until="2027-03-31"><h3>Giảm 30% năm đầu</h3><p>Dành cho 100 khách hàng đầu tiên trả theo năm, tính cả phí phòng thêm. Từ tháng 13 về giá gốc, báo trước 30 ngày.</p></div>
+<div><h3>Giữ giá 24 tháng</h3><p>Giá gốc không đổi trong 24 tháng. Nếu trả theo tháng, phí bằng giá gốc cộng 20%.</p></div>
+<div id="uu-dai"><h3>Ưu đãi thêm</h3><p>Giới thiệu khách hàng mới: mỗi bên được tặng 1 tháng khi khách đó trả phí đủ 3 tháng. Từ 3 khách sạn chung một hợp đồng: giảm 10%.</p></div>
 </div>
-<p class="fine">Mỗi khách hàng được hưởng một chương trình giảm giá và có thể cộng thêm ưu đãi giới thiệu. Tổng mức giảm không quá 50% phí năm đầu.</p>
+<p class="fine">Mỗi khách hàng được hưởng một chương trình giảm giá, cộng thêm được ưu đãi giới thiệu. Tổng mức giảm không quá 50% phí năm đầu.</p>
 </section>
 
 
@@ -157,8 +156,8 @@
 <label class="f">Tên khách sạn hoặc homestay<input type="text" name="name" autocomplete="organization" required maxlength="120"></label>
 <label>Số điện thoại<input type="tel" name="phone" autocomplete="tel" required maxlength="30"></label>
 <label>Số phòng<input type="number" name="rooms" min="1" max="2000" inputmode="numeric" required></label>
-<label>Gói quan tâm<select name="plan"><option value="">Chưa chọn</option><option value="basic">Cơ bản</option><option value="connect">Kết nối</option><option value="pro">Chuyên nghiệp</option><option value="resort">Resort &amp; Chuỗi</option></select></label>
-<label>Email (nếu có)<input type="email" name="email" autocomplete="email" maxlength="120"></label>
+<label class="hf">Gói quan tâm<select name="plan"><option value="">Chưa chọn</option><option value="basic">Cơ bản</option><option value="connect">Kết nối</option><option value="pro">Chuyên nghiệp</option><option value="resort">Resort &amp; Chuỗi</option></select></label>
+<label class="hf">Email (nếu có)<input type="email" name="email" autocomplete="email" maxlength="120"></label>
 <label class="hp" aria-hidden="true" style="position:absolute;left:-9999px">Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
 <label class="c f"><input type="checkbox" name="zalo"><span>Liên hệ với tôi qua Zalo</span></label>
 <label class="c f"><input type="checkbox" name="consent" required><span>Tôi đồng ý cho Innsync dùng thông tin trên để liên hệ tư vấn, theo <a href="/privacy/" style="color:#fff">Chính sách bảo mật</a></span></label>

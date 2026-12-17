@@ -2,7 +2,7 @@
 document.querySelectorAll('[data-until]').forEach(function(e){if(Date.now()>=Date.parse(e.getAttribute('data-until')+'T23:59:59+07:00'))e.remove()});
 document.querySelectorAll('[data-after]').forEach(function(e){if(!document.querySelector('s')){e.textContent=document.documentElement.lang=='en'?e.getAttribute('data-after').replace(/\./g,','):e.getAttribute('data-after');e.style.color='#0B1F26'}});
 // Back-to-top button
-(function(){var u=document.getElementById('up');if(!u)return;function f(){u.style.visibility=scrollY>700?'visible':'hidden'}addEventListener('scroll',f,{passive:true});f()})();
+(function(){var u=document.getElementById('up');if(!u)return;var last=0;function f(){var y=scrollY;if(Math.abs(y-last)<6)return;u.style.visibility=y>700&&y<last?'visible':'hidden';last=y}addEventListener('scroll',f,{passive:true});f()})();
 // Phone: four features first, the rest on request
 (function(){var m=document.getElementById('mf'),g=document.querySelector('.ft');if(!m)return;g.classList.add('sm');m.hidden=false;m.addEventListener('click',function(){g.classList.remove('sm');m.remove()})})();
 // Phone: plan details start closed; the menu closes after a choice
@@ -17,12 +17,15 @@ var r=document.getElementById('cr'),o=document.getElementById('co'),y=document.g
 function price(p,n){if(p=='basic')return 199000+Math.max(0,n-10)*15000;if(p=='connect')return 690000+Math.max(0,n-10)*35000;if(p=='pro')return 1290000+Math.max(0,n-20)*40000;return 2990000+Math.max(0,Math.min(n,100)-30)*45000+Math.max(0,n-100)*25000}
 function fits(p,n,k){return p=='basic'?n<=30&&!k:p=='connect'?n<=40&&k<=3:p=='pro'?n<=100:true}
 function vnd(v){return Math.round(v).toLocaleString(en?'en-US':'vi-VN')+'₫'}
-function add(t,s){var e=document.createElement(t);e.textContent=s;x.appendChild(e);return e}
-function calc(){var n=Math.floor(Number(r.value)),k=Number(o.value);x.textContent='';if(!(n>0)){add('p',en?'Enter your number of rooms.':'Nhập số phòng của bạn.');return}
-var p=['basic','connect','pro','resort'].filter(function(p){return fits(p,n,k)}).sort(function(a,b){return price(a,n)-price(b,n)})[0],l=price(p,n),yr=y.value=='y',off=yr&&Date.now()<Date.parse('2027-03-31T23:59:59+07:00');
-add('span',(en?'Suggested plan: ':'Gói phù hợp: ')+NM[p]);add('strong',vnd(yr?off?l*.7:l:l*1.2)+(en?' / month':' / tháng'));
-add('p',off?(en?'30% off for the first 12 months, for our first 100 customers who pay yearly. After that '+vnd(l)+' per month.':'Đã giảm 30% trong 12 tháng đầu, dành cho 100 khách hàng đầu tiên trả theo năm. Sau đó '+vnd(l)+' mỗi tháng.'):yr?(en?'Paid yearly: '+vnd(l*12)+' per year.':'Thanh toán theo năm: '+vnd(l*12)+' mỗi năm.'):(en?'Paid monthly. Paying yearly costs from '+vnd(l)+' per month.':'Thanh toán theo tháng. Nếu trả theo năm, giá gốc là '+vnd(l)+' mỗi tháng.'));
-var a=add('a',en?'Try this plan free':'Dùng thử gói này');a.className='bt y';a.href='#lead';a.addEventListener('click',function(){pick(p,n)})}
+function el(t,c,s){var e=document.createElement(t);if(c)e.className=c;if(s)e.textContent=s;return e}
+function row(a,b){var e=el('div','cxr');e.append(el('span','',a),el('b','',b));x.append(e)}
+function calc(){var n=Math.floor(Number(r.value)),k=Number(o.value);x.textContent='';if(!(n>0)){x.append(el('p','',en?'Enter your number of rooms.':'Nhập số phòng của bạn.'));return}
+var p=['basic','connect','pro','resort'].filter(function(p){return fits(p,n,k)}).sort(function(a,b){return price(a,n)-price(b,n)})[0],inc={basic:10,connect:10,pro:20,resort:30}[p],b0=price(p,1),l=price(p,n),yr=y.value=='y',off=yr&&Date.now()<Date.parse('2027-03-31T23:59:59+07:00');
+x.append(el('div','cx1',(en?'Suggested plan: ':'Gói phù hợp: ')+NM[p]));var t=el('div','cx2');t.append(el('b','',vnd(yr?off?l*.7:l:l*1.2)),el('span','',en?'/month':'/tháng'));x.append(t);
+row(en?'Plan fee, '+inc+' rooms included':'Phí gói, đã gồm '+inc+' phòng',vnd(b0));if(n>inc)row(en?(n-inc)+' extra room'+(n-inc>1?'s':''):(n-inc)+' phòng thêm',vnd(l-b0));
+if(off)row(en?'30% off in the first year':'Giảm 30% năm đầu','−'+vnd(l*.3));if(!yr)row(en?'Monthly payment, +20%':'Trả theo tháng, cộng 20%',vnd(l*.2));
+x.append(el('p','',off?(en?'From month 13: '+vnd(l)+' per month. The discount is for our first 100 customers.':'Từ tháng 13: '+vnd(l)+' mỗi tháng. Mức giảm dành cho 100 khách hàng đầu tiên.'):yr?(en?'Paid once a year: '+vnd(l*12)+'.':'Trả một lần mỗi năm: '+vnd(l*12)+'.'):(en?'Paying yearly: from '+vnd(l)+' per month.':'Nếu trả theo năm: '+vnd(l)+' mỗi tháng.')));
+var a=el('a','bt y',en?'Try this plan free':'Dùng thử gói này');a.href='#lead';a.addEventListener('click',function(){pick(p,n)});x.append(a)}
 [r,o,y].forEach(function(e){e.addEventListener('input',calc)});calc();
 // Trial request form
 var m=document.getElementById('lm'),b=f.querySelector('button');
