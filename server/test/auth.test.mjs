@@ -1,5 +1,5 @@
 // Real accounts: demo replacement, server-side login, and what each role may read and change.
-import { viewFor, mergeFrom } from '../src/auth.mjs';
+import { RDEF, mergeFrom, needs2fa, viewFor } from '../src/auth.mjs';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp } from '../src/app.mjs';
@@ -236,7 +236,7 @@ test('identity papers: only owner and front desk receive them; download log is a
   const g = { id: 'g1', name: 'Khach Mau', phone: '0900000000', nat: 'VN', idn: '000000000001', dob: '1990-01-01' };
   const doc = { tenants: [{ id: 't1', org: 'o1' }], orgs: [], inv: [], users: [], data: { t1: { rooms: [{ id: 'r1', units: ['101'] }], book: [], cal: {}, guests: [g], dl: [{ id: 'd1', t: 1, u: 'u1', n: 'A', k: 'vn', c: 1 }] } } };
   const as = role => ({ id: 'x' + role, name: 'N ' + role, role, t: 't1', org: role === 'owner' ? 'o1' : null });
-  for (const r of ['hk', 'revenue', 'viewer']) { const d = viewFor(as(r), doc).data.t1; assert.deepEqual(d.guests, r === 'hk' ? [] : [{ id: 'g1', name: 'Khach Mau' }]); assert.deepEqual(d.dl, []); }
+  for (const r of ['hk', 'revenue', 'viewer']) { const d = viewFor(as(r), doc).data.t1; assert.deepEqual(d.guests, r === 'viewer' ? [{ id: 'g1', name: 'Khach Mau' }] : []); assert.deepEqual(d.dl, []); }
   for (const r of ['owner', 'front']) assert.equal(viewFor(as(r), doc).data.t1.guests[0].idn, g.idn);
   return Promise.all(['hk', 'front'].map(async r => {
     const neu = structuredClone(viewFor(as(r), doc)); if (r === 'front') neu.data.t1.dl = [{ id: 'd2', t: 5, u: 'zz', n: 'Someone else', k: 'nn', c: 2 }];
@@ -360,4 +360,36 @@ test('room price: the front desk needs a reason, stops at the limit, and every c
   // limit set by the owner, not by the front desk
   await act('front', (x, d) => { d.dc = 90; }); assert.equal(doc.data.t1.dc, undefined); await act('owner', (x, d) => { d.dc = 30; });
   doc.data.t1.book = [mk('b1')]; b = await act('front', set(1400000, 'ok')); assert.equal(b.total, 1400000);
+});
+
+test('hotel roles: the owner names them and sets the rights; the server enforces them', async () => {
+  const b = { id: 'b1', code: 'BK00001', guest: 'Khach Mau', phone: '0900000000', email: '', note: 'x', ci: '2026-12-20', co: '2026-12-21', ch: 'direct', st: 'ok', ph: '', total: 1000000, pm: true, bt: 1000000, rooms: [{ t: 'r1', u: '101' }], svc: [], cost: [{ n: 'Taxi', a: 5 }], pay: [] };
+  let doc = { tenants: [{ id: 't1', org: 'o1' }, { id: 't2', org: 'o2' }], orgs: [], inv: [], users: [{ id: 'own', un: 'own', name: 'O', role: 'owner', org: 'o1' }, { id: 'u1', un: 'user1', name: 'U', role: 'front', t: 't1', status: 'active' }], data: { t1: { rooms: [{ id: 'r1', units: ['101'], base: 1000000 }], book: [b], cal: {}, guests: [{ id: 'g1', name: 'Khach Mau', idn: '1' }], rs: {}, rp: [], cash: [], shift: [] }, t2: { rooms: [], book: [], cal: {} } } };
+  const me = id => doc.users.find(u => u.id === id), act = async (id, f) => { const neu = structuredClone(viewFor(me(id), doc)); f(neu.data.t1, neu); doc = await mergeFrom(me(id), doc, neu); return doc.data.t1; };
+  const def = structuredClone(RDEF);
+  // staff cannot touch the roles, their own role or the bank account
+  await act('u1', (d, n) => { d.roles = { ...def, front: { ...def.front, e: ['cfg', 'rates'], m: 1 } }; d.bank = { acc: '1' }; n.users = [{ ...me('u1'), role: 'viewer' }]; });
+  assert.ok(!doc.data.t1.roles && !doc.data.t1.bank); assert.equal(me('u1').role, 'front');
+  // a new role: sees and edits bookings, no identity papers, no cash, no costs
+  let d = await act('own', (x, n) => { x.roles = { ...def, xquay1: { n: ' Quầy <b>', v: ['dash'], e: ['book', 'users', 'stat'], m: 0 } }; n.users.find(u => u.id === 'u1').role = 'xquay1'; });
+  assert.deepEqual(d.roles.xquay1, { n: 'Quầy  b', v: ['dash', 'book', 'board'], e: ['book', 'board'] }); assert.equal(me('u1').role, 'xquay1');
+  let v = viewFor(me('u1'), doc).data.t1; assert.deepEqual(v.guests, [{ id: 'g1', name: 'Khach Mau' }]); assert.deepEqual(v.book[0].cost, []); assert.equal(needs2fa(me('u1'), doc), false);
+  d = await act('u1', x => { x.book[0].guest = 'Moi'; x.guests = [{ id: 'g1', name: 'Hacked', idn: '9' }, { id: 'g2', name: 'Khach 2', phone: '1' }]; x.cash = [{ id: 'c1', d: '2026-12-20', k: 'out', a: 1 }]; x.cal = { 'r1|2026-12-20': { rate: 1 } }; x.rooms[0].base = 1; });
+  assert.equal(d.book[0].guest, 'Moi'); assert.deepEqual(d.book[0].cost, b.cost); assert.deepEqual(d.guests.map(g => g.name), ['Khach Mau', 'Khach 2']); assert.equal(d.guests[0].idn, '1'); assert.equal(d.cash.length, 0); assert.deepEqual(d.cal, {}); assert.equal(d.rooms[0].base, 1000000);
+  const cut = x => { x.book[0].total = 500000; x.book[0].pl = [{ id: 'p' + Date.now(), n: 'khach quen' }]; };
+  await assert.rejects(act('u1', cut), /duyệt/);
+  // manager rights lift the price limit and need two-step login; events carry the name the hotel uses
+  await act('own', x => { x.roles.xquay1.m = 1; x.roles.xquay1.n = 'Quản lý ca'; }); assert.equal(needs2fa(me('u1'), doc), true);
+  d = await act('u1', cut); assert.equal(d.book[0].total, 500000); assert.equal(d.ev[0].rn, 'Quản lý ca');
+  // settings yes, but not the owner's switches
+  await act('own', x => { x.roles.xquay1 = { n: 'Cài đặt', v: [], e: ['cfg'] }; });
+  d = await act('u1', x => { x.cat = [{ n: 'Nuoc', p: 1 }]; x.dc = 100; x.nd = 1; x.f2 = 0; x.bank = { acc: '1' }; x.book = []; x.roles = {}; });
+  assert.equal(d.cat.length, 1); assert.ok(!('dc' in d) && !('f2' in d) && !('bank' in d)); assert.equal(d.book.length, 1); assert.equal(viewFor(me('u1'), doc).data.t1.book.length, 0);
+  // statistics without bookings: money, no names
+  await act('own', x => { x.roles.xquay1 = { n: 'Kế toán', v: ['stat'], e: [] }; }); v = viewFor(me('u1'), doc).data.t1.book[0]; assert.equal(v.guest + v.phone + v.note, ''); assert.equal(v.total, 500000);
+  // a role in use cannot be removed; bad lists are refused; unknown roles may do nothing
+  await assert.rejects(act('own', x => { delete x.roles.xquay1; }), /đang có tài khoản/);
+  for (const r of [{}, { admin: def.front }, { ...def, xquay1: { n: 'lễ tân', v: ['dash'], e: [] } }, { ...def, xquay1: { n: 'A', v: [], e: [] } }]) await assert.rejects(act('own', x => { x.roles = r; }));
+  await assert.rejects(act('own', (x, n) => { n.users.find(u => u.id === 'u1').role = 'xkhong1'; }), /đang có tài khoản/); await assert.rejects(act('own', (x, n) => { n.users.find(u => u.id === 'u1').role = 'admin'; }));
+  v = viewFor({ ...me('u1'), role: 'xkhong1' }, doc).data.t1; assert.deepEqual([v.book, v.guests, v.cash, v.ev], [[], [], [], []]);
 });

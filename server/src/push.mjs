@@ -1,7 +1,7 @@
 // Web Push: sends the activity feed to phones, tablets and browsers, also while the app is closed.
 // The content is end-to-end encrypted for the device and holds no guest names (it passes Google/Apple/Mozilla/Microsoft servers).
 import { createECDH, createHmac, randomBytes } from 'node:crypto';
-import { wants, hotelsOf } from './auth.mjs';
+import { wants, hotelsOf, resolve } from './auth.mjs';
 
 const HOSTS = /^(fcm\.googleapis\.com|[\w.-]+\.push\.services\.mozilla\.com|([\w-]+\.)?push\.apple\.com|[\w.-]+\.notify\.windows\.com)$/;
 export function validSub(s) {
@@ -12,7 +12,7 @@ const num = v => Number(v || 0).toLocaleString('vi-VN') + '₫';
 export function message(e, role, hotel, lang = 'vi') {
   const en = lang === 'en', room = en ? 'Room' : 'Phòng', m = (e.m || []).join(', '), L = en ? { new: 'New booking', cancel: 'Booking cancelled', restore: 'Booking restored', in: 'Checked in', out: 'Checked out' } : { new: 'Đặt phòng mới', cancel: 'Hủy đặt phòng', restore: 'Khôi phục đặt phòng', in: 'Nhận phòng', out: 'Trả phòng' };
   // notes may name a guest, so the text itself stays inside the app
-  const from = { hk: ['housekeeping', 'buồng phòng'], owner: ['the owner', 'chủ khách sạn'] }[e.r] || ['the front desk', 'lễ tân'], T = { msg: e.q === 'chk' ? (en ? `Please check the minibar in room ${m}` : `Nhờ kiểm minibar phòng ${m}`) : en ? `Room ${m}: new note from ${from[0]}` : `Phòng ${m}: ghi chú mới từ ${from[1]}`,
+  const from = { hk: ['housekeeping', 'buồng phòng'], owner: ['the owner', 'chủ khách sạn'] }[e.r] || ['the front desk', 'lễ tân'], T = { msg: e.q === 'chk' ? (en ? `Please check the minibar in room ${m}` : `Nhờ kiểm minibar phòng ${m}`) : en ? `Room ${m}: new note from ${e.rn || from[0]}` : `Phòng ${m}: ghi chú mới từ ${e.rn || from[1]}`,
     ...Object.fromEntries([['px', 'Room price changed', 'Đổi tiền phòng'], ['ask', 'Price approval needed', 'Cần duyệt giá'], ['pok', 'New price approved', 'Đã duyệt giá'], ['pno', 'Price request declined', 'Không duyệt giá']].map(([k, a, b]) => [k, `${en ? a : b} ${e.c || ''}${e.k === 'pno' ? '' : `: ${num(e.f)} → ${num(e.z)}`}`])),
     chk: `${room} ${m}: ${en ? 'minibar checked' : 'đã kiểm minibar'}${e.x ? ', ' + e.x : en ? ', nothing used' : ', không dùng gì'}`, bn: en ? `Room ${m}: guest request updated` : `Phòng ${m}: ghi chú của khách vừa đổi` };
   const title = T[e.k] ? T[e.k] : e.k === 'rs' ? `${room} ${m}: ${ST[en ? 'en' : 'vi'][e.s] || ''}` : role === 'hk' ? (en ? `Room ${m} checked out, needs cleaning` : `Phòng ${m} đã trả, cần dọn`) : `${L[e.k] || 'Innsync'} ${e.c || ''}`.trim();
@@ -40,8 +40,8 @@ export function makePush({ state, secret, contact, send }) {
         if (!add.length) continue;
         for (const u of after.users) {
           if (u.status === 'locked' || !hotelsOf(u, after).includes(t.id)) continue;
-          const mine = add.filter(e => wants(u, e)); if (!mine.length) continue;
-          const msgs = mine.slice(0, 3).map(e => lang => message(e, u.role, t.name, lang));
+          const me = resolve(u, after), mine = add.filter(e => wants(me, e)); if (!mine.length) continue;
+          const msgs = mine.slice(0, 3).map(e => lang => message(e, me.role, t.name, lang));
           if (mine.length > 3) msgs[2] = lang => ({ id: mine[2].id, title: lang === 'en' ? `${mine.length - 2} more notifications` : `${mine.length - 2} thông báo khác`, body: t.name });
           jobs.push([u.id, msgs]);
         }

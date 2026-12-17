@@ -9,14 +9,45 @@ const scrypt = promisify(scryptCb);
 export const SHARED = ['tenants', 'users', 'data', 'plans', 'inv', 'orgs', 'pv', 'msur', 'sv', 'alog', 'nd'];
 const STAFF = ['revenue', 'front', 'hk', 'viewer'], PLATFORM = ['admin', 'dev', 'support', 'head', 'sale'];
 // Roles that may sign in. Other platform roles stay closed until their data scope is enforced here too.
-const OPEN = ['admin', 'owner', ...STAFF];
+const OPEN = r => r === 'admin' || r === 'owner' || isStaff(r);
 const HEX = /^[0-9a-f]{64}$/, ID = /^[\w-]{1,40}$/, DAY = /^\d{4}-\d\d-\d\d$/;
 const bad = (m, status = 400) => Object.assign(new Error(m), { status });
 
+// ----- hotel roles: the owner names them and sets what each may see (v) and change (e); m = manager rights (prices without limit, approvals, unlocking) -----
+// data[hotel].roles = { id: { n, v, e, m } }. Hotels that never changed them use RDEF. Accounts, the bank account, security switches and the roles themselves stay with the owner.
+const MODS = ['dash', 'rates', 'book', 'board', 'hk', 'guest', 'cash', 'stat', 'cfg', 'chan'], EDIT = ['rates', 'book', 'board', 'hk', 'guest', 'cash', 'cfg'];
+export const RDEF = {
+  front: { n: 'Lễ tân', v: ['dash', 'book', 'board', 'hk', 'guest', 'cash'], e: ['book', 'board', 'hk', 'guest', 'cash'] },
+  hk: { n: 'Buồng phòng', v: ['hk'], e: ['hk'] },
+  revenue: { n: 'Quản lý giá', v: ['dash', 'rates', 'stat', 'cfg', 'chan'], e: ['rates'] },
+  viewer: { n: 'Chỉ xem', v: ['dash', 'rates', 'book', 'board', 'stat'], e: [] },
+};
+const isStaff = r => STAFF.includes(r) || /^x[0-9a-z]{4,20}$/.test(r || ''), hasRole = (d, r) => Object.hasOwn((d && d.roles) || RDEF, r);
+export function cleanRoles(R) {
+  if (!R || typeof R !== 'object' || Array.isArray(R)) throw bad('invalid roles');
+  const out = {}, names = new Set(), list = Object.entries(R);
+  if (!list.length || list.length > 20) throw bad('Mỗi khách sạn có từ 1 đến 20 vai trò');
+  for (const [id, r] of list) {
+    if (!isStaff(id) || !r) throw bad('invalid roles');
+    const n = txt(r.n, 40), has = (l, k) => Array.isArray(l) && l.includes(k), e = EDIT.filter(k => has(r.e, k === 'board' ? 'book' : k)), v = MODS.filter(k => has(r.v, k) || e.includes(k));
+    if (!n || names.has(n.toLowerCase())) throw bad('Tên vai trò bị trống hoặc bị trùng');
+    if (!v.length) throw bad('Vai trò phải xem được ít nhất một phần');
+    names.add(n.toLowerCase()); out[id] = { n, v, e, ...(r.m && e.includes('book') ? { m: 1 } : {}) };
+  }
+  return out;
+}
+// What an account may do, worked out from its hotel's roles. role becomes the kind of work (front: handles bookings, hk: rooms only, viewer: neither); an unknown role may do nothing.
+export function resolve(u, doc) {
+  if (!isStaff(u.role) || u.P) return u;
+  const d = doc.data[u.t] || {}, r = hasRole(d, u.role) ? (d.roles || RDEF)[u.role] : { v: [], e: [] }, v = new Set(r.v), e = new Set(r.e);
+  return { ...u, role: e.has('book') ? 'front' : e.has('hk') ? 'hk' : 'viewer', P: { v, e }, boss: !!r.m && e.has('book'), ...(d.roles && r.n ? { rn: r.n } : {}) };
+}
+const boss = me => me.role === 'owner' || !!me.boss, desk = me => me.role === 'front' && !me.boss;   // desk: bound by the price limit, closed shifts and closed bookings
+
 // ----- two-step login: required for everyone who can open guests' identity papers -----
-// The owner may switch it off for the front desk of a hotel (data[hotel].f2 === 0).
-export const needs2fa = (u, doc) => u.role === 'admin' || u.role === 'owner' || (u.role === 'front' && (doc.data[u.t] || {}).f2 !== 0);
-export const mayReset2fa = (me, u, doc) => u.id !== me.id && (me.role === 'admin' || (me.role === 'owner' && STAFF.includes(u.role) && hotelsOf(me, doc).includes(u.t)));
+// The owner may switch it off for the staff of a hotel (data[hotel].f2 === 0).
+export const needs2fa = (u, doc) => { if (u.role === 'admin' || u.role === 'owner') return true; const m = resolve(u, doc); return !!m.P && (m.P.v.has('guest') || m.boss) && (doc.data[u.t] || {}).f2 !== 0; };
+export const mayReset2fa = (me, u, doc) => u.id !== me.id && (me.role === 'admin' || (me.role === 'owner' && isStaff(u.role) && hotelsOf(me, doc).includes(u.t)));
 
 // ----- passwords: the app hashes in the browser (SHA-256); the server stores only scrypt of that -----
 export const preHash = (id, pw) => createHash('sha256').update(`isy1:${id}:${pw}`).digest('hex');
@@ -44,18 +75,18 @@ export function makeSessions(secret) {
       const m = String(req.headers.cookie || '').match(/(?:^|;\s*)__Host-isy=([\w-]+)\.(\d+)\.([\w-]+)/);
       if (!m || Number(m[2]) < Date.now()) return null;
       const u = doc.users.find(x => x.id === m[1]);
-      return u && u.ph && u.status !== 'locked' && OPEN.includes(u.role) && safeEqual(sign(u, m[2]), m[3]) ? u : null;
+      return u && u.ph && u.status !== 'locked' && OPEN(u.role) && safeEqual(sign(u, m[2]), m[3]) ? u : null;
     },
   };
 }
-export const mayLogin = u => OPEN.includes(u.role);
+export const mayLogin = u => OPEN(u.role);
 
 // ----- activity feed (data[hotel].ev): written only here, by comparing what was stored with what was saved -----
 // No guest names inside: the app looks the booking up, so deleting a guest or booking leaves nothing behind.
 const HK_KINDS = ['rs', 'msg', 'chk', 'bn'], vnDay = (n = 0) => new Date(Date.now() + 7 * 36e5 + n * 864e5).toISOString().slice(0, 10);
 function activity(me, old, neu) {
   const was = new Map(old.book.map(b => [b.id, b])), E = [], left = new Set();
-  const add = (k, x) => E.push({ id: randomBytes(6).toString('hex'), t: Date.now() + E.length, u: me.id, by: me.name, r: me.role, k, ...x });
+  const add = (k, x) => E.push({ id: randomBytes(6).toString('hex'), t: Date.now() + E.length, u: me.id, by: me.name, r: me.role, ...(me.rn ? { rn: me.rn } : {}), k, ...x });
   for (const b of neu.book) {
     const o = was.get(b.id), x = { b: b.id, c: b.code || '', m: b.rooms.map(q => String((q && q.u) || '')).filter(Boolean).slice(0, 20) };
     if (!o) { if (b.st !== 'x') add('new', x); continue; }
@@ -75,23 +106,32 @@ function activity(me, old, neu) {
   return [...E.reverse(), ...(old.ev || []).filter(e => e.t > keep)].slice(0, 200);
 }
 // Room notes and guest requests reach everybody at the hotel except the sender; a minibar request only concerns housekeeping.
-export const wants = (me, e) => e.u !== me.id && (['owner', 'front'].includes(me.role) && (e.k === 'bn' || e.k === 'msg') ? e.q !== 'chk' : me.role === 'owner' ? !HK_KINDS.includes(e.k) || (e.r === 'hk' && (e.k !== 'chk' || e.n > 0)) : me.role === 'front' ? e.k === 'pok' || e.k === 'pno' || (HK_KINDS.includes(e.k) && (e.r === 'hk' || (e.r === 'owner' && e.k === 'rs'))) : me.role === 'hk' ? e.k === 'out' || (HK_KINDS.includes(e.k) && e.k !== 'chk' && (e.r !== 'hk' || (e.k === 'msg' && e.q !== 'chk'))) : false);
+const wOwner = e => e.k === 'bn' || e.k === 'msg' ? e.q !== 'chk' : !HK_KINDS.includes(e.k) || (e.r === 'hk' && (e.k !== 'chk' || e.n > 0));
+const wDesk = e => e.k === 'bn' || e.k === 'msg' ? e.q !== 'chk' : e.k === 'pok' || e.k === 'pno' || (HK_KINDS.includes(e.k) && (e.r === 'hk' || (e.r === 'owner' && e.k === 'rs')));
+const wRooms = e => e.k === 'out' || (HK_KINDS.includes(e.k) && e.k !== 'chk' && (e.r !== 'hk' || (e.k === 'msg' && e.q !== 'chk')));
+// me: an account after resolve()
+export const wants = (me, e) => e.u !== me.id && (me.role === 'owner' ? wOwner(e) : me.role === 'front' ? (me.boss && wOwner(e)) || wDesk(e) : me.role === 'hk' ? wRooms(e) : false);
 
 // ----- what each account may see -----
 const tenantIds = (u, doc) => u.role === 'admin' ? doc.tenants.map(t => t.id) : doc.tenants.filter(t => u.role === 'owner' ? u.org && t.org === u.org : t.id === u.t).map(t => t.id);
-export const hotelsOf = (u, doc) => u.role === 'owner' || STAFF.includes(u.role) ? tenantIds(u, doc) : [];
+export const hotelsOf = (u, doc) => u.role === 'owner' || isStaff(u.role) ? tenantIds(u, doc) : [];
 const noHash = (u, me) => { const { ph, must, tf, ...r } = u; return { ...r, ph: ph ? 1 : null, ...(tf ? { tfa: 1 } : {}), ...(must && u.id === me.id ? { must: 1 } : {}) }; };
 
 // housekeeping needs rooms, dates and requests, not who the guest is or what was paid
 const hkBook = b => ({ id: b.id, code: b.code, gid: b.gid, guest: '', phone: '', email: '', ota: '', rooms: b.rooms, ci: b.ci, co: b.co, ch: b.ch, rp: b.rp, st: b.st, ph: b.ph, note: b.note || '', cit: b.cit, cot: b.cot, rel: b.rel, hr: b.hr, out: b.out && { t: b.out.t, by: '' }, tax: b.tax, total: 0, pm: true, cost: [], pay: [],
   svc: (b.svc || []).map(({ n, q, d, mb, u, hq, fq }) => ({ n, q, d, p: 0, ...(mb ? { mb, u, hq, fq } : {}) })) });
-export function viewFor(me, doc) {
+export function viewFor(who, doc) {
+  const me = resolve(who, doc);
   const out = {}; for (const k of SHARED) if (k in doc) out[k] = doc[k];
   if (me.role === 'admin') return { ...out, users: doc.users.map(u => noHash(u, me)) };
   const ids = tenantIds(me, doc), org = (doc.tenants.find(t => t.id === ids[0]) || {}).org;
   delete out.alog;
-  // identity papers are only for the people who register guests
-  const slim = d => ['owner', 'front'].includes(me.role) ? {} : { guests: (d.guests || []).map(({ id, name }) => ({ id, name })), dl: [], cash: [], shift: [], book: (d.book || []).map(({ debt, ulg, ...b }) => b), ...(me.role === 'hk' ? { guests: [], book: (d.book || []).map(hkBook) } : { chk: [], msg: [] }) };
+  // identity papers are only for the people who register guests; names, money and costs only for roles that work with them
+  const see = (...k) => !me.P || k.some(x => me.P.v.has(x)), edit = k => !me.P || me.P.e.has(k), names = see('book', 'board', 'guest', 'cash');
+  const oneBook = b => { const { debt, ulg, ...r } = b; return { ...r, ...(edit('book') || see('cash') ? { ...(debt ? { debt } : {}), ...(ulg ? { ulg } : {}) } : {}), ...(see('stat') ? {} : { cost: [] }), ...(names ? {} : { guest: '', phone: '', email: '', note: '' }) }; };
+  const slim = d => !me.P ? {} : {
+    guests: see('guest') ? d.guests || [] : names ? (d.guests || []).map(({ id, name }) => ({ id, name })) : [], ...(see('guest') ? {} : { dl: [] }), ...(see('cash') ? {} : { cash: [], shift: [] }), ...(see('hk') || edit('book') ? {} : { chk: [], msg: [] }),
+    book: names || see('dash', 'stat', 'rates') ? (d.book || []).map(oneBook) : see('hk') ? (d.book || []).map(hkBook) : [] };
   out.tenants = doc.tenants.filter(t => ids.includes(t.id)).map(t => ({ ...t, note: '' }));
   out.data = Object.fromEntries(ids.map(i => [i, { ...doc.data[i], ...slim(doc.data[i]), ev: (doc.data[i].ev || []).filter(e => wants(me, e)).map(e => { if (me.role !== 'hk' || !e.d) return e; const { d, ...x } = e; return x; }) }]));
   out.orgs = (doc.orgs || []).filter(o => o.id === org).map(o => ({ ...o, note: '', src: '', sale: null }));
@@ -101,12 +141,13 @@ export function viewFor(me, doc) {
 }
 
 // ----- what each account may change: start from the stored document, take over only permitted parts -----
-const KEYS = { front: ['book', 'guests', 'gv', 'dl', 'cash', 'shift', 'rs', 'blocks', 'seq', 'log', 'dirty'], revenue: ['cal', 'rp', 'mode', 'log', 'dirty'], hk: ['rs', 'log', 'dirty'] };
+const KEYS = { book: ['book', 'rs', 'blocks', 'seq'], guest: ['guests', 'gv'], cash: ['cash', 'shift'], hk: ['rs'], rates: ['cal', 'rp', 'mode'], cfg: ['rooms', 'cat', 'combos', 'mb', 'tax', 'hr', 'los', 'el', 'sto', 'pi'] };
 
 function checkData(d) {
   if (!d || typeof d !== 'object' || !Array.isArray(d.rooms) || !Array.isArray(d.book) || !d.cal || typeof d.cal !== 'object') throw bad('invalid hotel data');
   // ids and dates end up inside the page's markup: refuse anything but plain values
   const ids = l => (l || []).every(x => x && ID.test(x.id));
+  if (d.roles !== undefined) d.roles = cleanRoles(d.roles);
   if (![d.rooms, d.book, d.guests, d.rp].every(ids) || !d.book.every(b => DAY.test(b.ci) && DAY.test(b.co) && ID.test(b.ch) && /^[\w-]{0,30}$/.test(b.code || '') && ids(b.pay) && Array.isArray(b.rooms) && (b.occ || []).every(x => x && ID.test(x.g))) || !d.rooms.every(r => Array.isArray(r.units) && r.units.every(u => /^[A-Za-z0-9._\/-]{1,12}$/.test(u)))) throw bad('invalid hotel data');
 }
 // ----- money: entries are added, never edited or removed; time and name come from the signed-in account -----
@@ -139,7 +180,7 @@ function checkOuts(me, old, d) {
     b.out = { t: when(b.out && b.out.t), by: txt(me.name, 80) };
     const x = b.debt, due = owed(d, b);
     if (x) {
-      if (me.role === 'front' && old.nd === 0) throw bad('Chủ khách sạn không cho lễ tân ghi nợ', 403);
+      if (desk(me) && old.nd === 0) throw bad('Chủ khách sạn không cho lễ tân ghi nợ', 403);
       if (!txt(x.w, 80) || !DAY.test(x.due)) throw bad('Nhập tên người nợ và hạn trả');
       b.debt = { a: amount(x.a, 1), w: txt(x.w, 80), tel: txt(x.tel, 30), due: x.due, n: txt(x.n, 200), t: b.out.t, by: b.out.by };
     }
@@ -153,17 +194,17 @@ function mergeMoney(me, old, d) {
   const now = new Set(); for (const b of d.book) for (const p of b.pay || []) {
     const o = was.get(p.id); now.add(p.id);
     if (!o) { p.t = when(p.t); p.by = txt(me.name, 80); continue; }
-    if (me.role === 'front' && o.t && o.t <= closed && ['k', 'a', 'm', 'd'].some(k => o[k] !== p[k])) throw bad('Ca đã chốt: không sửa hoặc xóa được khoản tiền này', 403);
+    if (desk(me) && o.t && o.t <= closed && ['k', 'a', 'm', 'd'].some(k => o[k] !== p[k])) throw bad('Ca đã chốt: không sửa hoặc xóa được khoản tiền này', 403);
     for (const k of ['t', 'by']) if (o[k] === undefined) delete p[k]; else p[k] = o[k];
   }
-  if (me.role === 'front') for (const [id, o] of was) if (o.t && o.t <= closed && !now.has(id)) throw bad('Ca đã chốt: không sửa hoặc xóa được khoản tiền này', 403);
+  if (desk(me)) for (const [id, o] of was) if (o.t && o.t <= closed && !now.has(id)) throw bad('Ca đã chốt: không sửa hoặc xóa được khoản tiền này', 403);
   // hourly stays: the server's clock decides when the guest came and left
   const hrs = new Map(old.book.filter(b => b.hr).map(b => [b.id, b.hr]));
   for (const b of d.book) {
     if (!b.hr) continue; const o = hrs.get(b.id), h = b.hr;
     if (!Array.isArray(h.p) || h.p.length !== 2) throw bad('invalid hourly stay');
     b.hr = { i: o ? o.i : when(h.i), b: amount(o ? o.b : h.b, 1), g: amount(o ? o.g : h.g, 0), p: (o ? o.p : h.p).map(v => amount(v, 0)) };
-    if (o && o.o && !(me.role === 'owner' && b.ph === 'in')) b.hr.o = o.o; else if (h.o) b.hr.o = when(h.o);
+    if (o && o.o && !(boss(me) && b.ph === 'in')) b.hr.o = o.o; else if (h.o) b.hr.o = when(h.o);
   }
   // cash book
   if (old.cash || d.cash) {
@@ -171,7 +212,7 @@ function mergeMoney(me, old, d) {
     d.cash = [...N.filter(x => x && ID.test(x.id) && !ids.has(x.id)).slice(0, 50).map(x => {
       if (!DAY.test(x.d) || !['in', 'out'].includes(x.k)) throw bad('invalid cash entry');
       return { id: x.id, t: when(x.t), d: x.d, k: x.k, a: amount(x.a, 1), m: txt(x.m, 30), c: txt(x.c, 40), n: txt(x.n, 200), by: txt(me.name, 80) };
-    }), ...O.map(o => { const n = by.get(o.id); return !o.x && n && n.x && me.role === 'owner' ? { ...o, x: when(n.x), xb: txt(me.name, 80) } : o; })];
+    }), ...O.map(o => { const n = by.get(o.id); return !o.x && n && n.x && boss(me) ? { ...o, x: when(n.x), xb: txt(me.name, 80) } : o; })];
   }
   // shifts: one open at a time, a closed one is final
   if (old.shift || d.shift) {
@@ -221,7 +262,7 @@ function staying(d, u, want) {
   return o ? { b: o.id, late: 1 } : null;
 }
 function mergeRooms(me, old, d, neu) {
-  const may = ['owner', 'front', 'hk'].includes(me.role), units = new Set(d.rooms.flatMap(r => r.units)), by = txt(me.name, 80);
+  const may = me.P ? me.P.e.has('hk') || me.P.e.has('book') : me.role === 'owner', units = new Set(d.rooms.flatMap(r => r.units)), by = txt(me.name, 80);
   const fresh = (k, n) => { const ids = new Set((old[k] || []).map(x => x.id)); return may ? (Array.isArray(neu[k]) ? neu[k] : []).filter(x => x && ID.test(x.id) && !ids.has(x.id) && units.has(x.u)).slice(0, n) : []; };
   // m.s: when each role has seen a note. One role can only answer for itself. (ok: closed minibar request, or a note seen before 17/12/2026)
   const ok = new Map((may && Array.isArray(neu.msg) ? neu.msg : []).filter(x => x && ((x.s && x.s[me.role]) || x.ok)).map(x => [x.id, (x.s && x.s[me.role]) || x.ok]));
@@ -240,9 +281,9 @@ function mergeRooms(me, old, d, neu) {
 // ----- room price: who changed it, from what to what and why. The front desk may go down by at most d.dc percent (10 unless set); more needs the owner. -----
 const near = (a, b) => Math.abs(a - b) <= 1, k1 = v => Math.round(v / 1000) * 1000;
 function guardPrice(me, old, d) {
-  const front = me.role === 'front', was = new Map(old.book.map(b => [b.id, b])), lim = Math.min(100, Math.max(0, Number(old.dc ?? 10) || 0)), by = txt(me.name, 80);
+  const front = desk(me), was = new Map(old.book.map(b => [b.id, b])), lim = Math.min(100, Math.max(0, Number(old.dc ?? 10) || 0)), by = txt(me.name, 80);
   const key = b => JSON.stringify([b.rooms.map(x => x.t).sort(), b.ci, b.co, b.rp || 'bar', !!b.hr]);
-  if (front) { const now = new Set(d.book.map(b => b.id)); for (const [id, o] of was) if (!now.has(id)) d.book.push(o); }      // bookings are cancelled, never removed
+  if (me.P) { const now = new Set(d.book.map(b => b.id)); for (const [id, o] of was) if (!now.has(id)) d.book.push(o); }      // bookings are cancelled, never removed
   for (const b of d.book) {
     const o = was.get(b.id);
     if (front) {
@@ -281,11 +322,18 @@ function guardPrice(me, old, d) {
   }
 }
 function mergeHotel(me, old, neu) {
-  if (me.role === 'viewer' || !neu) return old;
+  const can = k => (me.P ? me.P.e.has(k) : me.role === 'owner'), sees = k => !me.P || me.P.v.has(k);
+  if (!neu || (me.P && !me.P.e.size && !sees('guest'))) return old;
   let d;
   if (me.role === 'owner') d = { ...neu, map: old.map };
   else {
-    d = { ...old }; for (const k of KEYS[me.role]) if (k in neu) d[k] = neu[k];
+    d = { ...old }; for (const g of Object.keys(KEYS)) if (can(g)) for (const k of [...KEYS[g], 'log', 'dirty']) if (k in neu) d[k] = neu[k];
+    if (sees('guest') && 'dl' in neu) d.dl = neu.dl;
+    if (can('book')) {
+      // a booking may bring a new guest profile even if the role cannot open the guest list; costs this role does not see stay as they were
+      if (!can('guest')) { const ids = new Set((old.guests || []).map(g => g.id)), add = (Array.isArray(neu.guests) ? neu.guests : []).filter(g => g && ID.test(g.id) && !ids.has(g.id)).slice(0, 50).map(g => ({ id: g.id, name: txt(g.name, 80), phone: txt(g.phone, 30), email: txt(g.email, 80), nat: '', idn: '', note: '', cons: '', cr: vnDay() })); if (add.length) d.guests = [...(old.guests || []), ...add]; }
+      if (!sees('stat') && Array.isArray(d.book)) { const c = new Map(old.book.map(b => [b.id, b.cost])); d.book = d.book.map(b => ({ ...b, cost: (b && c.get(b.id)) || [] })); }
+    }
   }
   // channels: which ones are opened, commissions and the Channex link belong to the SaaS admin
   d.ch = Object.fromEntries(Object.entries(old.ch || {}).map(([k, c]) => {
@@ -293,19 +341,20 @@ function mergeHotel(me, old, neu) {
     if (me.role === 'owner') { r.on = !!(c.allow && n.on); r.mk = Number.isFinite(n.mk) ? n.mk : c.mk; }
     return [k, r];
   }));
-  for (const k of ['cash', 'shift']) if (!['owner', 'front'].includes(me.role)) { if (k in old) d[k] = old[k]; else delete d[k]; }
+  for (const k of ['cash', 'shift']) if (!can('cash')) { if (k in old) d[k] = old[k]; else delete d[k]; }
   if (old.cx) d.cx = { ...old.cx, ...(neu.cx || {}), url: old.cx.url, token: old.cx.token }; else delete d.cx;
   // log of guest list downloads: append only, always under the real account
   if (old.dl || d.dl) { const seen = new Set((old.dl || []).map(x => x.id)); d.dl = [...(Array.isArray(d.dl) ? d.dl : []).filter(x => x && ID.test(x.id) && !seen.has(x.id)).slice(0, 50).map(x => ({ id: x.id, t: Date.now(), u: me.id, n: me.name, k: String(x.k).slice(0, 4), c: Math.max(0, Math.round(+x.c) || 0) })), ...(old.dl || [])].slice(0, 500); }
   checkData(d);
-  if (me.role === 'front') lockClosed(old, d);
+  if (desk(me)) lockClosed(old, d);
   d.book = d.book.map(b => ({ ...b, ...(b.svc ? { svc: b.svc.map(l => ({ ...l })) } : {}) }));
-  if (me.role === 'owner' || me.role === 'front') tidyLines(old, d);
+  if (can('book')) tidyLines(old, d);
   if (d.rs) d.rs = Object.fromEntries(Object.entries(d.rs).map(([u, x]) => { if (!x || typeof x !== 'object') return [u, x]; const { pb, ...r } = x, was = ((old.rs || {})[u] || {}).pb, v = me.role === 'hk' ? was : pb; return [u, r.st === 'dirty' && ID.test(v || '') ? { ...r, pb: v } : r]; }));
   mergeRooms(me, old, d, neu);
   if (d.mb && !okMb(d.mb)) throw bad('invalid minibar');
   if (d.dc !== undefined && !(d.dc >= 0 && d.dc <= 100)) throw bad('invalid limit');
-  if (me.role === 'owner' || me.role === 'front') { guardPrice(me, old, d); checkOuts(me, old, d); mergeMoney(me, old, d); }
+  if (can('book')) { guardPrice(me, old, d); checkOuts(me, old, d); }
+  if (can('book') || can('cash')) mergeMoney(me, old, d);
   if (!Object.entries(d.rs || {}).every(([q, x]) => /^[A-Za-z0-9._\/-]{1,12}$/.test(q) && x && ['clean', 'dirty', 'repair'].includes(x.st))) throw bad('invalid room status');
   d.ev = activity(me, old, d);
   return d;
@@ -332,13 +381,14 @@ async function mergeUsers(me, doc, list, inScope, allow) {
   return all;
 }
 
-export async function mergeFrom(me, doc, neu) {
+export async function mergeFrom(who, doc, neu) {
+  const me = resolve(who, doc);
   if (me.role === 'admin') {
     const out = {}; for (const k of SHARED) if (k in neu) out[k] = neu[k];
     if (!neu.tenants.every(t => t && ID.test(t.id) && neu.data[t.id])) throw bad('invalid state');
     for (const t of neu.tenants) { const d = neu.data[t.id], o = doc.data[t.id]; checkData(d); d.ev = o && d.book.length ? o.ev || [] : []; }
     out.users = await mergeUsers(me, doc, neu.users, () => true, (u, o) => {
-      if (![...PLATFORM, 'owner', ...STAFF].includes(u.role)) return null;
+      if (![...PLATFORM, 'owner'].includes(u.role) && !isStaff(u.role)) return null;
       return u.id === me.id ? { ...u, role: o.role, status: o.status } : { ...u };
     });
     if (!out.users.some(u => u.id === me.id)) throw bad('cannot delete yourself', 403);
@@ -350,7 +400,10 @@ export async function mergeFrom(me, doc, neu) {
   }
   const ids = tenantIds(me, doc), out = { ...doc, data: { ...doc.data } };
   for (const i of ids) out.data[i] = mergeHotel(me, doc.data[i], neu.data[i]);
-  if (me.role === 'owner') out.users = await mergeUsers(me, doc, neu.users, u => STAFF.includes(u.role) && ids.includes(u.t), (u, o) =>
-    u.id === me.id || !STAFF.includes(u.role) || !ids.includes(u.t) ? null : { id: u.id, name: u.name.slice(0, 80), un: u.un, email: String(u.email || ''), role: u.role, t: u.t, org: null, status: o ? o.status : 'active' });
+  if (me.role === 'owner') {
+    out.users = await mergeUsers(me, doc, neu.users, u => isStaff(u.role) && ids.includes(u.t), (u, o) =>
+      u.id === me.id || !isStaff(u.role) || !ids.includes(u.t) ? null : { id: u.id, name: u.name.slice(0, 80), un: u.un, email: String(u.email || ''), role: u.role, t: u.t, org: null, status: o ? o.status : 'active' });
+    if (out.users.some(u => isStaff(u.role) && ids.includes(u.t) && !hasRole(out.data[u.t], u.role))) throw bad('Vai trò này đang có tài khoản sử dụng. Hãy chuyển họ sang vai trò khác trước', 409);
+  }
   return out;
 }
