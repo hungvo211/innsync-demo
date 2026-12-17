@@ -30,7 +30,7 @@ before(async () => {
   const si = globalThis.setInterval; globalThis.setInterval = (f, t) => { const h = si(f, t); h.unref?.(); return h; };
   ctx = (0, eval)('(async()=>{' + code + `
     S.cur='u1';ctx();
-    return {S:()=>S,T:()=>T,exec:(f)=>f(),ctx,cxPush,cxPull,cxTest,cxApply,cxDays,cap,booked,cell,CXC,fmt,D0,dayAdd,CHS,rpPrice,setC,cxOn};
+    return {S:()=>S,T:()=>T,exec:(f)=>f(),ctx,cxPush,cxPull,cxTest,cxApply,cxDays,cap,booked,cell,CXC,fmt,D0,dayAdd,CHS,rpPrice,cxOn,setDays:(a,b,p,pm='abs')=>{XS={t:'price',a,b,w:1,f:{p},pm};xGo();const open=!!XS;XS=null;return !open}};
   })()`);
   ctx = await ctx;
   const T = ctx.T();
@@ -70,8 +70,16 @@ test('CMS pushes real availability and plan-aware rates to Channex', async () =>
 test('CMS refuses invalid prices before they can reach Channex', async () => {
   const T = ctx.T(), k = ctx.dayAdd(ctx.fmt(ctx.D0), 3), r = T.rooms[0];
   const before = ctx.cell(r, k).rate;
-  ctx.setC(r.id, k, 'rate', -100);
-  assert.equal(ctx.cell(r, k).rate, before);
+  const k2 = ctx.dayAdd(k, 2), keep = JSON.stringify(T.cal), dirty = T.dirty;
+  for (const bad of ['-100', '0,5', '200000', 'abc', '']) assert.equal(ctx.setDays([r.id, k], [r.id, k2], bad), false, bad);
+  assert.equal(ctx.setDays([r.id, k], [r.id, k2], '95', 'down'), false);
+  assert.equal(JSON.stringify(T.cal), keep); assert.equal(ctx.cell(r, k).rate, before);
+  // a valid price reaches every selected day, and only those
+  const next = ctx.cell(r, ctx.dayAdd(k, 3)).rate;
+  assert.equal(ctx.setDays([r.id, k2], [r.id, k], '1.250'), true);
+  for (const i of [0, 1, 2]) assert.equal(ctx.cell(r, ctx.dayAdd(k, i)).rate, 1250000);
+  assert.equal(ctx.cell(r, ctx.dayAdd(k, 3)).rate, next);
+  ctx.T().cal = JSON.parse(keep); ctx.T().dirty = dirty;
 });
 
 test('inbound new booking from Channex becomes a CMS booking with rooms assigned', async () => {
