@@ -5,7 +5,7 @@ H=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,H);from content i
 R=os.path.join(H,'..','..','site')
 src=open(os.path.join(H,'design.dc.html'),encoding='utf-8').read()
 VN=re.compile('[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]',re.I)
-PHONE,TEL,MAIL='0707 470 731','+84707470731','sales@innsync.vn'
+PHONE,TEL,MAIL='0909 598 007','+84909598007','sales@innsync.vn'
 body=re.search(r'</helmet>(.*)</x-dc>',src,re.S).group(1).strip()
 # the feature list is data in the design; write it out as plain markup
 feats=re.findall(r"\{ title: '([^']*)', text: '([^']*)', icon: '([^']*)' \}",src)

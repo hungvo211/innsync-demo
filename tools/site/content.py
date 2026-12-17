@@ -122,7 +122,7 @@ EN={
 'Dùng thử xong rồi quyết định':'Decide after the trial',
 'Báo giá theo đúng số phòng, có hiệu lực 14 ngày. Thanh toán bằng chuyển khoản.':'A quote for your exact room count, valid for 14 days. Pay by bank transfer.',
 'Nhắn Zalo':'Message on Zalo',
-'Gọi 0707 470 731':'Call 0707 470 731',
+'Gọi 0909 598 007':'Call 0909 598 007',
 'Gói quan tâm':'Plan of interest',
 'Chưa chọn':'Not sure yet',
 'Email (nếu có)':'Email (optional)',
