@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { makeSealer, sha256, safeEqual } from './crypto.mjs';
 import { backupIndex, checkCode, newBackup, newSecret, uri } from './totp.mjs';
 import { checkHash, makeSessions, mayLogin, mayReset2fa, mergeFrom, needs2fa, preHash, viewFor, wrapHash } from './auth.mjs';
+import { histApi } from './hist.mjs';
 import { makePush, validSub } from './push.mjs';
 
 const MAX_BODY = 2 * 1024 * 1024;
@@ -155,6 +156,14 @@ export function createApp({ store, service, config, state }) {
       for (const r of (await state.subs.of([me.id])).slice(10)) await state.subs.remove(r.endpoint);      // 10 newest devices per person
       return send(res, 200, { ok: true });
     }
+    if (path === '/api/hist' && state.hist) {                              // data from the hotel's previous software
+      if (method !== 'POST') return send(res, 405, { error: 'method not allowed' });
+      if (me.must) return send(res, 403, { error: 'Hãy đổi mật khẩu ban đầu trước' });
+      if (!allow('hist|' + me.id)) return send(res, 429, { error: 'Thao tác quá nhanh, hãy chờ một phút' });
+      const b = await readJson(req), r = await histApi(state.hist, me, cur.doc, b);
+      if (['add', 'undo', 'forget'].includes(b.op)) console.log(`hist ${b.op} ${b.t} by ${me.un}: ${r.added ?? r.removed ?? r.changed}`);
+      return send(res, 200, r);
+    }
     if (path !== '/api/state') return send(res, 404, { error: 'not found' });
     if (method === 'GET') {
       const want = url.searchParams.get('v');
@@ -167,6 +176,8 @@ export function createApp({ store, service, config, state }) {
     if (!validState(b)) return send(res, 400, { error: 'invalid state' });
     if (b.v !== cur.v) return send(res, 409, { error: 'conflict', v: cur.v });
     const next = await mergeFrom(me, cur.doc, d), r = await state.put(cur.v, JSON.stringify(next));
+    // a hotel that is removed or emptied by the platform admin takes its old data with it
+    if (r.ok && state.hist && me.role === 'admin') for (const t of Object.keys(cur.doc.data)) if (!next.data[t] || (cur.doc.data[t].book.length && !next.data[t].book.length)) await state.hist.purge(t);
     if (r.ok && push) push.changed(cur.doc, next).catch(e => console.error('push failed:', e.message));
     return r.ok ? send(res, 200, { v: r.v }) : send(res, 409, { error: 'conflict', v: r.v });
   }
@@ -198,7 +209,7 @@ export function createApp({ store, service, config, state }) {
       }
 
       // --- real accounts: server-side login, no site password ---
-      const auth = (path in STATIC || /^\/api\/(state|login|logout|password|push|leads|2fa)$/.test(path)) && await authMode();
+      const auth = (path in STATIC || /^\/api\/(state|login|logout|password|push|leads|hist|2fa)$/.test(path)) && await authMode();
       if (auth && path.startsWith('/api/')) return await authApi(req, res, path, method, url);
 
       // --- web app + shared state (demo accounts only: gated by SITE_PASSWORD) ---

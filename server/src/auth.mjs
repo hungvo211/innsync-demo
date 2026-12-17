@@ -89,7 +89,7 @@ function activity(me, old, neu) {
   const add = (k, x) => E.push({ id: randomBytes(6).toString('hex'), t: Date.now() + E.length, u: me.id, by: me.name, r: me.role, ...(me.rn ? { rn: me.rn } : {}), k, ...x });
   for (const b of neu.book) {
     const o = was.get(b.id), x = { b: b.id, c: b.code || '', m: b.rooms.map(q => String((q && q.u) || '')).filter(Boolean).slice(0, 20) };
-    if (!o) { if (b.st !== 'x') add('new', x); continue; }
+    if (!o) { if (b.st !== 'x' && !b.im) add('new', x); continue; }                 // bookings brought over from older software are not news
     if (me.role !== 'hk' && b.st !== 'x' && b.note && (o.note || '') !== b.note && x.m.length && b.ph !== 'out' && b.ci <= vnDay()) add('bn', x);
     const pk = new Set((o.pl || []).map(p => p.id));
     for (const p of b.pl || []) if (!pk.has(p.id) && (['set', 'ok', 'no'].includes(p.k) || (p.k === 'std' && p.z < p.a))) add(p.k === 'ok' ? 'pok' : p.k === 'no' ? 'pno' : 'px', { ...x, f: p.a, z: p.z, n: p.n });
@@ -193,9 +193,9 @@ function mergeMoney(me, old, d) {
   const was = new Map(); for (const b of old.book) for (const p of b.pay || []) was.set(p.id, p);
   const now = new Set(); for (const b of d.book) for (const p of b.pay || []) {
     const o = was.get(p.id); now.add(p.id);
-    if (!o) { p.t = when(p.t); p.by = txt(me.name, 80); continue; }
+    if (!o) { p.by = txt(me.name, 80); if (p.im && b.im && !old.book.some(x => x.id === b.id)) { p.im = 1; delete p.t; } else { p.t = when(p.t); delete p.im; } continue; }   // money received before the switch is in no shift
     if (desk(me) && o.t && o.t <= closed && ['k', 'a', 'm', 'd'].some(k => o[k] !== p[k])) throw bad('Ca đã chốt: không sửa hoặc xóa được khoản tiền này', 403);
-    for (const k of ['t', 'by']) if (o[k] === undefined) delete p[k]; else p[k] = o[k];
+    for (const k of ['t', 'by', 'im']) if (o[k] === undefined) delete p[k]; else p[k] = o[k];
   }
   if (desk(me)) for (const [id, o] of was) if (o.t && o.t <= closed && !now.has(id)) throw bad('Ca đã chốt: không sửa hoặc xóa được khoản tiền này', 403);
   // hourly stays: the server's clock decides when the guest came and left
@@ -346,6 +346,7 @@ function mergeHotel(me, old, neu) {
   // log of guest list downloads: append only, always under the real account
   if (old.dl || d.dl) { const seen = new Set((old.dl || []).map(x => x.id)); d.dl = [...(Array.isArray(d.dl) ? d.dl : []).filter(x => x && ID.test(x.id) && !seen.has(x.id)).slice(0, 50).map(x => ({ id: x.id, t: Date.now(), u: me.id, n: me.name, k: String(x.k).slice(0, 4), c: Math.max(0, Math.round(+x.c) || 0) })), ...(old.dl || [])].slice(0, 500); }
   checkData(d);
+  { const was = new Map(old.book.map(b => [b.id, b])); d.book = d.book.map(b => { const o = was.get(b.id), { im, imc, ...r } = b, s = o || (me.role === 'owner' ? b : {}); return { ...r, ...(ID.test(s.im || '') ? { im: s.im, imc: txt(s.imc, 40) } : {}) }; }); }
   if (desk(me)) lockClosed(old, d);
   d.book = d.book.map(b => ({ ...b, ...(b.svc ? { svc: b.svc.map(l => ({ ...l })) } : {}) }));
   if (can('book')) tidyLines(old, d);
