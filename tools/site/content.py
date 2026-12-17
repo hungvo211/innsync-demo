@@ -166,4 +166,9 @@ EN={
 'Ưu đãi thêm':'More offers',
 'Giới thiệu khách hàng mới: mỗi bên được tặng 1 tháng khi khách đó trả phí đủ 3 tháng. Từ 3 khách sạn chung một hợp đồng: giảm 10%.':'Refer a new customer: one free month each once they have paid for 3 months. Three or more hotels on one contract: 10% off.',
 'Mỗi khách hàng được hưởng một chương trình giảm giá, cộng thêm được ưu đãi giới thiệu. Tổng mức giảm không quá 50% phí năm đầu.':'One discount per customer, plus the referral offer. Total discounts never exceed 50% of the first-year fee.',
+'Hoặc liên hệ trực tiếp':'Or contact us directly',
+'Gọi điện thoại':'Phone',
+'Gửi email':'Email',
+'Liên hệ':'Contact',
+'Để lại thông tin':'Leave your details',
 }
