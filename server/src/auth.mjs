@@ -154,7 +154,7 @@ function checkData(d) {
   const ids = l => (l || []).every(x => x && ID.test(x.id));
   if (d.roles !== undefined) d.roles = cleanRoles(d.roles);
   if (d.we !== undefined) { const w = d.we; if (!w || !Array.isArray(w.d) || !w.d.every(x => Number.isInteger(x) && x >= 0 && x <= 6) || !(Number.isFinite(w.p) && w.p >= 0 && w.p <= 200)) throw bad('invalid weekend price'); d.we = { on: w.on ? 1 : 0, d: [...new Set(w.d)], p: w.p }; }
-  if (![d.rooms, d.book, d.guests, d.rp].every(ids) || !d.book.every(b => DAY.test(b.ci) && DAY.test(b.co) && ID.test(b.ch) && /^[\w-]{0,30}$/.test(b.code || '') && ids(b.pay) && Array.isArray(b.rooms) && (b.occ || []).every(x => x && ID.test(x.g))) || !d.rooms.every(r => Array.isArray(r.units) && r.units.every(u => /^[A-Za-z0-9._\/-]{1,12}$/.test(u)))) throw bad('invalid hotel data');
+  if (![d.rooms, d.book, d.guests, d.rp].every(ids) || !d.book.every(b => DAY.test(b.ci) && DAY.test(b.co) && ID.test(b.ch) && /^[\w-]{0,30}$/.test(b.code || '') && ids(b.pay) && Array.isArray(b.rooms) && (b.occ || []).every(x => x && ID.test(x.g))) || !d.rooms.every(r => (r.pax === undefined || (Number.isInteger(r.pax) && r.pax >= 1 && r.pax <= 50)) && Array.isArray(r.units) && r.units.every(u => /^[A-Za-z0-9._\/-]{1,12}$/.test(u)))) throw bad('invalid hotel data');
 }
 // ----- money: entries are added, never edited or removed; time and name come from the signed-in account -----
 const when = t => Number.isFinite(t) && Math.abs(Date.now() - t) < 120e3 ? t : Date.now();

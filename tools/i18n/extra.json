@@ -1505,5 +1505,9 @@
  "cộng": "plus",
  "Đêm": "Night",
  "Ví dụ": "Example for",
- ", đêm": ", nights"
+ ", đêm": ", nights",
+ "Số khách tối đa": "Max guests",
+ "Ví dụ: 2": "E.g. 2",
+ "Số khách tối đa từ 1 đến 50": "Max guests: 1 to 50",
+ "khách, quá số khách tối đa (": "guests, more than the maximum ("
 }
