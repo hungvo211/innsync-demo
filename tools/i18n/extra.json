@@ -1563,5 +1563,8 @@
  "Chỉ bật khi khách đã ký thỏa thuận xử lý dữ liệu (xem Khách hàng": "Turn on only when the customer has signed the data processing agreement (see Customers",
  "Hợp đồng đã ký) và Innsync đủ điều kiện nhận dữ liệu thật.": "Signed contracts) and Innsync is ready to receive real data.",
  "Chưa nhập thông tin khách thật cho đến khi khách sạn và Innsync ký thỏa thuận xử lý dữ liệu. Ký trong Gói và thanh toán": "Do not enter real guest details until the hotel and Innsync sign the data processing agreement. Sign it under Plan and payment",
- "Hợp đồng với Innsync.": "Contracts with Innsync."
+ "Hợp đồng với Innsync.": "Contracts with Innsync.",
+ "Bắt buộc nhân viên xem được giấy tờ của khách dùng xác thực hai lớp": "Require two-step login for staff who can see guest documents",
+ "Áp dụng cho mọi vai trò mở được Danh sách khách hàng hoặc có quyền quản lý. Nên bật khi bắt đầu nhập dữ liệu khách thật. Mỗi người cũng tự bật được cho tài khoản của mình trong menu tài khoản.": "Applies to every role that can open the guest list or has manager rights. Turn it on once you enter real guest data. Anyone can also turn it on for their own account in the account menu.",
+ "Không bắt buộc với tài khoản của bạn, nhưng nên bật: kể cả khi lộ mật khẩu, người khác vẫn không đăng nhập được nếu không có điện thoại của bạn.": "Not required for your account, but recommended: even if your password leaks, nobody can sign in without your phone."
 }

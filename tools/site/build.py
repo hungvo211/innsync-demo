@@ -77,7 +77,7 @@ for lang,pg in(('vi','privacy'),('en','privacy'),('vi','terms'),('en','terms')):
     t={'privacy':('Chính sách bảo mật – Innsync','Privacy policy – Innsync'),'terms':('Điều khoản dùng thử – Innsync','Trial terms – Innsync')}[pg][lang=='en']
     w(p,page(lang,pg+'/',t,t,f'<header class="doc" style="display:flex;justify-content:space-between;align-items:center;padding-bottom:0">{logo.replace('href="#top"',f'href="{home}"')}{sw}</header>\n<main class="doc">{txt}</main>'))
 import glob
-dv=sorted(glob.glob(os.path.join(H,'..','..','server','src','legal','dpa-*.vi.html')))[-1];dvn=re.search(r'dpa-(.+)\.vi\.html',dv).group(1)
+dvn=re.search(r"DPA_V = '([^']+)'",open(os.path.join(H,'..','..','server','src','dpa.mjs'),encoding='utf-8').read()).group(1);dv=os.path.join(H,'..','..','server','src','legal',f'dpa-{dvn}.vi.html')
 dtx=re.sub(r'\{\{[A-Z_]+\}\}','…',open(dv,encoding='utf-8').read().replace('{{V}}',dvn))
 w('dpa/index.html',page('vi','dpa/','Thỏa thuận xử lý dữ liệu cá nhân – Innsync','Thỏa thuận xử lý dữ liệu cá nhân – Innsync',f'<header class="doc" style="display:flex;justify-content:space-between;align-items:center;padding-bottom:0">{logo.replace('href="#top"','href="/"')}</header>\n<main class="doc"><p><em>Bản mẫu để tham khảo. Thông tin các bên được điền khi khách sạn ký trong phần mềm.</em></p>{dtx}</main>'))
 w('site.css',CSS);w('fonts/fonts.css',FONTS)

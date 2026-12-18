@@ -22,7 +22,7 @@ test('a hotel signs up by itself: checks, own data only, two-step login next', a
   const r = await s.post('/api/signup', { ...H, role: 'admin', status: 'active', price: 1 }); assert.equal(r.status, 200); const ck = r.headers.get('set-cookie'); assert.match(ck, /HttpOnly/);
   const d = await s.doc(), t = d.tenants[0], u = d.users.find(x => x.un === 'chumau'), o = d.orgs[0];
   assert.deepEqual([u.role, u.org, t.org, t.status, t.price, t.paidTo, o.tos.v], ['owner', o.id, o.id, 'trial', null, today(30), '2026-12-17.2']); assert.ok(!JSON.stringify(d).includes(H.pw)); assert.equal(d.data[t.id].rooms[0].units.length, 12);
-  const me = await fetch(s.url + '/api/state', { headers: { Cookie: ck.split(';')[0] } }); assert.equal((await me.json()).setup2, true);
+  const me = await fetch(s.url + '/api/state', { headers: { Cookie: ck.split(';')[0] } }); assert.equal((await me.json()).dpa, true);   // no two-step login asked at sign-up
   for (const b of [H, { ...H, un: 'khac1' }, { ...H, email: 'b@example.com' }]) assert.equal((await s.post('/api/signup', b)).status, 400);
   await s.end();
   const c = await boot({ pf: { open: 0 } }); assert.equal((await (await fetch(c.url + '/api/state')).json()).su, false); assert.equal((await c.post('/api/signup', H)).status, 403); await c.end();
