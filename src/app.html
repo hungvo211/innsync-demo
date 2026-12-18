@@ -1170,11 +1170,11 @@ return kpi([['MRR',vnd(mrr)],['ARR',vnd(mrr*12)],['ARPA (giá TB/khách)',vnd(A.
 <div class="card"><b>Hợp đồng đến hạn trong 90 ngày</b>${ex.map(t=>rowR(`${esc(t.name)} · ${dmY(t.end)}`,`${dl(t)<0?'Đã hết hạn':dl(t)+' ngày'} · ${vnd(tp(t)*12)}/năm`)).join('')||'<p class="mu">Không có.</p>'}</div>
 <div class="card"><b>Cơ hội nâng gói</b>${up.map(t=>rowR(esc(t.name),`${used(t)}/${lim(PLANS[t.plan].s)} · gói ${esc(pn(t.plan))}`)).join('')||'<p class="mu">Chưa có.</p>'}</div>
 <div class="card"><b>Hợp đồng mới theo tháng (12 tháng)</b><div class="spark">${mo.map(x=>`<i title="${x.k}: ${x.n}" style="height:${100*x.n/mx}%"></i>`).join('')}</div></div>`}
-const pl=()=>S.tenants.filter(t=>(!S.pr||t.region==S.pr)&&(!(S.pf||[]).length||S.pf.includes(t.id)));
+const pl=()=>S.tenants.filter(t=>(!S.pr||t.region==S.pr)&&(!(S.pfl||[]).length||S.pfl.includes(t.id)));
 function setPR(v){S.pr=v;done()}
-function togP(id){const l=S.pf||[];S.pf=l.includes(id)?l.filter(x=>x!=id):[...l,id];done()}
+function togP(id){const l=S.pfl||[];S.pfl=l.includes(id)?l.filter(x=>x!=id):[...l,id];done()}
 function vProp(){const g=rr(),L=pl().map(t=>pm(t.id,g.f,g.t)),A=ag(L),M=ag(S.tenants.map(t=>pm(t.id,g.f,g.t)));
-return rangeBar(g)+`<div class="card"><b>Bộ lọc</b><div class="fr"><select onchange="setPR(this.value)"><option value="">Tất cả khu vực</option>${RG.map(r=>`<option ${r==S.pr?'selected':''}>${r}</option>`).join('')}</select></div><div class="fr">${S.tenants.filter(t=>!S.pr||t.region==S.pr).map(t=>`<label class="chip" style="cursor:pointer"><input type="checkbox" ${(S.pf||[]).includes(t.id)?'checked':''} onchange="togP('${t.id}')"> ${esc(t.name)}</label>`).join('')}</div></div>`+
+return rangeBar(g)+`<div class="card"><b>Bộ lọc</b><div class="fr"><select onchange="setPR(this.value)"><option value="">Tất cả khu vực</option>${RG.map(r=>`<option ${r==S.pr?'selected':''}>${r}</option>`).join('')}</select></div><div class="fr">${S.tenants.filter(t=>!S.pr||t.region==S.pr).map(t=>`<label class="chip" style="cursor:pointer"><input type="checkbox" ${(S.pfl||[]).includes(t.id)?'checked':''} onchange="togP('${t.id}')"> ${esc(t.name)}</label>`).join('')}</div></div>`+
 kpi([['Khách sạn / phòng',A.n+' / '+A.rooms],['Công suất',pc(A.occ)],['Giá bình quân',vnd(A.adr)],['RevPAR',vnd(A.revpar)]])+kpi([['Doanh thu ghi nhận',vnd(A.rec)],['Dòng tiền thuần',vnd(A.net)],['Đặt phòng mới',A.bk],['Tỷ lệ hủy',pc(A.cr)]])+
 `<div class="card"><b>So sánh khách sạn</b><div class="sc"><table>${mhead}${L.map(x=>mrow(esc(x.name),x)).join('')}${mrow('Tổng đã chọn',A,1)}${mrow('Trung bình thị trường',M,1)}</table></div></div><div class="card"><b>Cơ cấu kênh bán (theo giá trị phòng)</b>${chMix(A.ch)}</div>`}
 function vMkt(){const g=rr(),all=S.tenants.map(t=>({t,m:pm(t.id,g.f,g.t),w:pm(t.id,fmt(D0),fmt(addD(13)))})),M=ag(all.map(x=>x.m)),W=ag(all.map(x=>x.w));
