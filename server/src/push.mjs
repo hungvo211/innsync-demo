@@ -46,6 +46,17 @@ export function makePush({ state, secret, contact, send }) {
       const rows = await state.subs.of([...new Set(jobs.map(j => j[0]))]);
       await Promise.all(rows.flatMap(r => jobs.filter(j => j[0] === r.uid).map(j => one(r, j[1]))));
     },
+    // a guest wrote (k 'in': everyone at the hotel who answers bookings) or waited too long (k 'late': owner and managers).
+    // No guest name and no message text: those stay inside the app.
+    async chat(doc, t, bid, k, wait = 0) {
+      const T = doc.tenants.find(x => x.id === t), b = ((doc.data[t] || {}).book || []).find(x => x.id === bid); if (!T || !b) return;
+      const rooms = (b.rooms || []).map(r => r && r.u).filter(Boolean).join(', ');
+      const who = doc.users.filter(u => u.status !== 'locked' && hotelsOf(u, doc).includes(t)).map(u => resolve(u, doc))
+        .filter(m => m.role === 'owner' || (k === 'late' ? m.boss : !!(m.P && m.P.e.has('book'))));
+      if (!who.length) return;
+      const msg = lang => { const en = lang === 'en'; return { id: `chat.${t}.${bid}.${k}${Date.now()}`, title: k === 'late' ? (en ? `Guest waiting ${wait} min for a reply` : `Khách chờ trả lời ${wait} phút`) : (en ? 'New message from a guest' : 'Tin nhắn mới của khách'), body: [b.code, rooms ? (en ? 'Room ' : 'Phòng ') + rooms : '', T.name].filter(Boolean).join(' · ') }; };
+      for (const r of await state.subs.of(who.map(m => m.id))) await one(r, msg);
+    },
     // after a save: every new feed entry goes to the people it concerns
     async changed(before, after) {
       const jobs = [];

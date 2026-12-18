@@ -7,12 +7,13 @@ import { backupIndex, checkCode, newBackup, newSecret, uri } from './totp.mjs';
 import { DPA_V, blank, keepCtr, needDpa, orgOf, parties, render, sign } from './dpa.mjs';
 import { checkHash, makeSessions, mayLogin, mayReset2fa, mergeFrom, needs2fa, preHash, viewFor, wrapHash } from './auth.mjs';
 import { histApi } from './hist.mjs';
+import { chatApi, guestApi, LATE_MIN, tidy } from './chat.mjs';
 import { plansOf, PROMO, signUp, signupOpen, subApi, TOS } from './plans.mjs';
 import { makePush, validSub } from './push.mjs';
 
 const MAX_BODY = 2 * 1024 * 1024;
 const MAX_STATE = 25 * 1024 * 1024;
-const STATIC = { '/': ['index.html', 'text/html; charset=utf-8'], '/index.html': ['index.html', 'text/html; charset=utf-8'], '/manifest.webmanifest': ['manifest.webmanifest', 'application/manifest+json'], '/icon.svg': ['icon.svg', 'image/svg+xml'], '/icon-192.png': ['icon-192.png', 'image/png'], '/icon-512.png': ['icon-512.png', 'image/png'], '/sw.js': ['sw.js', 'text/javascript; charset=utf-8'] };
+const STATIC = { '/': ['index.html', 'text/html; charset=utf-8'], '/index.html': ['index.html', 'text/html; charset=utf-8'], '/manifest.webmanifest': ['manifest.webmanifest', 'application/manifest+json'], '/icon.svg': ['icon.svg', 'image/svg+xml'], '/icon-192.png': ['icon-192.png', 'image/png'], '/icon-512.png': ['icon-512.png', 'image/png'], '/sw.js': ['sw.js', 'text/javascript; charset=utf-8'], '/g': ['guest.html', 'text/html; charset=utf-8'] };
 // readers for identity papers; the folder number changes with every new version, so browsers may keep them
 const OCR_FILES = { 'tesseract.min.js': 'text/javascript; charset=utf-8', 'worker.min.js': 'text/javascript; charset=utf-8', 'tesseract-core-simd-lstm.wasm.js': 'text/javascript; charset=utf-8', 'zxing.js': 'text/javascript; charset=utf-8', 'zxing_reader.wasm': 'application/wasm', 'vie.traineddata.gz': 'application/octet-stream' };
 for (const [f, type] of Object.entries(OCR_FILES)) STATIC['/ocr/1/' + f] = ['ocr/1/' + f, type];
@@ -64,6 +65,20 @@ export function createApp({ store, service, config, state }) {
     let hit = false; await editUser(u.id, x => { const i = x.tf ? backupIndex(x.id, x.tf.b, code) : -1; hit = i >= 0; if (!hit) return false; x.tf.b.splice(i, 1); });
     return hit;
   };
+  // guest messages: escalate unanswered ones, forget quiet conversations once a day
+  const gIp = limiter(120, 600_000), gKey = limiter(20, 600_000), gSendIp = limiter(40, 600_000);
+  if (state && state.chat) {
+    const late = setInterval(async () => {
+      try {
+        const rows = await state.chat.late(Date.now() - LATE_MIN * 60_000); if (!rows.length || !push) return;
+        const { doc } = await load(); if (doc) for (const r of rows) await push.chat(doc, r.t, r.b, 'late', Math.round((Date.now() - r.lin) / 60_000));
+      } catch (e) { console.error('chat check failed:', e.message); }
+    }, 60_000), clean = setInterval(async () => {
+      try { const { doc } = await load(); const n = await tidy(state.chat, doc); if (n) console.log(`chat: ${n} old conversations deleted`); } catch (e) { console.error('chat tidy failed:', e.message); }
+    }, 6 * 3600_000);
+    late.unref(); clean.unref();
+  }
+  const linkBase = req => config.publicUrl || 'https://' + req.headers.host;
   let authOn = false;                                   // becomes true for good once real accounts exist
   const authMode = async () => authOn || (authOn = !!(state && ((await load()).doc || {}).nd));
 
@@ -209,6 +224,14 @@ export function createApp({ store, service, config, state }) {
       if (['add', 'undo', 'forget'].includes(b.op)) console.log(`hist ${b.op} ${b.t} by ${me.un}: ${r.added ?? r.removed ?? r.changed}`);
       return send(res, 200, r);
     }
+    if (path === '/api/chat' && state.chat) {                              // messages with guests, per booking
+      if (method !== 'POST') return send(res, 405, { error: 'method not allowed' });
+      if (me.must) return send(res, 403, { error: 'Hãy đổi mật khẩu ban đầu trước' });
+      if (!allow('chat|' + me.id)) return send(res, 429, { error: 'Thao tác quá nhanh, hãy chờ một phút' });
+      const b = await readJson(req, 16384), r = await chatApi(state.chat, sealer, me, cur.doc, b, linkBase(req));
+      if (b.op === 'link' || b.op === 'unlink') console.log(`chat ${b.op} ${b.t}/${b.b} by ${me.un}`);
+      return send(res, 200, r);
+    }
     if (path !== '/api/state') return send(res, 404, { error: 'not found' });
     if (method === 'GET') {
       const want = url.searchParams.get('v');
@@ -222,7 +245,7 @@ export function createApp({ store, service, config, state }) {
     if (b.v !== cur.v) return send(res, 409, { error: 'conflict', v: cur.v });
     const next = await mergeFrom(me, cur.doc, d); keepCtr(cur.doc, next); const r = await state.put(cur.v, JSON.stringify(next));
     // a hotel that is removed or emptied by the platform admin takes its old data with it
-    if (r.ok && state.hist && me.role === 'admin') for (const t of Object.keys(cur.doc.data)) if (!next.data[t] || (cur.doc.data[t].book.length && !next.data[t].book.length)) await state.hist.purge(t);
+    if (r.ok && state.hist && me.role === 'admin') for (const t of Object.keys(cur.doc.data)) if (!next.data[t] || (cur.doc.data[t].book.length && !next.data[t].book.length)) { await state.hist.purge(t); if (state.chat) await state.chat.purge(t); }
     if (r.ok && push && me.role === 'admin') push.paid(cur.doc.pays, next).catch(e => console.error('push failed:', e.message));
     if (r.ok && push) push.changed(cur.doc, next).catch(e => console.error('push failed:', e.message));
     return r.ok ? send(res, 200, { v: r.v }) : send(res, 409, { error: 'conflict', v: r.v });
@@ -254,8 +277,21 @@ export function createApp({ store, service, config, state }) {
         await state.leads.add(l); return send(res, 200, { ok: true });
       }
 
+      // --- the guest's own page: a key from the link sent by the hotel, no account ---
+      if (path === '/api/g' && state && state.chat && await authMode()) {
+        if (method !== 'POST') return send(res, 405, { error: 'method not allowed' });
+        let host = ''; try { host = new URL(req.headers.origin).host; } catch {}
+        if (host !== req.headers.host || !/^application\/json/.test(req.headers['content-type'] || '')) return send(res, 403, { error: 'forbidden' });
+        const ip = clientIp(req); if (!gIp(ip)) return send(res, 429, { error: 'Thao tác quá nhanh, vui lòng thử lại sau ít phút' });
+        const b = await readJson(req, 8192);
+        if (b.op === 'send' && (!gKey(String(b.k).slice(0, 40)) || !gSendIp(ip))) return send(res, 429, { error: 'Bạn đã gửi nhiều tin. Vui lòng chờ ít phút hoặc gọi khách sạn.' });
+        const { doc } = await load(), r = await guestApi(state.chat, sealer, doc, b);
+        if (b.op === 'send') { if (push) push.chat(doc, r.t, r.b, 'in').catch(e => console.error('push failed:', e.message)); return send(res, 200, { ok: true, id: r.id, at: r.at }); }
+        return send(res, 200, r, { 'Referrer-Policy': 'no-referrer' });
+      }
+
       // --- real accounts: server-side login, no site password ---
-      const auth = (path in STATIC || /^\/api\/(state|login|logout|password|push|leads|hist|signup|sub|2fa|dpa)$/.test(path)) && await authMode();
+      const auth = (path in STATIC || /^\/api\/(state|login|logout|password|push|leads|hist|chat|signup|sub|2fa|dpa)$/.test(path)) && await authMode();
       if (auth && path.startsWith('/api/')) return await authApi(req, res, path, method, url);
 
       // --- web app + shared state (demo accounts only: gated by SITE_PASSWORD) ---

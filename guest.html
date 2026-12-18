@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="color-scheme" content="light dark"><meta name="theme-color" content="#0f766e">
+<title>Đặt phòng của bạn</title><link rel="icon" href="/icon.svg">
+<style>
+:root{--bg:#f4f6f8;--cd:#fff;--tx:#101828;--mu:#667085;--bd:#e4e7ec;--ac:#0f766e;--as:#d5f5ee;--bad:#b42318;--me:#0f766e;--met:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--cd:#161b22;--tx:#e6edf3;--mu:#8b98a9;--bd:#2a3340;--ac:#2dd4bf;--as:#0f3a36;--bad:#f97066;--me:#14544d;--met:#e6edf3}}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx);display:flex;flex-direction:column;max-width:640px;margin:0 auto}
+header{padding:calc(16px + env(safe-area-inset-top)) 18px 14px;background:var(--cd);border-bottom:1px solid var(--bd)}
+.ht{display:flex;align-items:center;gap:10px}.ht b{font-size:19px;flex:1;min-width:0;overflow-wrap:anywhere}
+.lg{border:1px solid var(--bd);background:none;color:var(--mu);border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;min-height:36px}
+.bk{margin-top:10px;display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:14px}.bk span{color:var(--mu)}
+.st{display:inline-block;margin-top:10px;padding:3px 10px;border-radius:99px;background:var(--as);color:var(--ac);font-size:13px;font-weight:600}
+main{flex:1;overflow-y:auto;padding:16px 14px 8px;display:flex;flex-direction:column;gap:8px}
+.nt{font-size:13px;color:var(--mu);background:var(--cd);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;margin-bottom:6px}
+.m{max-width:82%;padding:9px 12px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.m small{display:block;font-size:11px;opacity:.7;margin-top:3px}
+.in{align-self:flex-end;background:var(--me);color:var(--met);border-bottom-right-radius:4px}
+.out{align-self:flex-start;background:var(--cd);border:1px solid var(--bd);border-bottom-left-radius:4px}
+.out b{display:block;font-size:12px;color:var(--ac);margin-bottom:2px}
+.em{color:var(--mu);text-align:center;margin:28px 0;font-size:14px}
+form{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--cd);border-top:1px solid var(--bd)}
+textarea{flex:1;font:inherit;font-size:16px;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:12px;padding:10px 12px;resize:none;min-height:46px;max-height:140px}
+button.go{background:var(--ac);color:#fff;border:0;border-radius:12px;padding:0 18px;font:inherit;font-weight:600;min-height:46px}
+button.go:disabled{opacity:.5}
+.err{color:var(--bad);font-size:13px;padding:0 14px 6px}
+.dead{margin:auto;padding:32px 22px;text-align:center;color:var(--mu)}
+</style></head><body>
+<div id="app"><div class="dead">…</div></div>
+<script>
+(()=>{
+const k=location.hash.slice(1),$=s=>document.querySelector(s),en=!/^vi/i.test(navigator.language||'vi');let L=localStorage.getItem('g.lang')||(en?'en':'vi'),D=null,busy=false,last='';
+const W={vi:{t:'Đặt phòng của bạn',code:'Mã đặt phòng',in:'Nhận phòng',out:'Trả phòng',room:'Loại phòng',ph:{'':'Đã xác nhận',in:'Đang lưu trú',out:'Đã trả phòng'},note:'Tin nhắn được nhân viên khách sạn đọc và trả lời, thường trong ít phút vào giờ làm việc. Việc gấp, xin gọi trực tiếp khách sạn. Không gửi số thẻ, số căn cước hay hộ chiếu qua đây.',em:'Bạn cần gì cho kỳ lưu trú? Nhắn cho khách sạn tại đây: giờ đến, đón sân bay, thêm gối, báo sự cố…',ph2:'Nhắn cho khách sạn',send:'Gửi',from:'Khách sạn',dead:'Đường dẫn không còn dùng được. Vui lòng liên hệ khách sạn.',net:'Chưa gửi được, hãy thử lại.',sw:'English',priv:'Tin nhắn được lưu trên máy chủ tại Việt Nam để phục vụ kỳ lưu trú và tự xóa sau 90 ngày không hoạt động.'},
+en:{t:'Your booking',code:'Booking code',in:'Check-in',out:'Check-out',room:'Room type',ph:{'':'Confirmed',in:'Staying',out:'Checked out'},note:'Your messages are read and answered by the hotel staff, usually within minutes during working hours. For anything urgent, please call the hotel. Do not send card, ID or passport numbers here.',em:'Anything you need for your stay? Message the hotel here: arrival time, airport pick-up, extra pillows, a problem in the room…',ph2:'Message the hotel',send:'Send',from:'Hotel',dead:'This link no longer works. Please contact the hotel.',net:'Not sent, please try again.',sw:'Tiếng Việt',priv:'Messages are stored on a server in Vietnam for your stay and deleted after 90 days without activity.'}};
+const w=()=>W[L],esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dm=s=>s?s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4):'',tm=t=>{const d=new Date(t),o=new Date();return (d.toDateString()==o.toDateString()?'':d.getDate()+'/'+(d.getMonth()+1)+' ')+d.toTimeString().slice(0,5)};
+async function api(b){const r=await fetch('/api/g',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({k,...b})});const j=await r.json().catch(()=>({}));if(r.status==404)throw Object.assign(Error(w().dead),{dead:1});if(!r.ok)throw Error(j.error||w().net);return j}
+function draw(){if(!D)return;document.documentElement.lang=L;document.title=D.hotel+' · '+w().t;const keep=$('#tx')?$('#tx').value:'';
+$('#app').style.cssText='display:flex;flex-direction:column;height:100%';
+$('#app').innerHTML=`<header><div class="ht"><b>${esc(D.hotel)}</b><button class="lg" id="lg">${w().sw}</button></div><div class="bk"><span>${w().code}</span><b>${esc(D.code)}</b><span>${w().in}</span><span style="color:inherit">${dm(D.ci)} · ${esc(D.cit)}</span><span>${w().out}</span><span style="color:inherit">${dm(D.co)} · ${esc(D.cot)}</span>${D.rooms.length?`<span>${w().room}</span><span style="color:inherit">${esc(D.rooms.join(', '))}</span>`:''}</div><span class="st">${w().ph[D.ph]||''}</span></header>
+<main id="ms"><div class="nt">${w().note}</div>${D.msgs.length?D.msgs.map(m=>`<div class="m ${m.d}">${m.d=='out'?`<b>${esc(D.hotel)}</b>`:''}${esc(m.x)}<small>${tm(m.at)}</small></div>`).join(''):`<p class="em">${w().em}</p>`}<p class="nt" style="margin-top:auto;border:0;background:none;padding:6px 2px">${w().priv}</p></main>
+<div class="err" id="er" role="alert"></div><form id="f"><textarea id="tx" rows="1" maxlength="1000" placeholder="${w().ph2}" aria-label="${w().ph2}"></textarea><button class="go" id="go">${w().send}</button></form>`;
+$('#tx').value=keep;const ms=$('#ms');ms.scrollTop=ms.scrollHeight;
+$('#lg').onclick=()=>{L=L=='vi'?'en':'vi';try{localStorage.setItem('g.lang',L)}catch(e){}draw()};
+$('#tx').oninput=e=>{const t=e.target;t.style.height='auto';t.style.height=Math.min(140,t.scrollHeight)+'px'};
+$('#tx').onkeydown=e=>{if(e.key=='Enter'&&!e.shiftKey&&!e.isComposing&&matchMedia('(pointer:fine)').matches){e.preventDefault();$('#f').requestSubmit()}};
+$('#f').onsubmit=async e=>{e.preventDefault();const x=$('#tx').value.trim();if(!x||busy)return;busy=true;$('#go').disabled=true;$('#er').textContent='';
+try{await api({op:'send',x});$('#tx').value='';await load()}catch(er){if(er.dead)return dead();$('#er').textContent=er.message}finally{busy=false;if($('#go'))$('#go').disabled=false}}}
+function dead(){D=null;$('#app').innerHTML=`<div class="dead">${w().dead}</div>`}
+async function load(){if(!k)return dead();try{const j=await api({op:'get'}),s=JSON.stringify(j);if(s!==last){last=s;D=j;draw()}}catch(e){if(e.dead)dead()}}
+load();setInterval(()=>{if(!document.hidden&&D&&!busy)load()},10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&D)load()});
+})();
+</script></body></html>
