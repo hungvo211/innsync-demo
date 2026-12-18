@@ -60,3 +60,29 @@ test('payments: admins hear about a reported transfer, the owner about the resul
   await push.paid([{ id: 'p1', st: 'new' }], doc('sent')); await push.paid([{ id: 'p1', st: 'sent' }], doc('sent')); await push.paid([{ id: 'p1', st: 'sent' }], doc('ok')); await push.paid([{ id: 'p1', st: 'sent' }], doc('no'));
   assert.deepEqual(got.map(x => x[0]), ['adm', 'own', 'own']); assert.match(got[1][1], /đã nhận/); assert.match(got[2][1], /chưa tìm thấy/);
 });
+
+test('data processing agreement: self sign-up waits for it, records cannot be changed by a save', async () => {
+  const { DPA_V } = await import('../src/dpa.mjs'), { createHmac } = await import('node:crypto'), s = await boot();
+  const ck = (await s.post('/api/signup', H)).headers.get('set-cookie').split(';')[0], C = { Cookie: ck }, get = p => fetch(s.url + p, { headers: C });
+  // two-step login first, as before; then the agreement
+  const { codeAt } = await import('../src/totp.mjs'), sec = (await (await s.post('/api/2fa', { op: 'start' }, C)).json()).secret;
+  const on = await s.post('/api/2fa', { op: 'on', code: codeAt(sec, Math.floor(Date.now() / 30000)) }, C); assert.equal(on.status, 200); const nc = on.headers.get('set-cookie'); if (nc) C.Cookie = nc.split(';')[0];
+  let r = await get('/api/state'); assert.equal(r.status, 403); assert.deepEqual(await r.json(), { dpa: true, owner: true, error: 'Cần đồng ý thỏa thuận xử lý dữ liệu' });
+  assert.equal((await get('/api/hist')).status, 403);
+  const g = await (await get('/api/dpa')).json(); assert.equal(g.v, DPA_V); assert.equal(g.need, true); assert.match(g.html, /Nha nghi Mau/); assert.match(g.html, /đang thành lập doanh nghiệp/);
+  const B = { v: DPA_V, name: 'Ho kinh doanh <b>Mau</b>', tax: '', addr: '12 Duong Hoa, Da Lat', rep: 'Chu Mau', title: 'Chủ hộ', auth: true, ok: true };
+  for (const [k, v] of [['ok', false], ['addr', ''], ['title', ''], ['tax', '12'], ['v', '2000-01-01']]) assert.notEqual((await s.post('/api/dpa', { ...B, [k]: v }, C)).status, 200, k);
+  assert.equal((await s.post('/api/dpa', B, C)).status, 200);
+  r = await get('/api/state'); assert.equal(r.status, 200); const j = await r.json(), o = j.doc.orgs[0];
+  assert.deepEqual(o.ctr.map(c => [c.k, c.v]), [['dpa', DPA_V]]); assert.equal(o.tos.v, '2026-12-17.2'); assert.equal(o.addr, '12 Duong Hoa, Da Lat'); assert.match(o.ctr[0].h, /^[0-9a-f]{64}$/);
+  const one = await (await get('/api/dpa?i=0')).json(); assert.match(one.html, /Ho kinh doanh &lt;b&gt;Mau&lt;\/b&gt;/); assert.ok(!one.html.includes('<b>Mau'));
+  // a save from the browser cannot remove or rewrite the record
+  const nd = structuredClone(j.doc); nd.orgs[0].ctr = []; nd.orgs[0].tos = { v: 'x' };
+  assert.equal((await fetch(s.url + '/api/state', { method: 'PUT', headers: { ...C, 'Content-Type': 'application/json' }, body: JSON.stringify({ v: j.v, doc: nd }) })).status, 200);
+  const d1 = await s.doc(); assert.equal(d1.orgs[0].ctr.length, 1); assert.equal(d1.orgs[0].tos.v, '2026-12-17.2');
+  // a second signature of the same version does not add a record; owners created by Innsync are not stopped
+  assert.equal((await s.post('/api/dpa', B, C)).status, 200); assert.equal((await s.doc()).orgs[0].ctr.length, 1);
+  const { needDpa } = await import('../src/dpa.mjs'); d1.orgs.push({ id: 'o2', name: 'Cu' }); assert.equal(needDpa({ role: 'owner', org: 'o2' }, d1), false);
+  assert.equal(needDpa({ role: 'front', t: d1.tenants[0].id }, { ...d1, orgs: [{ ...d1.orgs[0], ctr: [] }] }), true); assert.equal(needDpa({ role: 'admin' }, d1), false);
+  void createHmac; await s.end();
+});

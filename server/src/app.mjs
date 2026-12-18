@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { makeSealer, sha256, safeEqual } from './crypto.mjs';
 import { backupIndex, checkCode, newBackup, newSecret, uri } from './totp.mjs';
+import { DPA_V, blank, keepCtr, needDpa, orgOf, parties, render, sign } from './dpa.mjs';
 import { checkHash, makeSessions, mayLogin, mayReset2fa, mergeFrom, needs2fa, preHash, viewFor, wrapHash } from './auth.mjs';
 import { histApi } from './hist.mjs';
 import { plansOf, PROMO, signUp, signupOpen, subApi, TOS } from './plans.mjs';
@@ -146,6 +147,22 @@ export function createApp({ store, service, config, state }) {
       return send(res, 400, { error: 'invalid request' });
     }
     if (needs2fa(me, cur.doc) && !me.tf) return send(res, 403, { setup2: true, error: 'Cần thiết lập xác thực hai lớp' });   // nothing else until it is set up
+    if (path === '/api/dpa') {                                             // data processing agreement: read, accept
+      if (method === 'GET') {
+        const q = new URL(req.url, 'http://x').searchParams, oid = me.role === 'admin' ? q.get('org') || orgOf(me, cur.doc) : orgOf(me, cur.doc);
+        const o = (cur.doc.orgs || []).find(x => x.id === oid); if (!o || !['owner', 'admin'].includes(me.role) && !needDpa(me, cur.doc)) return send(res, 403, { error: 'Bạn không có quyền' });
+        if (q.has('i')) { const c = (o.ctr || [])[+q.get('i')]; return c && c.k === 'dpa' ? send(res, 200, { html: render(c.v, c.p), v: c.v, t: c.t, by: c.by }) : send(res, 404, { error: 'not found' }); }
+        return send(res, 200, { v: DPA_V, need: needDpa(me, cur.doc), owner: me.role === 'owner', html: render(DPA_V, parties(cur.doc, o)), f: { name: o.name, tax: o.tax || '', addr: o.addr || '', rep: o.rep || '', title: o.title || '' }, recs: (o.ctr || []).map((c, i) => ({ i, k: c.k, v: c.v, t: c.t, by: c.by })) });
+      }
+      if (method !== 'POST') return send(res, 405, { error: 'method not allowed' });
+      const b = await readJson(req, 4096);
+      for (let i = 0; i < 6; i++) {
+        const { v, doc } = i ? await load() : cur, u = doc.users.find(x => x.id === me.id) || me, r = sign(doc, u, b, clientIp(req));
+        if ((await state.put(v, JSON.stringify(doc))).ok) { console.log(`dpa ${r.v} signed by ${u.un}`); return send(res, 200, { ok: true, t: r.t }); }
+      }
+      return send(res, 409, { error: 'Dữ liệu vừa thay đổi, hãy thử lại' });
+    }
+    if (needDpa(me, cur.doc)) return send(res, 403, { dpa: true, owner: me.role === 'owner', error: 'Cần đồng ý thỏa thuận xử lý dữ liệu' });
     if (path === '/api/password' && method === 'POST') {
       const b = await readJson(req, 4096), pw = String(b.new || '');
       if (!tryUser(clientIp(req) + '|pw|' + me.id)) return send(res, 429, { error: 'Nhập sai nhiều lần. Vui lòng thử lại sau 5 phút.' });
@@ -203,7 +220,7 @@ export function createApp({ store, service, config, state }) {
     const b = await readJson(req, MAX_STATE), d = b.doc;
     if (!validState(b)) return send(res, 400, { error: 'invalid state' });
     if (b.v !== cur.v) return send(res, 409, { error: 'conflict', v: cur.v });
-    const next = await mergeFrom(me, cur.doc, d), r = await state.put(cur.v, JSON.stringify(next));
+    const next = await mergeFrom(me, cur.doc, d); keepCtr(cur.doc, next); const r = await state.put(cur.v, JSON.stringify(next));
     // a hotel that is removed or emptied by the platform admin takes its old data with it
     if (r.ok && state.hist && me.role === 'admin') for (const t of Object.keys(cur.doc.data)) if (!next.data[t] || (cur.doc.data[t].book.length && !next.data[t].book.length)) await state.hist.purge(t);
     if (r.ok && push && me.role === 'admin') push.paid(cur.doc.pays, next).catch(e => console.error('push failed:', e.message));
@@ -238,7 +255,7 @@ export function createApp({ store, service, config, state }) {
       }
 
       // --- real accounts: server-side login, no site password ---
-      const auth = (path in STATIC || /^\/api\/(state|login|logout|password|push|leads|hist|signup|sub|2fa)$/.test(path)) && await authMode();
+      const auth = (path in STATIC || /^\/api\/(state|login|logout|password|push|leads|hist|signup|sub|2fa|dpa)$/.test(path)) && await authMode();
       if (auth && path.startsWith('/api/')) return await authApi(req, res, path, method, url);
 
       // --- web app + shared state (demo accounts only: gated by SITE_PASSWORD) ---

@@ -76,6 +76,10 @@ for lang,pg in(('vi','privacy'),('en','privacy'),('vi','terms'),('en','terms')):
     sw=f'<a href="/{pg}/" lang="vi">Tiếng Việt</a>' if lang=='en' else f'<a href="/en/{pg}/" lang="en">English</a>'
     t={'privacy':('Chính sách bảo mật – Innsync','Privacy policy – Innsync'),'terms':('Điều khoản dùng thử – Innsync','Trial terms – Innsync')}[pg][lang=='en']
     w(p,page(lang,pg+'/',t,t,f'<header class="doc" style="display:flex;justify-content:space-between;align-items:center;padding-bottom:0">{logo.replace('href="#top"',f'href="{home}"')}{sw}</header>\n<main class="doc">{txt}</main>'))
+import glob
+dv=sorted(glob.glob(os.path.join(H,'..','..','server','src','legal','dpa-*.vi.html')))[-1];dvn=re.search(r'dpa-(.+)\.vi\.html',dv).group(1)
+dtx=re.sub(r'\{\{[A-Z_]+\}\}','…',open(dv,encoding='utf-8').read().replace('{{V}}',dvn))
+w('dpa/index.html',page('vi','dpa/','Thỏa thuận xử lý dữ liệu cá nhân – Innsync','Thỏa thuận xử lý dữ liệu cá nhân – Innsync',f'<header class="doc" style="display:flex;justify-content:space-between;align-items:center;padding-bottom:0">{logo.replace('href="#top"','href="/"')}</header>\n<main class="doc"><p><em>Bản mẫu để tham khảo. Thông tin các bên được điền khi khách sạn ký trong phần mềm.</em></p>{dtx}</main>'))
 w('site.css',CSS);w('fonts/fonts.css',FONTS)
 w('site.js',r"""// Offers disappear by themselves after their last day (Vietnam time)
 document.querySelectorAll('[data-until]').forEach(function(e){if(Date.now()>=Date.parse(e.getAttribute('data-until')+'T23:59:59+07:00'))e.remove()});
@@ -114,7 +118,7 @@ f.addEventListener('submit',function(e){e.preventDefault();var d={lang:en?'en':'
 fetch('/api/lead',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).then(function(r){if(r.ok){f.reset();say(T.ok,'ok')}else say(r.status==429?T.rate:r.status==400?T.bad:T.err,'er')}).catch(function(){say(T.err,'er')}).then(function(){b.disabled=false})})})();
 """)
 w('robots.txt','User-agent: *\nAllow: /\nSitemap: https://innsync.vn/sitemap.xml\n')
-w('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join(f'<url><loc>https://innsync.vn/{p}</loc></url>' for p in('','en/','privacy/','en/privacy/','terms/','en/terms/'))+'</urlset>\n')
+w('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join(f'<url><loc>https://innsync.vn/{p}</loc></url>' for p in('','en/','privacy/','en/privacy/','terms/','en/terms/','dpa/'))+'</urlset>\n')
 left=[x for x in re.sub(r'<[^>]+>','\n',tr(body)).split('\n') if VN.search(x)]
 if miss: sys.exit('no English for:\n'+'\n'.join(dict.fromkeys(miss)))
 print('ok',len(feats),'features; Vietnamese left in English page:',left)
