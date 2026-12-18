@@ -147,7 +147,7 @@ export function viewFor(who, doc) {
 }
 
 // ----- what each account may change: start from the stored document, take over only permitted parts -----
-const KEYS = { book: ['book', 'rs', 'blocks', 'seq'], guest: ['guests', 'gv'], cash: ['cash', 'shift'], hk: ['rs'], rates: ['cal', 'rp', 'mode'], cfg: ['rooms', 'cat', 'combos', 'mb', 'tax', 'hr', 'los', 'el', 'sto', 'pi', 'we'] };
+const KEYS = { book: ['book', 'rs', 'blocks', 'seq'], guest: ['guests', 'gv'], cash: ['cash', 'shift'], hk: ['rs'], rates: ['cal', 'rp', 'mode'], cfg: ['rooms', 'cat', 'combos', 'mb', 'tax', 'hr', 'los', 'el', 'sto', 'pi', 'we', 'gp'] };
 
 function checkData(d) {
   if (!d || typeof d !== 'object' || !Array.isArray(d.rooms) || !Array.isArray(d.book) || !d.cal || typeof d.cal !== 'object') throw bad('invalid hotel data');

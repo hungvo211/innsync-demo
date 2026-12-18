@@ -51,6 +51,22 @@ const run = open => async () => {
   D.data.t1.book[0].st = 'x'; await no(guestApi(C, sealer, D, { k: k2 }), 404); D.data.t1.book[0].st = 'ok';
   await api(own, { op: 'unlink', b: 'b1' }); await no(guestApi(C, sealer, D, { k: k2 }), 404); await no(guestApi(C, sealer, D, { k: 'short' }), 404);
   const k3 = (await api(own, { op: 'link', b: 'b1' })).url.split('#')[1]; await C.setLink('t1', 'b1', (await C.thread('t1', 'b1')).tk, '', Date.now() - 1); await no(guestApi(C, sealer, D, { k: k3 }), 404);
+  // requests from the guest page: checked against fixed choices and the hotel's own services, answered by the desk
+  const k4 = (await api(own, { op: 'link', b: 'b1' })).url.split('#')[1], gq = r => guestApi(C, sealer, D, { k: k4, op: 'req', r });
+  D.data.t1.cat = [{ n: 'Đón sân bay', p: 350000, g: 1 }, { n: 'Bia', p: 35000 }]; D.data.t1.gp = { wifi: 'DoiSuong', wpw: 'thong203' };
+  g = await guestApi(C, sealer, D, { k: k4 }); assert.deepEqual(g.cat, [{ n: 'Đón sân bay', p: 350000 }]); assert.equal(g.info.wifi, 'DoiSuong'); assert.equal(g.unit, '101'); assert.equal(g.step, 4);
+  await no(gq({ k: 'svc', n: 'Bia' }), 400); await no(gq({ k: 'rq', x: 'Mang bia lên' }), 400); await no(gq({ k: 'prep', pil: 'soft', dr: 'tea', wm: 'norm', oc: 'rest' }), 400);    // not on offer / not a choice / already in house
+  await gq({ k: 'svc', n: 'Đón sân bay', q: 2 }); await gq({ k: 'rq', x: 'Thêm khăn' });
+  r = await api(desk, { op: 'get', b: 'b1' }); const sv = r.msgs.find(m => m.k === 'svc'); assert.deepEqual([sv.rs, sv.x, sv.j], ['wait', 'Đón sân bay × 2, 700.000₫', { n: 'Đón sân bay', p: 350000, q: 2 }]);
+  await no(api(as('viewer'), { op: 'ans', b: 'b1', id: sv.id, ok: 1 }));
+  await api(desk, { op: 'ans', b: 'b1', id: sv.id, ok: 1 }); await no(api(desk, { op: 'ans', b: 'b1', id: sv.id, ok: 1 }), 409);
+  g = await guestApi(C, sealer, D, { k: k4 }); assert.equal(g.msgs.find(m => m.k === 'svc').rs, 'ok'); assert.match(g.msgs.at(-1).x, /^Đã xác nhận: Đón sân bay/);
+  D.data.t1.book[0].ph = ''; D.data.t1.book[0].ci = day(3); D.data.t1.book[0].co = day(5);
+  await gq({ k: 'prep', pil: 'firm', dr: 'no', wm: 'bag', oc: 'bday' }); await gq({ k: 'ci', eta: '21:30', pax: 3 }); await no(gq({ k: 'ci', eta: '21:15', pax: 3 }), 400);
+  g = await guestApi(C, sealer, D, { k: k4 }); assert.equal(g.unit, ''); assert.equal(g.step, 1);
+  const pr = (await api(desk, { op: 'get', b: 'b1' })).msgs.find(m => m.k === 'prep'); assert.equal(pr.x, 'Gối cao, cứng, Không cần đồ uống, Chăn dày và túi sưởi, Sinh nhật');
+  await api(desk, { op: 'ans', b: 'b1', id: pr.id, ok: 1 }); assert.equal((await guestApi(C, sealer, D, { k: k4 })).step, 3);
+  D.data.t1.book[0].ph = 'out'; await no(gq({ k: 'rq', x: 'Thêm khăn' }), 400); await gq({ k: 'fb', v: 2, x: 'Phòng hơi ồn' });
   // stored text is sealed; bookings that are gone take their messages with them
   assert.equal(text('a\r\n\n\n\nb\u0007'), 'a\n\nb');
   D.data.t1.book.splice(0, 1); assert.equal(await tidy(C, D), 1); assert.equal((await api(own, { op: 'list' })).rows.length, 0);
