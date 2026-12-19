@@ -1840,5 +1840,8 @@
  "trẻ em": "children",
  "Nhập số người lớn trước": "Enter the number of adults first",
  "Người lớn từ 1, tổng số khách tối đa 50": "At least 1 adult, at most 50 guests in total",
- "Nhập số người lớn": "Enter the number of adults"
+ "Nhập số người lớn": "Enter the number of adults",
+ "Innsync gặp lỗi khi hiển thị": "Innsync hit an error while showing this page",
+ "Dữ liệu của bạn vẫn an toàn trên máy chủ. Hãy tải lại trang. Nếu vẫn lỗi, chụp màn hình này gửi Innsync.": "Your data is safe on the server. Reload the page. If it still fails, send Innsync a screenshot of this screen.",
+ "Tải lại": "Reload"
 }
