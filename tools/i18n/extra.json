@@ -1853,5 +1853,11 @@
  "Phí dịch vụ": "Service charge",
  "Hạng phòng, số phòng và giá": "Room type, rooms and price",
  "Giá phòng không hợp lệ": "Invalid room price",
- "Bỏ dòng này": "Remove this line"
+ "Bỏ dòng này": "Remove this line",
+ "Hạng phòng, gói giá, số phòng và giá": "Room type, rate plan, rooms and price",
+ "Dịch vụ / combo": "Service / combo",
+ "+ Thêm dịch vụ": "+ Add service",
+ "Chưa có dịch vụ nào. Thêm trong Cài đặt → Dịch vụ thêm.": "No services yet. Add them in Settings → Extra services.",
+ "Tiền cọc": "Deposit",
+ "Số tiền cọc (₫)": "Deposit amount (₫)"
 }
