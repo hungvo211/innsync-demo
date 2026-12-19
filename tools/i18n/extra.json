@@ -1673,5 +1673,6 @@
  "Có giấy tờ của khách: chỉ giao cho người cần dùng": "Holds guest ID documents: give it only to those who need it",
  "Tài khoản quản trị Innsync cần thêm mã trên điện thoại khi đăng nhập. Bạn chỉ thiết lập một lần.": "Innsync admin accounts need a code from your phone when signing in. You set this up once.",
  "Tin nhắn trống": "The message is empty",
- "Yêu cầu đã được trả lời": "This request has already been answered"
+ "Yêu cầu đã được trả lời": "This request has already been answered",
+ "Trang riêng và tin nhắn với khách": "Guest page and guest messages"
 }

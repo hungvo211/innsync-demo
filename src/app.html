@@ -580,12 +580,12 @@ RRW.forEach(([m])=>{const a=m=='book'?['book','board']:[m];if(RD.L[m])V.push(...
 const k=RD.k||'x'+uid();T.roles={...A,[k]:{n,v:V,e:E,...(RD.m&&RD.L.book==2?{m:1}:{})}};RD=null;ovX();done();toast('Đã lưu vai trò '+n)}
 function rlDel(){const k=RD&&RD.k,A={...rls(tid)};if(!k||U.role!='owner')return;if(S.users.some(u=>u.t==tid&&u.role==k))return toast('Vai trò này đang có tài khoản sử dụng. Hãy chuyển họ sang vai trò khác trước',4000);if(Object.keys(A).length<2)return toast('Cần ít nhất một vai trò');if(window._rd!=k){window._rd=k;setTimeout(()=>window._rd=0,6000);return toast('Bấm lần nữa để xóa vai trò')}window._rd=0;delete A[k];T.roles=A;RD=null;ovX();done();toast('Đã xóa vai trò')}
 function rlGo(){S.tab='cfg';done();const e=$('#rolecfg');if(e)e.scrollIntoView()}
-const FMS=['rates','book','board','hk','cash','stat','chan','exp','rp','pack'],FLB={...MODS,rp:'Nhiều mức giá',pack:'Tự động xếp phòng'},PFD=k=>k=='basic'?['rates','book','board','hk','cash','exp']:k=='connect'?FMS.filter(m=>m!='stat'):FMS.slice(),PF=k=>{const P=PLANS[k];return P&&P.f?P.f:PFD(k)};
+const FMS=['rates','book','board','hk','cash','stat','chan','exp','rp','pack','msg'],FLB={...MODS,rp:'Nhiều mức giá',pack:'Tự động xếp phòng',msg:'Trang riêng và tin nhắn với khách'},PFD=k=>k=='basic'?['rates','book','board','hk','cash','exp']:k=='connect'?FMS.filter(m=>m!='stat'):FMS.slice(),PF=k=>{const P=PLANS[k];return P&&P.f?P.f:PFD(k)};
 function fv(t,m){const o=t&&t.feat&&t.feat[m];return o&&o.s&&(!o.x||o.x>=fmt(D0))?o:null}
 function fon(t,m){if(!t)return true;const o=fv(t,m);return o?o.s=='on':PF(t.plan).includes(m)}
 function fxP(t){return FMS.reduce((a,m)=>{const o=fv(t,m);return a+(o&&o.s=='on'?(+o.p||0):0)},0)}
-const fo=m=>!FMS.includes(m)||pu()||fon(TN,m);
-const can=m=>(R.e.split(' ').includes(m)||(['cfg','users'].includes(m)&&PG()&&R.e.split(' ').includes('tenants')))&&fo(m),see=m=>m=='msg'?gmOn()&&R.p.split(' ').includes('book')&&fo('book'):R.p.split(' ').includes(m)&&fo(m);
+const fo=m=>!FMS.includes(m)||pu()||(()=>{try{return DEMO}catch(e){return false}})()||fon(TN,m);   // the public demo shows every module
+const can=m=>(R.e.split(' ').includes(m)||(['cfg','users'].includes(m)&&PG()&&R.e.split(' ').includes('tenants')))&&fo(m),see=m=>m=='msg'?gmOn()&&R.p.split(' ').includes('book')&&fo('book')&&fo('msg'):R.p.split(' ').includes(m)&&fo(m);
 function cell(r,k){const o=T.cal[r.id+'|'+k]||{},g=new Date(k+'T00:00').getDay(),w=T.we;return{rate:o.rate??Math.round(r.base*(w&&w.on&&w.d.includes(g)?1+w.p/100:1)/1000)*1000,cap:o.cap??r.total,ms:o.ms??1,cta:!!o.cta,ctd:!!o.ctd,cl:!!o.cl}}
 function login(id){UM=0;S.pwm=0;S.cur=id;S.tab='dash';save();render()}
 function logout(){prX();ovX();if(ME)return pshOff().then(srvOut);S.cur=null;save();render()}

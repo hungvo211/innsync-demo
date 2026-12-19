@@ -25,6 +25,9 @@ const run = open => async () => {
   assert.deepEqual((await api(as('viewer'), { op: 'get', b: 'b1' })).msgs, []);
   await no(api(own, { op: 'get', b: 'zz' }), 404); await no(api(own, { op: 'link', b: 'b2' }), 400); await no(api(own, { op: 'link', b: 'b3' }), 400);
   await no(api(desk, { op: 'send', b: 'b1', d: 'in', ch: 'web', x: 'x' }), 400); await no(api(desk, { op: 'send', b: 'b1', x: '   ' }), 400);
+  // Basic plan: no guest page or messages, unless the admin switches the module on for that hotel
+  D.tenants[0].plan = 'basic'; await no(api(own, { op: 'get', b: 'b1' }));
+  D.tenants[0].feat = { msg: { s: 'on' } }; assert.equal((await api(own, { op: 'get', b: 'b1' })).msgs.length, 0); delete D.tenants[0].feat; D.tenants[0].plan = 'connect';
   // the hotel makes a link; the guest opens it and writes
   const L = await api(desk, { op: 'link', b: 'b1' }), k = L.url.split('#')[1]; assert.match(L.url, /^https:\/\/app\.x\/g#[\w-]{24}$/);
   assert.ok(L.until > Date.now() + 2 * 864e5);
@@ -66,6 +69,7 @@ const run = open => async () => {
   g = await guestApi(C, sealer, D, { k: k4 }); assert.equal(g.unit, ''); assert.equal(g.step, 1);
   const pr = (await api(desk, { op: 'get', b: 'b1' })).msgs.find(m => m.k === 'prep'); assert.equal(pr.x, 'Gối cao, cứng, Không cần đồ uống, Chăn dày và túi sưởi, Sinh nhật');
   await api(desk, { op: 'ans', b: 'b1', id: pr.id, ok: 1 }); assert.equal((await guestApi(C, sealer, D, { k: k4 })).step, 3);
+  D.tenants[0].plan = 'basic'; await no(guestApi(C, sealer, D, { k: k4 }), 404); D.tenants[0].plan = 'connect';
   D.data.t1.book[0].ph = 'out'; await no(gq({ k: 'rq', x: 'Thêm khăn' }), 400); await gq({ k: 'fb', v: 2, x: 'Phòng hơi ồn' });
   // stored text is sealed; bookings that are gone take their messages with them
   assert.equal(text('a\r\n\n\n\nb\u0007'), 'a\n\nb');

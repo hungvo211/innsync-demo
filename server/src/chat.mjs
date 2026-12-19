@@ -5,6 +5,7 @@
 // they are a record only and are not sent anywhere.
 import { createHash, randomBytes } from 'node:crypto';
 import { hotelsOf, owed, resolve } from './auth.mjs';
+import { featOn } from './plans.mjs';
 
 export const CH = ['web', 'zalo', 'fb', 'ota', 'phone', 'email', 'desk'];
 export const KEEP_DAYS = 90;                    // conversations with no activity for this long are deleted
@@ -61,6 +62,7 @@ export async function chatApi(chat, sealer, user, doc, body, base = '') {
     return { hotels: await chat.sum(ids) };
   }
   const R = rights(user, doc, t), need = ok => { if (!ok) throw bad('Bạn không có quyền', 403); };
+  if (!featOn(doc, doc.tenants.find(x => x.id === t), 'msg')) throw bad('Tin nhắn với khách có từ gói Kết nối. Nâng gói trong Gói và thanh toán.', 403);
   if (op === 'list') {
     const rows = await chat.list(t, ['open', 'done'].includes(body.f) ? body.f : 'all', 300);
     return { rows: rows.map(r => ({ ...r, x: r.x ? text(sealer.open(r.x), 140) : '' })) };
@@ -109,7 +111,7 @@ export async function guestApi(chat, sealer, doc, body) {
   const th = await chat.byKey(hash(k));
   if (!th || th.tx < Date.now()) throw bad('Đường dẫn đã hết hạn. Vui lòng liên hệ khách sạn.', 404);
   const b = bookOf(doc, th.t, th.b), T = doc.tenants.find(x => x.id === th.t), d = doc.data[th.t];
-  if (!b || !T || b.st === 'x' || T.status === 'suspended') throw bad('Đường dẫn đã hết hạn. Vui lòng liên hệ khách sạn.', 404);
+  if (!b || !T || b.st === 'x' || T.status === 'suspended' || !featOn(doc, T, 'msg')) throw bad('Đường dẫn đã hết hạn. Vui lòng liên hệ khách sạn.', 404);
   if (body.op === 'send') {
     const x = text(body.x); if (!x) throw bad('Tin nhắn trống');
     const m = await chat.add({ t: th.t, b: b.id, d: 'in', ch: 'web', by: '', uid: '', x: sealer.seal(x) });

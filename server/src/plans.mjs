@@ -13,6 +13,14 @@ export const today = (n = 0) => new Date(Date.now() + 7 * 36e5 + n * 864e5).toIS
 const addMo = (s, m) => { const d = new Date(s + 'T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() + m); return d.toISOString().slice(0, 10); };
 const id = p => p + randomBytes(6).toString('hex');
 
+// a module of the app is on for a hotel: its own switch first (t.feat), else its plan. Same rule as fon/PFD in src/app.html: change both.
+// Guest page and messages ('msg') start from the Connect plan.
+export function featOn(doc, t, m) {
+  const o = t && t.feat && t.feat[m], today = new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10);
+  if (o && o.s && (!o.x || o.x >= today)) return o.s === 'on';
+  const P = (plansOf(doc) || {})[t && t.plan]; if (P && Array.isArray(P.f)) return P.f.includes(m);
+  return !(t && t.plan === 'basic');
+}
 export const plansOf = doc => (doc.plans && Object.keys(doc.plans).length ? doc.plans : PDEF);
 const roomsOf = d => ((d && d.rooms) || []).reduce((a, r) => a + (r.total || r.units.length), 0);
 const due = t => t.paidTo || t.start;
