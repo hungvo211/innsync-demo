@@ -11,7 +11,7 @@ body=re.search(r'</helmet>(.*)</x-dc>',src,re.S).group(1).strip()
 feats=re.findall(r"\{ title: '([^']*)', text: '([^']*)', icon: '([^']*)' \}",src)
 m=re.search(r'<sc-for[^>]*>(.*?)</sc-for>',body,re.S)
 body=body[:m.start()]+''.join(m.group(1).replace('{{f.title}}',t).replace('{{f.text}}',x).replace('{{f.icon}}',i) for t,x,i in feats)+body[m.end():]
-assert len(feats)==9 and '{{' not in body
+assert len(feats)==12 and '{{' not in body
 miss=[]
 def tr(s):
     def one(x):

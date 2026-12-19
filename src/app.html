@@ -1928,13 +1928,36 @@ return `<nav class="bn">${pr.map(m=>{const[a,b0]=ti(m),b=BNS[m]||b0;return `<but
 function tFit(){document.querySelectorAll('main .sc>table,.mb .sc>table').forEach(t=>{const w=t.parentElement,h=t.rows[0];if(/(^| )(g|bd)( |$)/.test(t.className)||!h||!h.cells.length||[...h.cells].some(c=>c.tagName!='TH')||t.querySelector('tr.bk')||t.closest('details'))return;t.classList.remove('tcd');if(!w.clientWidth||w.scrollWidth<=w.clientWidth+1)return;
 if(!t.dataset.f){t.dataset.f=1;const H=[...h.cells].map(c=>c.textContent.trim());let cb=0,n=0;for(const r of [...t.rows].slice(1)){let i=0;for(const c of r.cells){if(H[i]&&i)c.dataset.l=H[i];i+=c.colSpan;n++;if(c.querySelector('input[type=checkbox]'))cb++}}if(cb>n/2)t.classList.add('cbx');else if(!t.querySelector('input,select,button'))t.classList.add('rd2')}t.classList.add('tcd')})}
 let tfw=0;if(typeof addEventListener=='function')addEventListener('resize',()=>{if(tfw!=innerWidth){tfw=innerWidth;tFit()}});
+// ----- public demo (/demo/): the same messages and guest page, kept in this browser only (key gm.demo, shared with /demo/g) -----
+const gmDemo=()=>{try{return DEMO}catch(e){return false}},GMDK='gm.demo';
+const gmDL=()=>{try{return JSON.parse(localStorage.getItem(GMDK))||{}}catch(e){return {}}},gmDS=M=>{try{localStorage.setItem(GMDK,JSON.stringify(M))}catch(e){}};
+const GMRA={prep:[1,'Buồng phòng đã nhận phiếu chuẩn bị phòng của bạn.','Khách sạn chưa chuẩn bị được đủ theo phiếu, lễ tân sẽ nhắn bạn.'],ci:[1,'Khách sạn đã nhận thông tin làm thủ tục trước. Hẹn gặp bạn!','Lễ tân sẽ liên hệ lại về giờ đến của bạn.'],svc:[0,'Đã xác nhận: X.','Rất tiếc, lần này khách sạn chưa làm được: X.'],rq:[0,'Đã nhận: X. Nhân viên sẽ mang lên ngay.','Rất tiếc, khách sạn chưa đáp ứng được: X. Lễ tân sẽ liên hệ bạn.'],fix:[0,'Đã nhận: X. Khách sạn sẽ xử lý trước tối nay.','Lễ tân sẽ liên hệ bạn về: X.']};
+function gmDTh(M,t,b){M.t=M.t||{};const H=M.t[t]=M.t[t]||{};return H[b]=H[b]||{st:'open',lin:0,lout:0,last:Date.now(),n:0,tk:'',msgs:[]}}
+function gmDAdd(th,m){const at=Date.now()+(th.msgs.length&&th.msgs[th.msgs.length-1].at>=Date.now()?th.msgs[th.msgs.length-1].at-Date.now()+1:0);th.msgs.push({id:at.toString(36)+Math.random().toString(36).slice(2,6),at,by:'',k:'',rs:'',j:null,...m});if(m.d=='in'){th.esc=th.st=='new'?th.esc:0;th.st='new';th.lin=at;th.n++}else if(m.d=='out'){th.st='open';th.lout=at;th.n=0}th.last=at}
+// first visit: two guests have already written, so the inbox and the request cards have something to show
+function gmDSeed(M){if(M.seed&&M.seed[tid])return;M.seed=M.seed||{};M.seed[tid]=1;const t0=fmt(D0),bs=T.book.filter(b=>b.st!='x'),stay=bs.find(b=>b.ph=='in'),soon=bs.find(b=>!b.ph&&b.ci>t0);
+if(!(T.cat||[]).some(c=>c.g))(T.cat||[]).slice(0,3).forEach(c=>c.g=1);if(!T.gp)T.gp={wifi:'Sunrise_Guest',wpw:'chaomung2026',tel:'0909 598 007'};save();const ago=m=>Date.now()-m*6e4;
+if(stay){const th=gmDTh(M,tid,stay.id);th.msgs.push({id:'s1',at:ago(42),d:'in',ch:'web',by:'',x:'Chào khách sạn, tối nay mình về muộn khoảng 23h, cổng còn mở không ạ?',k:'',rs:'',j:null},{id:'s2',at:ago(38),d:'out',ch:'web',by:'Lễ tân',x:'Dạ quầy trực 24/7, anh/chị cứ về muộn nhé. Chúc chuyến đi vui!',k:'',rs:'',j:null},{id:'s3',at:ago(6),d:'in',ch:'web',by:'',x:'Thêm khăn',k:'rq',rs:'wait',j:{x:'Thêm khăn'}});th.st='new';th.lin=ago(6);th.lout=ago(38);th.last=ago(6);th.n=1}
+if(soon){const th=gmDTh(M,tid,soon.id);th.msgs.push({id:'p1',at:ago(25),d:'in',ch:'web',by:'',x:'Gối mềm, Trà nóng, Thêm chăn dày, Sinh nhật',k:'prep',rs:'wait',j:{pil:'soft',dr:'tea',wm:'more',oc:'bday'}},{id:'p2',at:ago(24),d:'in',ch:'web',by:'',x:'Đến khoảng 15:30, 2 khách',k:'ci',rs:'wait',j:{eta:'15:30',pax:2}});th.st='new';th.lin=ago(24);th.last=ago(24);th.n=2}
+gmDS(M)}
+async function gmLocal(op,b){const M=gmDL();gmDSeed(M);const H=(M.t||{})[tid]||{},bk=b.b&&gb(b.b);
+if(op=='sum'){const n=Object.values(H).filter(x=>x.st=='new').length;return {hotels:n?[{t:tid,n,w:Math.min(...Object.values(H).filter(x=>x.st=='new').map(x=>x.lin))}]:[]}}
+if(op=='list'){const rows=Object.entries(H).filter(([k,x])=>x.msgs.length&&(b.f=='open'?x.st!='done':b.f=='done'?x.st=='done':1)).map(([k,x])=>{const m=x.msgs[x.msgs.length-1];return {b:k,st:x.st,lin:x.lin,lout:x.lout,last:x.last,n:x.n,d:m.d,ch:m.ch,x:String(m.x).slice(0,140)}}).sort((a,c)=>(a.st=='new'?0:1)-(c.st=='new'?0:1)||c.last-a.last);return {rows}}
+if(!bk)throw Error('Không tìm thấy đặt phòng');const th=gmDTh(M,tid,bk.id),save2=r=>{(M.due=M.due||{})[tid+'.'+bk.id]=Math.max(0,Math.round(gDue(bk)||0));gmDS(M);return r};
+if(op=='get')return save2({th:{st:th.st,lin:th.lin,lout:th.lout,n:th.n},msgs:th.msgs,link:th.tk?{url:location.origin+'/demo/g#'+th.tk,until:Date.parse(bk.co+'T23:59:59+07:00')+3*864e5}:null});
+if(op=='send'){const x=String(b.x||'').trim().slice(0,1000);if(!x)throw Error('Tin nhắn trống');gmDAdd(th,{d:b.d,ch:b.d=='note'?'desk':b.ch,by:U.name||'',x});return save2({ok:true})}
+if(op=='st'){th.st=b.s=='done'?'done':'open';if(b.s=='done')th.n=0;return save2({ok:true})}
+if(op=='link'){th.tk='demo-'+tid+'.'+bk.id;return save2({url:location.origin+'/demo/g#'+th.tk})}
+if(op=='unlink'){th.tk='';return save2({ok:true})}
+if(op=='ans'){const m=th.msgs.find(x=>x.id==b.id&&x.k&&x.rs=='wait');if(!m)throw Error('Yêu cầu đã được trả lời');m.rs=b.ok?'ok':'no';const a=GMRA[m.k];if(a)gmDAdd(th,{d:'out',ch:'web',by:U.name||'',k:'a.'+m.k+(b.ok?1:0),j:{x:m.x,e:''},x:a[b.ok?1:2].replace('X',m.x)});return save2({ok:true})}
+throw Error('invalid request')}
 // ===== Guest messages: one conversation per booking (server only). The guest writes on a private page opened from a link;
 // messages that reach the hotel by Zalo, Facebook, OTA, phone or email are written down here so the shift sees them all =====
 let GMS=[],GMN=0,GML=null,GMT=null,GMF='open',GMQ=0,GMK='out',GMC='zalo';
 const GMCH={web:'Trang khách',zalo:'Zalo',fb:'Facebook',ota:'Hộp thư OTA',phone:'Điện thoại',email:'Email',desk:'Tại quầy'};
-const gmOn=()=>SRV&&!!ME&&!NEED&&!!U&&!pu(),gmN=()=>{const r=GMS.find(x=>x.t==tid);return r?r.n:0},gmW=t=>Math.max(0,Math.round((Date.now()-t)/6e4));
+const gmOn=()=>(SRV&&!!ME&&!NEED&&!!U&&!pu())||(gmDemo()&&!!U&&!!S.cur),gmN=()=>{const r=GMS.find(x=>x.t==tid);return r?r.n:0},gmW=t=>Math.max(0,Math.round((Date.now()-t)/6e4));
 const gmAgo=t=>{if(!t)return '';const m=gmW(t);return m<1?'vừa xong':m<60?m+' phút trước':m<1440?Math.floor(m/60)+' giờ trước':new Date(t).toLocaleDateString('vi-VN')},gmTm=t=>{const d=new Date(t);return (d.toDateString()==new Date().toDateString()?'':d.getDate()+'/'+(d.getMonth()+1)+' ')+d.toTimeString().slice(0,5)};
-async function gmApi(op,b={}){const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({t:tid,op,...b})});if(r.status==401){srvOut();throw Error('')}const j=await r.json().catch(()=>({}));if(r.status!=200)throw Error(trS(j.error)||'Máy chủ lỗi, hãy thử lại.');return j}
+async function gmApi(op,b={}){if(gmDemo())return gmLocal(op,b);const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({t:tid,op,...b})});if(r.status==401){srvOut();throw Error('')}const j=await r.json().catch(()=>({}));if(r.status!=200)throw Error(trS(j.error)||'Máy chủ lỗi, hãy thử lại.');return j}
 // waiting badge, list and the open conversation; only the parts on screen are redrawn, so typing is never interrupted
 async function gmPoll(force){if(!gmOn()||(!force&&document.hidden&&!ntOn())||GMQ)return;GMQ=1;try{
 const s=await gmApi('sum'),n0=GMN;GMS=s.hotels||[];GMN=GMS.reduce((a,x)=>a+x.n,0);if(GMN>n0&&!force)toast('Có tin nhắn mới của khách',4000);gmBadge();
@@ -2023,5 +2046,6 @@ if(DEMO){const f=document.createElement('link');f.rel='stylesheet';f.href='/font
 render();
 if(SRV&&!BROKEN&&!NEED){ntPop();pshInit();if(!SJ.doc)srvQueue();setInterval(srvPoll,8000);setInterval(gmPoll,8000);setTimeout(()=>gmPoll(1),500);try{document.addEventListener('visibilitychange',()=>{if(document.hidden)srvFlush();else srvPoll()})}catch(e){}}
 {let ACT=Date.now();const tch=()=>{const n=Date.now();if(n-ACT>20000){ACT=n;if(S.cur&&!BROKEN){S.act=n;save()}}};['pointerdown','keydown','touchstart'].forEach(ev=>{try{document.addEventListener(ev,tch,true)}catch(e){}});
+if(DEMO){setInterval(gmPoll,4000);window.addEventListener('storage',e=>{if(e.key==GMDK)gmPoll(1)})}
 try{setInterval(()=>{if(S.cur&&!BROKEN&&Date.now()-(S.act||ACT)>IDLE){if(ME)return srvOut();S.cur=null;save();render();toast('Đã tự động đăng xuất do không hoạt động 30 phút')}},30000)}catch(e){}}
 </script></body></html>
