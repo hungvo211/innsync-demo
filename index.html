@@ -45,7 +45,7 @@ th,td{padding:6px;border-bottom:1px solid var(--bd);text-align:left;white-space:
 #toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:8px 14px;border-radius:20px;opacity:0;pointer-events:none;transition:.2s;max-width:90%}
 #toast.show{opacity:1}
 .kp{gap:12px;margin-bottom:12px}.kp>div{min-height:104px}.kp .kps{color:var(--mu)}
-.odb{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:stretch}.odb>.card{margin:0;display:flex;flex-direction:column;min-width:0}
+.odb{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:stretch;margin-bottom:12px}.odb>.card{margin:0;display:flex;flex-direction:column;min-width:0}
 @media(min-width:700px){.odb{grid-template-columns:repeat(2,minmax(0,1fr))}.odb>.card{min-height:220px}}
 .odb .spark.tip{flex:1;height:auto;min-height:150px}.odb .tdc .tdr:last-of-type{border-bottom:0}
 .chr{margin-top:12px;gap:10px}.chr .chn{width:96px;flex:none}.chr .bar{flex:1}.chr .chv{min-width:96px;text-align:right}
@@ -1302,10 +1302,10 @@ const st={clean:0,dirty:0,repair:0};T.rooms.forEach(r=>r.units.forEach(u=>st[rsO
 const rm=b=>b.rooms.map(x=>esc(rn(x.t))+(x.u?' '+esc(x.u):' (chưa xếp)')).join(', '),due=b=>{const v=Math.max(0,colOf(b)=='ota'?gDue(b):fin(b).due);return v?` · còn phải thu <b>${vnd(v)}</b>`:' · đã thanh toán'};
 const row=(b,t,x)=>`<div class="lg" style="cursor:pointer" onclick="openB('${b.id}')"><b>${t}</b> · ${esc(b.guest)} · ${rm(b)}${x}${b.note?('<br><small>'+ic('sticky-note')+' ')+esc(b.note)+'</small>':''}</div>`;
 const un=A.filter(b=>b.rooms.some(x=>!x.u)),rp=Object.keys(T.rs).filter(u=>T.rs[u].st=='repair');
-return `<div class="tdg">${vToday()}<div>${vMgD()}<div class="card"><b>Nhận phòng hôm nay</b>${arr.map(b=>row(b,b.cit||'14:00',due(b))).join('')||'<p class="mu">Không có.</p>'}</div>
-<div class="card"><b>Trả phòng hôm nay</b>${dep.map(b=>row(b,b.cot||'12:00',due(b))).join('')||'<p class="mu">Không có.</p>'}</div>
-</div></div><div class="card"><b>Tình trạng phòng</b><div class="fr"><span class="chip ok">${dot('clean')} Đã dọn ${st.clean}</span><span class="chip">${dot('dirty')} Chưa dọn ${st.dirty}</span><span class="chip bad">${dot('repair')} Cần sửa ${st.repair}</span>${bl?`<span class="chip mu2">${ic('lock')} Khóa ${bl}</span>`:''}</div>${rp.map(u=>`<div class="lg">${dot('repair')} Phòng ${esc(u)}: ${esc(T.rs[u].note||'Cần sửa chữa')}</div>`).join('')}</div>
-${ovdList().length?vOvd(5):''}${un.length?`<div class="card"><b>Chưa xếp phòng (${un.length})</b>${un.map(b=>row(b,dm(b.ci),'')).join('')}</div>`:''}`}
+// front desk: notes, then today's figures beside guest debts (same height), room status, arrivals, departures
+const ci=`<div class="card"><b>Nhận phòng hôm nay</b>${arr.map(b=>row(b,b.cit||'14:00',due(b))).join('')||'<p class="mu">Không có.</p>'}</div>`,co=`<div class="card"><b>Trả phòng hôm nay</b>${dep.map(b=>row(b,b.cot||'12:00',due(b))).join('')||'<p class="mu">Không có.</p>'}</div>`;
+return `${vMgD()}<div class="odb">${vToday()}${vOvd(5)}</div><div class="card"><b>Tình trạng phòng</b><div class="fr"><span class="chip ok">${dot('clean')} Đã dọn ${st.clean}</span><span class="chip">${dot('dirty')} Chưa dọn ${st.dirty}</span><span class="chip bad">${dot('repair')} Cần sửa ${st.repair}</span>${bl?`<span class="chip mu2">${ic('lock')} Khóa ${bl}</span>`:''}</div>${rp.map(u=>`<div class="lg">${dot('repair')} Phòng ${esc(u)}: ${esc(T.rs[u].note||'Cần sửa chữa')}</div>`).join('')}</div>
+${ci}${co}${un.length?`<div class="card"><b>Chưa xếp phòng (${un.length})</b>${un.map(b=>row(b,dm(b.ci),'')).join('')}</div>`:''}`}
 const tf=b=>{const q=b.tax||{s:T.tax.svc,incl:T.tax.incl},s=q.s/100,v=(b.co>=T.tax.vatFrom?T.tax.vat2:T.tax.vat)/100;return{s,v,k:q.incl?1/((1+s)*(1+v)):1}};
 function tx(b){if(b.st=='x')return{base:0,sc:0,vat:0,gross:0,s:0,v:0};const{s,v,k}=tf(b),base=Math.round((b.total+svcT(b))*k),sc=Math.round(base*s),vat=Math.round((base+sc)*v);return{base,sc,vat,gross:base+sc+vat,s,v}}
 function fin(b,f='0',t='9999'){const ok=b.st!='x',out=ok&&b.ph=='out',w=(k,a,z)=>k>=a&&k<=z,{k}=tf(b),X=tx(b);
@@ -3341,10 +3341,10 @@ const st={clean:0,dirty:0,repair:0};T.rooms.forEach(r=>r.units.forEach(u=>st[rsO
 const rm=b=>b.rooms.map(x=>esc(rn(x.t))+(x.u?' '+esc(x.u):' (unassigned)')).join(', '),due=b=>{const v=Math.max(0,colOf(b)=='ota'?gDue(b):fin(b).due);return v?` · outstanding <b>${vnd(v)}</b>`:' · paid'};
 const row=(b,t,x)=>`<div class="lg" style="cursor:pointer" onclick="openB('${b.id}')"><b>${t}</b> · ${esc(b.guest)} · ${rm(b)}${x}${b.note?('<br><small>'+ic('sticky-note')+' ')+esc(b.note)+'</small>':''}</div>`;
 const un=A.filter(b=>b.rooms.some(x=>!x.u)),rp=Object.keys(T.rs).filter(u=>T.rs[u].st=='repair');
-return `<div class="tdg">${vToday()}<div>${vMgD()}<div class="card"><b>Check-ins today</b>${arr.map(b=>row(b,b.cit||'14:00',due(b))).join('')||'<p class="mu">None.</p>'}</div>
-<div class="card"><b>Check-outs today</b>${dep.map(b=>row(b,b.cot||'12:00',due(b))).join('')||'<p class="mu">None.</p>'}</div>
-</div></div><div class="card"><b>Room status</b><div class="fr"><span class="chip ok">${dot('clean')} Cleaned ${st.clean}</span><span class="chip">${dot('dirty')} Not cleaned ${st.dirty}</span><span class="chip bad">${dot('repair')} Needs repair ${st.repair}</span>${bl?`<span class="chip mu2">${ic('lock')} Blocked ${bl}</span>`:''}</div>${rp.map(u=>`<div class="lg">${dot('repair')} Room ${esc(u)}: ${esc(T.rs[u].note||'Needs repair')}</div>`).join('')}</div>
-${ovdList().length?vOvd(5):''}${un.length?`<div class="card"><b>Unassigned rooms (${un.length})</b>${un.map(b=>row(b,dm(b.ci),'')).join('')}</div>`:''}`}
+// front desk: notes, then today's figures beside guest debts (same height), room status, arrivals, departures
+const ci=`<div class="card"><b>Check-ins today</b>${arr.map(b=>row(b,b.cit||'14:00',due(b))).join('')||'<p class="mu">None.</p>'}</div>`,co=`<div class="card"><b>Check-outs today</b>${dep.map(b=>row(b,b.cot||'12:00',due(b))).join('')||'<p class="mu">None.</p>'}</div>`;
+return `${vMgD()}<div class="odb">${vToday()}${vOvd(5)}</div><div class="card"><b>Room status</b><div class="fr"><span class="chip ok">${dot('clean')} Cleaned ${st.clean}</span><span class="chip">${dot('dirty')} Not cleaned ${st.dirty}</span><span class="chip bad">${dot('repair')} Needs repair ${st.repair}</span>${bl?`<span class="chip mu2">${ic('lock')} Blocked ${bl}</span>`:''}</div>${rp.map(u=>`<div class="lg">${dot('repair')} Room ${esc(u)}: ${esc(T.rs[u].note||'Needs repair')}</div>`).join('')}</div>
+${ci}${co}${un.length?`<div class="card"><b>Unassigned rooms (${un.length})</b>${un.map(b=>row(b,dm(b.ci),'')).join('')}</div>`:''}`}
 const tf=b=>{const q=b.tax||{s:T.tax.svc,incl:T.tax.incl},s=q.s/100,v=(b.co>=T.tax.vatFrom?T.tax.vat2:T.tax.vat)/100;return{s,v,k:q.incl?1/((1+s)*(1+v)):1}};
 function tx(b){if(b.st=='x')return{base:0,sc:0,vat:0,gross:0,s:0,v:0};const{s,v,k}=tf(b),base=Math.round((b.total+svcT(b))*k),sc=Math.round(base*s),vat=Math.round((base+sc)*v);return{base,sc,vat,gross:base+sc+vat,s,v}}
 function fin(b,f='0',t='9999'){const ok=b.st!='x',out=ok&&b.ph=='out',w=(k,a,z)=>k>=a&&k<=z,{k}=tf(b),X=tx(b);
