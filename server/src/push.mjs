@@ -48,6 +48,13 @@ export function makePush({ state, secret, contact, send }) {
       const rows = await state.subs.of([...new Set(jobs.map(j => j[0]))]);
       await Promise.all(rows.flatMap(r => jobs.filter(j => j[0] === r.uid).map(j => one(r, j[1]))));
     },
+    // someone forgot their password: staff to their hotel's owner, owners and Innsync staff to the Innsync admins
+    async forgot(doc, u) {
+      const t = doc.tenants.find(x => x.id === u.t), org = t ? t.org : null;
+      const who = doc.users.filter(x => x.status !== 'locked' && x.id !== u.id && (org ? x.role === 'owner' && x.org === org : x.role === 'admin'));
+      const msg = lang => ({ id: 'pw' + u.id + Date.now(), title: lang === 'en' ? 'Password reset requested' : 'Yêu cầu đặt lại mật khẩu', body: ['@' + u.un, t ? t.name : ''].filter(Boolean).join(' · ') });
+      for (const r of await state.subs.of(who.map(x => x.id))) await one(r, msg);
+    },
     // a guest wrote (k 'in': everyone at the hotel who answers bookings) or waited too long (k 'late': owner and managers).
     // No guest name and no message text: those stay inside the app.
     async chat(doc, t, bid, k, wait = 0) {

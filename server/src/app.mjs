@@ -48,6 +48,7 @@ export function createApp({ store, service, config, state }) {
   const badGate = limiter(10, 60_000);
   const tryIp = limiter(20, 300_000), tryUser = limiter(10, 300_000);
   const leadIp = limiter(5, 3600_000), leadAll = limiter(200, 86400_000);
+  const fpIp = limiter(10, 3600_000), fpUser = limiter(3, 3600_000);
   const suTry = limiter(20, 3600_000), suIp = limiter(3, 86400_000), suAll = limiter(30, 86400_000);     // sign-up: attempts per address, then accounts per address and in total
   const tryCode = limiter(10, 900_000), used = new Map(), pending = new Map();      // used: last accepted time step per account
   const sealer = makeSealer(config.dataKey), sessions = makeSessions(config.dataKey), clock = makeClock(config.dataKey);
@@ -128,6 +129,21 @@ export function createApp({ store, service, config, state }) {
         return send(res, 200, { ok: true }, { 'Set-Cookie': b.trust === true ? [mint(u, doc), sessions.trust(u)] : mint(u, doc) });
       }
       return send(res, 200, { ok: true }, { 'Set-Cookie': mint(u, doc) });
+    }
+    // forgot password: no e-mail is sent; the request reaches the person who can set a new one (the hotel's owner for staff,
+    // Innsync for owners). Same answer whether or not the account exists, so the form does not reveal user names.
+    if (path === '/api/forgot' && method === 'POST') {
+      const b = await readJson(req, 2048), ip = clientIp(req), un = String(b.un || '').trim().toLowerCase().slice(0, 60);
+      if (!fpIp(ip)) return send(res, 429, { error: 'Thử quá nhiều lần. Vui lòng thử lại sau một giờ.' });
+      if (/^[a-z0-9._-]{3,60}$/.test(un) && fpUser(un)) {
+        const { doc } = await load(), u0 = doc && doc.users.find(x => x.un === un);
+        if (u0 && u0.status !== 'locked' && u0.ph && (!u0.fpw || Date.now() - u0.fpw > 600_000)) {
+          const u = await editUser(u0.id, x => { x.fpw = Date.now(); });
+          console.log(`password reset asked for ${un} from ${ip}`);
+          if (u && push) { const { doc: d } = await load(); push.forgot(d, u).catch(e => console.error('push failed:', e.message)); }
+        }
+      }
+      return send(res, 200, { ok: true });
     }
     if (path === '/api/signup') {                                          // hotels create their own account and first property
       const { doc } = await load();
@@ -244,7 +260,7 @@ export function createApp({ store, service, config, state }) {
       if (!tryUser(clientIp(req) + '|pw|' + me.id)) return send(res, 429, { error: 'Nhập sai nhiều lần. Vui lòng thử lại sau 5 phút.' });
       if (!await checkHash(preHash(me.id, String(b.old || '')), me.ph)) return send(res, 400, { error: 'Mật khẩu hiện tại không đúng' });
       if (pw.length < 8 || pw === b.old) return send(res, 400, { error: 'Mật khẩu mới tối thiểu 8 ký tự và phải khác mật khẩu cũ' });
-      me.ph = await wrapHash(preHash(me.id, pw)); delete me.must;
+      me.ph = await wrapHash(preHash(me.id, pw)); delete me.must; delete me.fpw;
       const r = await state.put(cur.v, JSON.stringify(cur.doc));
       return r.ok ? send(res, 200, { v: r.v }, { 'Set-Cookie': mint(me, cur.doc) }) : send(res, 409, { error: 'Dữ liệu vừa thay đổi, hãy thử lại' });
     }
@@ -353,7 +369,7 @@ export function createApp({ store, service, config, state }) {
       }
 
       // --- real accounts: server-side login, no site password ---
-      const auth = (path in STATIC || /^\/api\/(state|login|logout|password|push|leads|hist|chat|signup|sub|2fa|dpa|clock)$/.test(path)) && await authMode();
+      const auth = (path in STATIC || /^\/api\/(state|login|logout|password|forgot|push|leads|hist|chat|signup|sub|2fa|dpa|clock)$/.test(path)) && await authMode();
       if (auth && path.startsWith('/api/')) return await authApi(req, res, path, method, url);
 
       // --- web app + shared state (demo accounts only: gated by SITE_PASSWORD) ---

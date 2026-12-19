@@ -85,3 +85,18 @@ test('data processing agreement: self sign-up waits for it, records cannot be ch
   assert.equal(needDpa({ role: 'front', t: d1.tenants[0].id }, { ...d1, orgs: [{ ...d1.orgs[0], ctr: [] }] }), true); assert.equal(needDpa({ role: 'admin' }, d1), false);
   void createHmac; await s.end();
 });
+
+test('forgot password: a request for the owner or Innsync, same answer for unknown names, cleared by a new password', async () => {
+  const s = await boot(); try { assert.equal((await s.post('/api/signup', H)).status, 200);
+  const d0 = await s.doc(), own = d0.users.find(x => x.un === 'chumau');
+  for (const un of ['chumau', 'khongco', 'x']) { const r = await s.post('/api/forgot', { un }); assert.equal(r.status, 200); assert.deepEqual(await r.json(), { ok: true }); }
+  assert.equal((await s.post('/api/forgot', { un: 'chumau' }, { Origin: 'https://evil.example' })).status, 403);
+  let d = await s.doc(); const t1 = d.users.find(x => x.id === own.id).fpw; assert.ok(t1 > 0); assert.equal(d.users.filter(x => x.fpw).length, 1);
+  await s.post('/api/forgot', { un: 'chumau' }); d = await s.doc(); assert.equal(d.users.find(x => x.id === own.id).fpw, t1);   // asked again soon: no new alert
+  // the admin sees the request; a browser cannot set or clear it; a new password set by the admin clears it
+  const A = d.users.find(x => x.id === 'adm'); assert.equal(viewFor(A, d).users.find(x => x.id === own.id).fpw, t1);
+  const keep = await mergeFrom(A, d, { ...d, users: d.users.map(u => u.id === own.id ? { ...u, fpw: 0, ph: 1 } : u) }); assert.equal(keep.users.find(x => x.id === own.id).fpw, t1);
+  const reset = await mergeFrom(A, d, { ...d, users: d.users.map(u => u.id === own.id ? { ...u, ph: 'a'.repeat(64) } : u) }), r = reset.users.find(x => x.id === own.id);
+  assert.equal(r.fpw, undefined); assert.equal(r.must, 1);
+  } finally { await s.end(); }
+});

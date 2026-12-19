@@ -380,8 +380,10 @@ function mergeHotel(me, old, neu) {
 }
 async function takePw(u, old, me) {
   // u comes from the browser: ph is 1 (unchanged), null, or a new SHA-256 set by someone allowed to manage this account
-  const keep = { ph: old ? old.ph : null, ...(old && old.must ? { must: 1 } : {}), ...(old && old.tf ? { tf: old.tf } : {}) }; delete u.must; delete u.ph; delete u.tf; delete u.tfa;
-  return { ...u, ...keep, ...(u.id !== me.id && u._ph ? { ph: await wrapHash(u._ph), must: 1 } : {}), _ph: undefined };
+  // fpw: when the person asked for a new password (cleared once someone sets one); only the server writes it
+  const np = u.id !== me.id && u._ph, keep = { ph: old ? old.ph : null, ...(old && old.must ? { must: 1 } : {}), ...(old && old.tf ? { tf: old.tf } : {}), ...(old && old.fpw && !np ? { fpw: old.fpw } : {}) };
+  delete u.must; delete u.ph; delete u.tf; delete u.tfa; delete u.fpw;
+  return { ...u, ...keep, ...(np ? { ph: await wrapHash(u._ph), must: 1 } : {}), _ph: undefined };
 }
 async function mergeUsers(me, doc, list, inScope, allow) {
   if (!Array.isArray(list)) return doc.users;
