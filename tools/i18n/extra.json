@@ -1850,5 +1850,8 @@
  "Tổng cộng": "Total",
  "Đã cọc": "Deposit paid",
  "Còn lại": "Balance",
- "Phí dịch vụ": "Service charge"
+ "Phí dịch vụ": "Service charge",
+ "Hạng phòng, số phòng và giá": "Room type, rooms and price",
+ "Giá phòng không hợp lệ": "Invalid room price",
+ "Bỏ dòng này": "Remove this line"
 }
