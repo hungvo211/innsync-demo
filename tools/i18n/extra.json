@@ -1835,5 +1835,10 @@
  "Trẻ em": "Children",
  "Tổng tiền phòng": "Room total",
  "khách, nhiều hơn số khách tối đa của phòng (": "guests, more than the room maximum (",
- "đêm phòng).": "room nights)."
+ "đêm phòng).": "room nights).",
+ "người lớn": "adults",
+ "trẻ em": "children",
+ "Nhập số người lớn trước": "Enter the number of adults first",
+ "Người lớn từ 1, tổng số khách tối đa 50": "At least 1 adult, at most 50 guests in total",
+ "Nhập số người lớn": "Enter the number of adults"
 }
