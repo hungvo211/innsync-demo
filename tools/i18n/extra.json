@@ -1921,5 +1921,11 @@
  "theo giờ nghỉ giờ": "hourly short stay",
  "thuế vat phí dịch vụ": "tax vat service charge",
  "vai trò quyền nhân viên phân quyền": "role permission staff access",
- "wifi điện thoại khách trang riêng": "wifi phone guest page"
+ "wifi điện thoại khách trang riêng": "wifi phone guest page",
+ " (đã trừ hoàn": " (after refunds of",
+ "(đã trừ hoàn": "(after refunds of",
+ "Còn lại (OTA chuyển, đã trừ hoa hồng ": "Balance (paid by the OTA, after commission ",
+ "Còn lại (OTA chuyển, đã trừ hoa hồng": "Balance (paid by the OTA, after commission",
+ "Đã thanh toán": "Paid",
+ "Đơn giá (₫)": "Unit price (₫)"
 }
