@@ -56,7 +56,8 @@ test('time clock', async t => {
   // after clocking out the account is closed for this shift
   const a2 = await login('lan'); assert.equal((await call('GET', '/api/state', null, a2.c)).status, 403);
   // late arrival is reported once
-  const dl = await doc1(); dl.data.t1.ros[today] = { ...(dl.data.t1.ros[today] || {}), h1: 'x' }; dl.data.t1.att.sh[0].s = hm(now - 30 * 6e4); dl.data.t1.att.sh[0].e = hm(now + 5 * 36e5); dl.data.t1.ros = { [today]: { h1: 'x' } };
+  // the shift belongs to the day it starts on, which is yesterday shortly after midnight
+  const sd = vnDay(now - 30 * 6e4), dl = await doc1(); dl.data.t1.att.sh[0].s = hm(now - 30 * 6e4); dl.data.t1.att.sh[0].e = hm(now + 5 * 36e5); dl.data.t1.ros = { [sd]: { h1: 'x' } };
   const E = lateChecks(dl); assert.deepEqual(E.map(x => x[1].k), ['late']); dl.data.t1.ev = [{ k: 'late', x: E[0][1].x }]; assert.equal(lateChecks(dl).length, 0);
   assert.ok(shiftAt(dl.data.t1, 'h1', now));
   // hotels that do not use the time clock work as before (12 hours for the desk)
