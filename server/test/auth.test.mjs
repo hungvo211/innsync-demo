@@ -361,9 +361,9 @@ test('room price: the front desk needs a reason, stops at the limit, and every c
   b = await act('front', b => { delete b.ask; b.total = 1200000; b.pm = true; b.pl = [{ id: 'q1', k: 'ok', n: 'x' }]; }).catch(e => e); assert.match(String(b), /quá mức/);
   b = await act('owner', b => { b.total = b.ask.a; b.pm = true; b.pl = [{ id: 'q2', t: Date.now(), k: 'ok', n: b.ask.n }]; delete b.ask; }); assert.equal(b.total, 1200000); assert.equal(b.pl[0].k, 'ok'); assert.ok(!b.ask); assert.equal(last('front').k, 'pok');
   b = await act('front', b => { b.ask = { id: 'a2', a: 5, n: 'nua' }; }); b = await act('owner', b => { delete b.ask; }); assert.equal(b.pl[0].k, 'no'); assert.equal(b.total, 1200000); assert.equal(last('front').k, 'pno');
-  // new bookings and hourly stays: price and hourly terms come from the hotel's settings
-  await act('front', (x, d) => { d.book.push(mk('b2', { total: 5, pm: true, rp: 'nr', pl: [{ id: 'z' }] }), mk('b3', { total: 1, ph: 'in', hr: { i: Date.now(), b: 9, g: 9, p: [1, 1] } })); });
-  const [, b2, b3] = doc.data.t1.book; assert.deepEqual([b2.total, b2.pm, b2.pl], [1800000, undefined, undefined]); assert.deepEqual([b3.total, b3.hr.p, b3.hr.b], [300000, [300000, 50000], 2]);
+  // new bookings: a typed price (pm) is kept, otherwise the plan price; hourly terms come from the hotel's settings
+  await act('front', (x, d) => { d.book.push(mk('b2', { total: 5, pm: true, rp: 'nr', pl: [{ id: 'zzzzzzzzzzzz' }] }), mk('b3', { total: 1, ph: 'in', hr: { i: Date.now(), b: 9, g: 9, p: [1, 1] } })); });
+  const [, b2, b3] = doc.data.t1.book; assert.deepEqual([b2.total, b2.pm, b2.bt, b2.pl[0].k, b2.pl[0].a, b2.pl[0].z, b2.pl[0].by], [5, 1, 5, 'in', 1800000, 5, 'N front']);   // a price typed at creation is kept, the plan price noted assert.deepEqual([b3.total, b3.hr.p, b3.hr.b], [300000, [300000, 50000], 2]);
   await act('front', (x, d) => { d.book = []; }); assert.equal(doc.data.t1.book.length, 3);
   // limit set by the owner, not by the front desk
   await act('front', (x, d) => { d.dc = 90; }); assert.equal(doc.data.t1.dc, undefined); await act('owner', (x, d) => { d.dc = 30; });

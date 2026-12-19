@@ -822,7 +822,7 @@
  "Phòng trống hôm nay": "Empty rooms today",
  "Gói giá, đêm tối thiểu, điều kiện bán": "Rate plans, minimum stay, sales rules",
  "Giá phòng": "Room price",
- "Theo gói giá": "By rate plan",
+ "Theo gói giá": "From rate plan",
  "Lùi": "Back",
  "Tới": "Forward",
  "Sửa hàng loạt": "Bulk edit",
@@ -1843,5 +1843,12 @@
  "Nhập số người lớn": "Enter the number of adults",
  "Innsync gặp lỗi khi hiển thị": "Innsync hit an error while showing this page",
  "Dữ liệu của bạn vẫn an toàn trên máy chủ. Hãy tải lại trang. Nếu vẫn lỗi, chụp màn hình này gửi Innsync.": "Your data is safe on the server. Reload the page. If it still fails, send Innsync a screenshot of this screen.",
- "Tải lại": "Reload"
+ "Tải lại": "Reload",
+ "Giá nhập khi tạo đặt phòng": "Price entered when the booking was made",
+ "Giá và thanh toán": "Price and payment",
+ "Tiền phòng ·": "Room ·",
+ "Tổng cộng": "Total",
+ "Đã cọc": "Deposit paid",
+ "Còn lại": "Balance",
+ "Phí dịch vụ": "Service charge"
 }

@@ -305,7 +305,14 @@ function guardPrice(me, old, d) {
     const seen = new Set(((o && o.pl) || []).map(x => x.id)), mine = (Array.isArray(b.pl) ? b.pl : []).find(x => x && ID.test(x.id) && !seen.has(x.id)), why = mine ? txt(mine.n, 200) : '', ask = b.ask;
     if (o && o.pl) b.pl = o.pl; else delete b.pl;
     if (o && o.ask) b.ask = o.ask; else delete b.ask;
-    if (!o) { delete b.bt; if (front && !(b.cxId && b.ch !== 'direct')) { b.total = price(d, b); delete b.pm; } continue; }
+    if (!o) {
+      delete b.bt; if (b.cxId && b.ch !== 'direct') continue;                          // OTA bookings keep the amount the channel sent
+      const p1 = price(d, b), v = Math.round(+b.total);
+      // a new booking keeps the price the hotel typed (direct and non-OTA sales are priced by the front desk, not by the BAR)
+      if (b.pm && !b.hr && v >= 0 && v <= 1e11) { b.total = v; b.bt = v; b.pm = 1; if (!near(v, p1)) b.pl = [{ id: mine ? mine.id : randomBytes(6).toString('hex'), t: when(mine && mine.t), by, r: me.role, k: 'in', a: p1, z: v, n: '' }]; }
+      else if (front) { b.total = p1; delete b.pm; }
+      continue;
+    }
     const was0 = Math.round(+o.total) || 0, f = key(o) !== key(b), hr = b.hr || o.hr, p1 = price(d, b), p0 = f ? price(d, o) : p1, out = b.ph === 'out' && o.ph !== 'out';
     b.total = Math.round(+b.total) || 0; if (b.total < 0 || b.total > 1e11) throw bad('Số tiền không hợp lệ');
     const log = (k, n, base) => { b.pl = [{ id: mine ? mine.id : randomBytes(6).toString('hex'), t: when(mine && mine.t), by, r: me.role, k, a: was0, z: b.total, n, ...(base ? { s: base } : {}) }, ...(o.pl || [])].slice(0, 50); };
