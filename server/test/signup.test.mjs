@@ -64,9 +64,8 @@ test('payments: admins hear about a reported transfer, the owner about the resul
 test('data processing agreement: self sign-up waits for it, records cannot be changed by a save', async () => {
   const { DPA_V } = await import('../src/dpa.mjs'), { createHmac } = await import('node:crypto'), s = await boot();
   const ck = (await s.post('/api/signup', H)).headers.get('set-cookie').split(';')[0], C = { Cookie: ck }, get = p => fetch(s.url + p, { headers: C });
-  // two-step login first, as before; then the agreement
-  const { codeAt } = await import('../src/totp.mjs'), sec = (await (await s.post('/api/2fa', { op: 'start' }, C)).json()).secret;
-  const on = await s.post('/api/2fa', { op: 'on', code: codeAt(sec, Math.floor(Date.now() / 30000)) }, C); assert.equal(on.status, 200); const nc = on.headers.get('set-cookie'); if (nc) C.Cookie = nc.split(';')[0];
+  // no two-step login for hotel owners; the agreement comes first
+  assert.equal((await s.post('/api/2fa', { op: 'start' }, C)).status, 403);
   let r = await get('/api/state'); assert.equal(r.status, 403); assert.deepEqual(await r.json(), { dpa: true, owner: true, error: 'Cần đồng ý thỏa thuận xử lý dữ liệu' });
   assert.equal((await get('/api/hist')).status, 403);
   const g = await (await get('/api/dpa')).json(); assert.equal(g.v, DPA_V); assert.equal(g.need, true); assert.match(g.html, /Nha nghi Mau/); assert.match(g.html, /đang thành lập doanh nghiệp/);

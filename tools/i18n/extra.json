@@ -1669,5 +1669,7 @@
  "Đã báo khách chưa làm được": "Guest told it is not possible",
  "Đã báo khách": "Guest informed",
  "Đã nhận, khách thấy ngay trên trang riêng": "Accepted, the guest sees it on their page now",
- "Đặt phòng đã khóa, không thêm dịch vụ được. Hãy chọn Không làm được hoặc nhờ chủ khách sạn mở khóa.": "The booking is locked, the service cannot be added. Choose Not possible or ask the owner to unlock it."
+ "Đặt phòng đã khóa, không thêm dịch vụ được. Hãy chọn Không làm được hoặc nhờ chủ khách sạn mở khóa.": "The booking is locked, the service cannot be added. Choose Not possible or ask the owner to unlock it.",
+ "Có giấy tờ của khách: chỉ giao cho người cần dùng": "Holds guest ID documents: give it only to those who need it",
+ "Tài khoản quản trị Innsync cần thêm mã trên điện thoại khi đăng nhập. Bạn chỉ thiết lập một lần.": "Innsync admin accounts need a code from your phone when signing in. You set this up once."
 }

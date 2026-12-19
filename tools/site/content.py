@@ -86,7 +86,7 @@ EN={
 'Nhân viên chỉ thấy phòng cần dọn, bấm một nút khi xong hoặc báo hỏng. Lễ tân biết ngay sau vài giây.':'Staff see only the rooms to clean and tap once when done or to report a fault. The front desk knows seconds later.',
 'Công suất phòng, giá bán bình quân, doanh thu từng kênh, thuế, phí dịch vụ và tiền OTA còn phải trả.':'Occupancy, average rate, revenue by channel, tax, service charge and the money OTAs still owe you.',
 'Phân quyền và thông báo':'Access and notifications',
-'Mỗi người chỉ thấy việc của mình, đăng nhập hai lớp. Chủ nhận thông báo ngay cả khi điện thoại khóa màn hình.':'Everyone sees only their own work, with two-step sign-in. Owners get notifications even when the phone is locked.',
+'Mỗi người chỉ thấy việc của mình. Chủ nhận thông báo ngay cả khi điện thoại khóa màn hình.':'Everyone sees only their own work. Owners get notifications even when the phone is locked.',
 'Hình chụp từ phần mềm, dùng dữ liệu minh họa. Bạn có thể tự bấm thử trong bản demo.':'Screens from the software, with sample data. You can try them yourself in the demo.',
 'Sơ đồ phòng':'Room chart',
 'Biết ngay phòng nào sẵn sàng, phòng nào chờ dọn hay đang hỏng. Chọn ngày còn trống là tạo được đặt phòng.':'See at once which rooms are ready, waiting for cleaning or out of order. Pick a free date to create a booking.',

@@ -141,6 +141,7 @@ const DDL = big => [
   'CREATE INDEX IF NOT EXISTS chat_th_tk ON chat_th (tk)',
 ];
 const N = r => r && Object.fromEntries(Object.entries(r).map(([k, v]) => [k, typeof v === 'bigint' || (['at', 'lin', 'lout', 'last', 'tx', 'n', 'esc', 'w'].includes(k) && v != null) ? Number(v) : v]));
+let seq = 0;
 function make(run, all) {
   const one = async (s, a) => (await all(s, a))[0] || null;
   const thread = async (t, b) => N(await one('SELECT * FROM chat_th WHERE t=? AND b=?', [t, b]));
@@ -148,7 +149,7 @@ function make(run, all) {
   return {
     thread,
     async add(m) {
-      const at = Date.now(), id = at.toString(36) + randomBytes(5).toString('hex');
+      const at = Date.now(), id = at.toString(36) + (seq = (seq + 1) % 1296).toString(36).padStart(2, '0') + randomBytes(4).toString('hex');   // same millisecond: still in order
       await ensure(m.t, m.b, at);
       await run('INSERT INTO chat_msg (t, id, b, at, d, ch, by_name, uid, x, k, rs, j) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [m.t, id, m.b, at, m.d, m.ch, m.by, m.uid, m.x, m.k || '', m.rs || '', m.j || '']);
       if (m.d === 'in') await run("UPDATE chat_th SET st='new', lin=?, last=?, n=n+1, esc=CASE WHEN st='new' THEN esc ELSE 0 END WHERE t=? AND b=?", [at, at, m.t, m.b]);

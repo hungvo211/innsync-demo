@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { makeSealer, sha256, safeEqual } from './crypto.mjs';
 import { backupIndex, checkCode, newBackup, newSecret, uri } from './totp.mjs';
 import { DPA_V, blank, keepCtr, needDpa, orgOf, parties, render, sign } from './dpa.mjs';
-import { checkHash, makeSessions, mayLogin, mayReset2fa, mergeFrom, needs2fa, preHash, viewFor, wrapHash } from './auth.mjs';
+import { checkHash, makeSessions, mayLogin, mayReset2fa, mergeFrom, needs2fa, preHash, uses2fa, viewFor, wrapHash } from './auth.mjs';
 import { histApi } from './hist.mjs';
 import { chatApi, guestApi, LATE_MIN, tidy } from './chat.mjs';
 import { plansOf, PROMO, signUp, signupOpen, subApi, TOS } from './plans.mjs';
@@ -98,7 +98,8 @@ export function createApp({ store, service, config, state }) {
       tryIp.undo(ip); tryUser.undo(ip + '|' + un);
       if (u.status === 'locked') return send(res, 403, { error: 'Tài khoản đang bị khóa. Liên hệ quản trị viên Innsync.' });
       if (!mayLogin(u)) return send(res, 403, { error: 'Vai trò này chưa được mở trên hệ thống thật.' });
-      if (u.tf && !sessions.trusted(req, u)) {
+      if (u.tf && !uses2fa(u)) await editUser(u.id, x => { if (!x.tf) return false; delete x.tf; });   // set up before 19/12/2026: no longer asked
+      else if (u.tf && !sessions.trusted(req, u)) {
         if (!b.code) return send(res, 200, { step: 'code' });
         if (!tryCode(u.id)) return send(res, 429, { error: 'Nhập sai mã nhiều lần. Vui lòng thử lại sau 15 phút.' });
         const pass = await passCode(u, String(b.code).slice(0, 20));
@@ -129,6 +130,7 @@ export function createApp({ store, service, config, state }) {
       if (method !== 'POST') return send(res, 405, { error: 'method not allowed' });
       if (!allow('2fa|' + me.id)) return send(res, 429, { error: 'too many requests' });
       const b = await readJson(req, 4096), wrong = () => send(res, 400, { error: 'Mã không đúng hoặc đã dùng. Hãy chờ mã mới rồi thử lại.' }), slow = () => send(res, 429, { error: 'Nhập sai mã nhiều lần. Vui lòng thử lại sau 15 phút.' });
+      if (b.op === 'start' || b.op === 'on') { if (!uses2fa(me)) return send(res, 403, { error: 'Xác thực hai lớp chỉ dùng cho tài khoản quản trị Innsync' }); }
       if (b.op === 'start') {
         if (me.tf) return send(res, 400, { error: 'Xác thực hai lớp đã bật' });
         const p = pending.get(me.id), s = p && p.t > Date.now() - 900_000 ? p.s : newSecret();     // same key when the page is reloaded

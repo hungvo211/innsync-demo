@@ -47,9 +47,9 @@ export function resolve(u, doc) {
 const boss = me => me.role === 'owner' || !!me.boss, desk = me => me.role === 'front' && !me.boss;   // desk: bound by the price limit, closed shifts and closed bookings
 
 // ----- two-step login: required for everyone who can open guests' identity papers -----
-// The owner may switch it off for the staff of a hotel (data[hotel].f2 === 0).
-// Innsync admins always; hotel accounts only when the owner requires it for staff who open the guest list or have manager rights (f2 = 1)
-export const needs2fa = (u, doc) => { if (u.role === 'admin') return true; if (u.role === 'owner') return false; const m = resolve(u, doc); return !!m.P && (m.P.v.has('guest') || m.boss) && (doc.data[u.t] || {}).f2 === 1; };
+// Two-step login is for Innsync admins only (decided 19/12/2026): hotel accounts sign in with a password.
+export const needs2fa = u => u.role === 'admin';
+export const uses2fa = u => u.role === 'admin';
 export const mayReset2fa = (me, u, doc) => u.id !== me.id && (me.role === 'admin' || (me.role === 'owner' && isStaff(u.role) && hotelsOf(me, doc).includes(u.t)));
 
 // ----- passwords: the app hashes in the browser (SHA-256); the server stores only scrypt of that -----

@@ -171,7 +171,7 @@ test('trial requests: consent needed, bots ignored, only admins read and delete 
   await st.leads.purge(Date.now() + 1000); assert.equal((await st.leads.list()).length, 0);
 });
 
-test('two-step login: RFC vectors, optional for owners, required for the desk when the owner asks, single use, backup codes, trusted device, reset', async () => {
+test('two-step login: RFC vectors, Innsync admins only (hotel accounts never asked, old setups dropped), single use, backup codes, trusted device, reset', async () => {
   const S = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ'; for (const [t, c] of [[59, '287082'], [1111111109, '081804'], [2000000000, '279037']]) assert.ok(checkCode(S, c, t * 1000));
   assert.equal(checkCode(S, '287082', 200e3), 0);
   const T = [], s2 = sqliteState(':memory:'), doc = demo(); doc.nd = 1; doc.users = []; doc.data.t1.f2 = 1;
@@ -182,31 +182,37 @@ test('two-step login: RFC vectors, optional for owners, required for the desk wh
   const ck = r => r.headers.getSetCookie().map(x => x.split(';')[0]).join('; '), LG = (un, x = {}) => C('POST', '/api/login', { un, pw: 'Pass-1234', ...x });
   try {
     const keep = ck(await LG('keep')); assert.equal((await C('GET', '/api/state', null, keep)).status, 200);                  // housekeeping: not required
-    const d0 = ck(await LG('desk')); let r = await C('GET', '/api/state', null, d0); assert.equal(r.status, 403); assert.equal((await r.json()).setup2, true);   // the owner requires it for the desk
-    for (const [m, p] of [['PUT', '/api/state'], ['POST', '/api/password'], ['GET', '/api/push']]) assert.equal((await C(m, p, m === 'GET' ? null : {}, d0)).status, 403);
-    const c0 = ck(await LG('own')); assert.equal((await C('GET', '/api/state', null, c0)).status, 200);                      // owners: optional
+    const d0 = ck(await LG('desk')); let r = await C('GET', '/api/state', null, d0); assert.equal(r.status, 200);           // the old hotel switch (f2 = 1) no longer applies
+    const o0 = ck(await LG('own')); assert.equal((await C('GET', '/api/state', null, o0)).status, 200); assert.equal((await C('POST', '/api/2fa', { op: 'start' }, o0)).status, 403);
+    assert.equal((await (await C('GET', '/api/2fa', null, o0)).json()).required, false);
+    const a0 = ck(await LG('adm')); r = await C('GET', '/api/state', null, a0); assert.equal(r.status, 403); assert.equal((await r.json()).setup2, true);   // admins must set it up
+    for (const [m, p] of [['PUT', '/api/state'], ['POST', '/api/password'], ['GET', '/api/push']]) assert.equal((await C(m, p, m === 'GET' ? null : {}, a0)).status, 403);
+    const c0 = a0;
     const { secret } = await (await C('POST', '/api/2fa', { op: 'start' }, c0)).json(), code = (d = 0) => codeAt(secret, Math.floor(Date.now() / 30000) + d);
     assert.equal((await C('POST', '/api/2fa', { op: 'on', code: '000000' === code() ? '111111' : '000000' }, c0)).status, 400);
     r = await C('POST', '/api/2fa', { op: 'on', code: code(-1) }, c0); const { codes } = await r.json(), c1 = ck(r); assert.equal(codes.length, 8);
     assert.equal((await C('GET', '/api/state', null, c0)).status, 401); r = await C('GET', '/api/state', null, c1); assert.equal(r.status, 200);
     const body = await r.text(), raw = (await s2.get()).doc; assert.ok(!body.includes(secret) && !raw.includes(secret) && !codes.some(x => raw.includes(x))); assert.ok(!/"tf":/.test(body)); assert.match(body, /"tfa":1/);
-    assert.deepEqual(await (await LG('own')).json(), { step: 'code' }); assert.equal((await LG('own')).headers.get('set-cookie'), null);
-    assert.equal((await LG('own', { code: code(-1) })).status, 401);                                                          // already used during setup
-    r = await LG('own', { code: code(), trust: true }); assert.equal(r.status, 200); const tr = ck(r).split('; ').find(x => x.startsWith('__Host-isyt'));
-    assert.equal((await LG('own', { code: code() })).status, 401);                                                            // replay
-    r = await C('POST', '/api/login', { un: 'own', pw: 'Pass-1234' }, tr); assert.deepEqual(await r.json(), { ok: true });       // trusted device
-    assert.equal((await C('POST', '/api/login', { un: 'own', pw: 'bad' }, tr)).status, 401); assert.deepEqual(await (await C('POST', '/api/login', { un: 'own', pw: 'Pass-1234' }, tr.slice(0, -2) + 'xx')).json(), { step: 'code' });
-    assert.equal((await LG('own', { code: codes[0].toUpperCase() })).status, 200); assert.equal((await LG('own', { code: codes[0] })).status, 401);
+    assert.deepEqual(await (await LG('adm')).json(), { step: 'code' }); assert.equal((await LG('adm')).headers.get('set-cookie'), null);
+    assert.equal((await LG('adm', { code: code(-1) })).status, 401);                                                          // already used during setup
+    r = await LG('adm', { code: code(), trust: true }); assert.equal(r.status, 200); const tr = ck(r).split('; ').find(x => x.startsWith('__Host-isyt'));
+    assert.equal((await LG('adm', { code: code() })).status, 401);                                                            // replay
+    r = await C('POST', '/api/login', { un: 'adm', pw: 'Pass-1234' }, tr); assert.deepEqual(await r.json(), { ok: true });       // trusted device
+    assert.equal((await C('POST', '/api/login', { un: 'adm', pw: 'bad' }, tr)).status, 401); assert.deepEqual(await (await C('POST', '/api/login', { un: 'adm', pw: 'Pass-1234' }, tr.slice(0, -2) + 'xx')).json(), { step: 'code' });
+    assert.equal((await LG('adm', { code: codes[0].toUpperCase() })).status, 200); assert.equal((await LG('adm', { code: codes[0] })).status, 401);
     // saving the document neither shows nor loses the second step; nobody can slip one in
     let g = await (await C('GET', '/api/state', null, c1)).json(); g.doc.users.forEach(u => { u.tf = { s: 'x', b: [], at: 1 }; }); g.doc.data.t1.f2 = 0; assert.equal((await C('PUT', '/api/state', { v: g.v, doc: g.doc }, c1)).status, 200);
-    let d = JSON.parse((await s2.get()).doc); assert.equal(d.users.find(u => u.id === 'o').tf.b.length, 7); assert.equal(d.users.find(u => u.id === 'f').tf, undefined);
-    const f = ck(await LG('desk')); assert.equal((await C('GET', '/api/state', null, f)).status, 200);                         // owner switched it off for the desk
-    assert.equal((await C('POST', '/api/2fa', { op: 'reset', id: 'o' }, f)).status, 403);
-    assert.deepEqual([needs2fa({ role: 'admin' }, d), needs2fa({ role: 'owner', org: 'o1' }, d)], [true, false]);
+    let d = JSON.parse((await s2.get()).doc); assert.equal(d.users.find(u => u.id === 'a').tf.b.length, 7); assert.equal(d.users.find(u => u.id === 'f').tf, undefined);
+    const f = ck(await LG('desk')); assert.equal((await C('GET', '/api/state', null, f)).status, 200);
+    assert.equal((await C('POST', '/api/2fa', { op: 'reset', id: 'a' }, f)).status, 403);
+    assert.deepEqual([needs2fa({ role: 'admin' }, d), needs2fa({ role: 'owner', org: 'o1' }, d), needs2fa({ role: 'front', t: 't1' }, d)], [true, false, false]);
     const o2 = ck(await LG('own2')); assert.equal((await C('POST', '/api/2fa', { op: 'reset', id: 'f' }, o2)).status, 403);
-    const { reset2fa } = await import('../src/accounts.mjs'); assert.equal(await reset2fa(s2, 'own'), true); assert.equal((await C('GET', '/api/state', null, c1)).status, 401);
-    assert.equal((await (await C('POST', '/api/login', { un: 'own', pw: 'Pass-1234' }, tr)).json()).ok, true);
-    let last; const c3 = ck(await LG('own')); await C('POST', '/api/2fa', { op: 'start' }, c3); for (let i = 0; i < 11; i++) last = await C('POST', '/api/2fa', { op: 'on', code: '12' }, c3); assert.equal(last.status, 429);
+    const { reset2fa } = await import('../src/accounts.mjs'); assert.equal(await reset2fa(s2, 'adm'), true); assert.equal((await C('GET', '/api/state', null, c1)).status, 401);
+    assert.equal((await (await C('POST', '/api/login', { un: 'adm', pw: 'Pass-1234' }, tr)).json()).ok, true);
+    let last; const c3 = ck(await LG('adm')); await C('POST', '/api/2fa', { op: 'start' }, c3); for (let i = 0; i < 11; i++) last = await C('POST', '/api/2fa', { op: 'on', code: '12' }, c3); assert.equal(last.status, 429);
+    // a hotel account that set it up before 19/12/2026 signs in with the password only, and the old setup is removed
+    d = JSON.parse((await s2.get()).doc); d.users.find(u => u.id === 'o').tf = { s: 'x', b: [], at: 1 }; const v0 = (await s2.get()).v; await s2.put(v0, JSON.stringify(d));
+    r = await LG('own'); assert.deepEqual(await r.json(), { ok: true }); assert.equal(JSON.parse((await s2.get()).doc).users.find(u => u.id === 'o').tf, undefined);
   } finally { for (const x of T) x.close(); }
 });
 
@@ -380,8 +386,8 @@ test('hotel roles: the owner names them and sets the rights; the server enforces
   assert.equal(d.book[0].guest, 'Moi'); assert.deepEqual(d.book[0].cost, b.cost); assert.deepEqual(d.guests.map(g => g.name), ['Khach Mau', 'Khach 2']); assert.equal(d.guests[0].idn, '1'); assert.equal(d.cash.length, 0); assert.deepEqual(d.cal, {}); assert.equal(d.rooms[0].base, 1000000);
   const cut = x => { x.book[0].total = 500000; x.book[0].pl = [{ id: 'p' + Date.now(), n: 'khach quen' }]; };
   await assert.rejects(act('u1', cut), /duyệt/);
-  // manager rights lift the price limit and need two-step login; events carry the name the hotel uses
-  await act('own', x => { x.roles.xquay1.m = 1; x.roles.xquay1.n = 'Quản lý ca'; }); assert.equal(needs2fa(me('u1'), doc), false); doc.data.t1.f2 = 1; assert.equal(needs2fa(me('u1'), doc), true); delete doc.data.t1.f2;
+  // manager rights lift the price limit (no two-step login for hotel accounts); events carry the name the hotel uses
+  await act('own', x => { x.roles.xquay1.m = 1; x.roles.xquay1.n = 'Quản lý ca'; }); assert.equal(needs2fa(me('u1'), doc), false); doc.data.t1.f2 = 1; assert.equal(needs2fa(me('u1'), doc), false); delete doc.data.t1.f2;
   d = await act('u1', cut); assert.equal(d.book[0].total, 500000); assert.equal(d.ev[0].rn, 'Quản lý ca');
   // settings yes, but not the owner's switches
   await act('own', x => { x.roles.xquay1 = { n: 'Cài đặt', v: [], e: ['cfg'] }; });
