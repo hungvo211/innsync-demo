@@ -5,9 +5,14 @@ function rate(d, r, k, rp) {
   const c = (d.cal || {})[r.id + '|' + k] || {}, g = new Date(day(k)).getUTCDay(), bar = c.rate ?? k1(r.base * (d.we && d.we.on && d.we.d.includes(g) ? 1 + d.we.p / 100 : 1)), p = (d.rp || []).find(x => x.id === (rp || 'bar'));
   return !p || (!p.adj && !p.add) ? bar : Math.max(0, k1(bar * (1 + (p.adj || 0) / 100)) + (p.add || 0));
 }
+// each room by its own dates (x.ci, x.co) and plan (x.rp) when it has them; prices typed for a room (x.p, x.ov) are not list prices
 function stay(d, b, ch, co) {
-  const n = Math.min(nights(b.ci, co), 1000), los = ch !== 'direct' ? 0 : (d.los || []).reduce((a, x) => x[0] > 0 && n >= x[0] && x[1] > a ? x[1] : a, 0);
-  return b.rooms.reduce((a, x) => { const r = d.rooms.find(q => q.id === x.t); if (!r) return a; let s = 0; for (let i = 0; i < n; i++) s += rate(d, r, plus(b.ci, i), b.rp); return a + (los ? k1(s * (1 - los / 100)) : s); }, 0);
+  const L = (d.los || []), off = n => ch !== 'direct' ? 0 : L.reduce((a, x) => x[0] > 0 && n >= x[0] && x[1] > a ? x[1] : a, 0);
+  return b.rooms.reduce((a, x) => {
+    const r = d.rooms.find(q => q.id === x.t); if (!r) return a;
+    const ci = x.ci || b.ci, n = Math.min(nights(ci, x.co || co), 1000), los = off(n); let s = 0;
+    for (let i = 0; i < n; i++) s += rate(d, r, plus(ci, i), x.rp || b.rp); return a + (los ? k1(s * (1 - los / 100)) : s);
+  }, 0);
 }
 export function price(d, b) {
   if (!b.hr) return stay(d, b, b.ch || 'direct', b.co);

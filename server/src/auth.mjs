@@ -158,7 +158,31 @@ function checkData(d) {
   const ids = l => (l || []).every(x => x && ID.test(x.id));
   if (d.roles !== undefined) d.roles = cleanRoles(d.roles);
   if (d.we !== undefined) { const w = d.we; if (!w || !Array.isArray(w.d) || !w.d.every(x => Number.isInteger(x) && x >= 0 && x <= 6) || !(Number.isFinite(w.p) && w.p >= 0 && w.p <= 200)) throw bad('invalid weekend price'); d.we = { on: w.on ? 1 : 0, d: [...new Set(w.d)], p: w.p }; }
-  if (![d.rooms, d.book, d.guests, d.rp].every(ids) || !d.book.every(b => DAY.test(b.ci) && DAY.test(b.co) && ID.test(b.ch) && /^[\w-]{0,30}$/.test(b.code || '') && ids(b.pay) && Array.isArray(b.rooms) && (b.occ || []).every(x => x && ID.test(x.g))) || !d.rooms.every(r => (r.pax === undefined || (Number.isInteger(r.pax) && r.pax >= 1 && r.pax <= 50)) && Array.isArray(r.units) && r.units.every(u => /^[A-Za-z0-9._\/-]{1,12}$/.test(u)))) throw bad('invalid hotel data');
+  if (![d.rooms, d.book, d.guests, d.rp].every(ids) || !d.book.every(b => DAY.test(b.ci) && DAY.test(b.co) && ID.test(b.ch) && /^[\w-]{0,30}$/.test(b.code || '') && ids(b.pay) && Array.isArray(b.rooms) && (b.occ || []).every(x => x && ID.test(x.g))) || d.book.some(b => (roomDates(b), false)) || !d.rooms.every(r => (r.pax === undefined || (Number.isInteger(r.pax) && r.pax >= 1 && r.pax <= 50)) && Array.isArray(r.units) && r.units.every(u => /^[A-Za-z0-9._\/-]{1,12}$/.test(u)))) throw bad('invalid hotel data');
+}
+// ----- a booking's rooms: each may carry its own dates, plan and price; the booking runs from the first arrival to the last departure -----
+const PLAN = /^[\w-]{1,40}$/;
+function cleanRooms(list) {
+  return list.slice(0, 50).map(x => {
+    if (!x || typeof x.t !== 'string') throw bad('invalid hotel data');
+    const r = { ...x };
+    if (r.ci !== undefined || r.co !== undefined) { if (!DAY.test(r.ci) || !DAY.test(r.co) || r.co <= r.ci) throw bad('Ngày của phòng không hợp lệ'); }
+    if (r.rp !== undefined && !PLAN.test(r.rp)) throw bad('invalid hotel data');
+    if (r.p !== undefined && r.p !== null && !(Number.isFinite(r.p) && r.p >= 0 && r.p <= 1e9)) throw bad('Giá không hợp lệ');
+    if (r.p === null) delete r.p;
+    if (r.ov !== undefined) {
+      if (!r.ov || typeof r.ov !== 'object' || Array.isArray(r.ov)) throw bad('Giá không hợp lệ');
+      const e = Object.entries(r.ov); if (e.length > 400 || !e.every(([k, v]) => DAY.test(k) && Number.isFinite(v) && v >= 0 && v <= 1e9)) throw bad('Giá không hợp lệ');
+      if (!e.length) delete r.ov;
+    }
+    return r;
+  });
+}
+function roomDates(b) {
+  b.rooms = cleanRooms(b.rooms);
+  if (!b.rooms.some(x => x.ci || x.co)) return;
+  const I = b.rooms.map(x => x.ci || b.ci).sort(), O = b.rooms.map(x => x.co || b.co).sort();
+  b.ci = I[0]; b.co = O[O.length - 1];
 }
 // ----- money: entries are added, never edited or removed; time and name come from the signed-in account -----
 const when = t => Number.isFinite(t) && Math.abs(Date.now() - t) < 120e3 ? t : Date.now();
@@ -292,7 +316,7 @@ function mergeRooms(me, old, d, neu) {
 const near = (a, b) => Math.abs(a - b) <= 1, k1 = v => Math.round(v / 1000) * 1000;
 function guardPrice(me, old, d) {
   const front = desk(me), was = new Map(old.book.map(b => [b.id, b])), lim = Math.min(100, Math.max(0, Number(old.dc ?? 10) || 0)), by = txt(me.name, 80);
-  const key = b => JSON.stringify([b.rooms.map(x => x.t).sort(), b.ci, b.co, b.rp || 'bar', !!b.hr]);
+  const key = b => JSON.stringify([b.rooms.map(x => [x.t, x.ci || b.ci, x.co || b.co, x.rp || b.rp || 'bar'].join('|')).sort(), b.ci, b.co, b.rp || 'bar', !!b.hr]);
   if (me.P) { const now = new Set(d.book.map(b => b.id)); for (const [id, o] of was) if (!now.has(id)) d.book.push(o); }      // bookings are cancelled, never removed
   for (const b of d.book) {
     const o = was.get(b.id);
@@ -326,14 +350,13 @@ function guardPrice(me, old, d) {
     else {
       if (front) {
         if (b.hr) throw bad('Giá theo giờ tự tính theo thời gian ở. Hãy gửi chủ khách sạn duyệt nếu cần đổi', 403);
-        if (!why) throw bad('Nhập lý do đổi tiền phòng');
         if (b.total < Math.floor(base * (1 - lim / 100)) - 1) throw bad('Giảm quá mức cho phép, cần chủ khách sạn duyệt', 403);
       }
       b.bt = base; moved = true; log(!front && o.ask && mine && mine.k === 'ok' ? 'ok' : 'set', why, base);
     }
     if (b.hr && !b.pm) delete b.bt;
     // a request waits for the owner; it ends when the price, the dates or the rooms change
-    if (front && ask && (!o.ask || o.ask.id !== ask.id) && ID.test(ask.id || '')) { if (!txt(ask.n, 200)) throw bad('Nhập lý do đổi tiền phòng'); b.ask = { id: ask.id, t: when(ask.t), by, a: amount(ask.a, 0), n: txt(ask.n, 200) }; }
+    if (front && ask && (!o.ask || o.ask.id !== ask.id) && ID.test(ask.id || '')) { b.ask = { id: ask.id, t: when(ask.t), by, a: amount(ask.a, 0), n: txt(ask.n, 200), ...(Array.isArray(ask.rm) && ask.rm.length && ask.rm.length <= 50 ? { rm: cleanRooms(ask.rm) } : {}) }; }
     else if (!ask && o.ask) { delete b.ask; if (!front && near(b.total, was0)) log('no', why); }
     if (b.ask && (moved || b.ph === 'out' || b.st === 'x')) delete b.ask;
   }

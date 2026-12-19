@@ -340,21 +340,21 @@ test('minibar: housekeeping counts and front desk entries are never added up; ho
   assert.deepEqual(all.filter(r => viewFor(as(r), doc).data.t1.ev.some(e => e.q === 'chk' && e.u === 'xowner')), ['hk']);
 });
 
-test('room price: the front desk needs a reason, stops at the limit, and every change is recorded', async () => {
+test('room price: the front desk stops at the limit (a reason is optional), and every change is recorded', async () => {
   const mk = (id, x = {}) => ({ id, code: 'BK' + id, guest: 'Khach Mau', ci: '2026-12-21', co: '2026-12-23', ch: 'direct', rp: 'bar', st: 'ok', ph: '', total: 2000000, rooms: [{ t: 'r1', u: '101' }], svc: [], cost: [], pay: [], tax: { s: 5, incl: false }, ...x });
   let doc = { tenants: [{ id: 't1', org: 'o1' }], orgs: [], inv: [], users: [], data: { t1: { rooms: [{ id: 'r1', base: 1000000, units: ['101', '102'] }], book: [mk('b1')], cal: {}, guests: [], rs: {}, rp: [{ id: 'bar', adj: 0, add: 0 }, { id: 'nr', adj: -10, add: 0 }], tax: { svc: 5, vat: 8, vat2: 10, vatFrom: '2027-01-01', incl: false }, hr: { on: 1, b: 2, g: 15, p: { r1: [300000, 50000] } } } } };
   const as = role => ({ id: 'x' + role, name: 'N ' + role, role, t: 't1', org: role === 'owner' ? 'o1' : null });
   const act = async (role, f) => { const neu = structuredClone(viewFor(as(role), doc)); f(neu.data.t1.book[0], neu.data.t1); doc = await mergeFrom(as(role), doc, neu); return doc.data.t1.book[0]; };
   const set = (v, n) => b => { b.total = v; b.pm = true; b.pl = [{ id: 'p' + v, t: 1, by: 'forged', r: 'owner', k: 'ok', a: 5, z: 6, n }, ...(b.pl || [])]; };
   const last = k => viewFor(as(k), doc).data.t1.ev[0] || {};
-  await assert.rejects(act('front', b => { b.total = 1; b.pm = true; }), /lý do/); await assert.rejects(act('front', set(1700000, 'quen')), /quá mức/);
+  await assert.rejects(act('front', b => { b.total = 1; b.pm = true; }), /quá mức/); await assert.rejects(act('front', set(1700000, 'quen')), /quá mức/);
   let b = await act('front', b => { b.total = 1; }); assert.equal(b.total, 2000000);                                   // no flag, no reason: the price table wins
   b = await act('front', set(1850000, 'Khach <quen')); assert.equal(b.total, 1850000); assert.equal(b.bt, 2000000);
   assert.deepEqual([b.pl[0].by, b.pl[0].r, b.pl[0].k, b.pl[0].a, b.pl[0].z, b.pl[0].s], ['N front', 'front', 'set', 2000000, 1850000, 2000000]); assert.ok(Math.abs(Date.now() - b.pl[0].t) < 5000);
   assert.deepEqual([last('owner').k, last('owner').f, last('owner').z], ['px', 2000000, 1850000]);
   await assert.rejects(act('front', set(1700000, 'lan hai')), /quá mức/);                                              // 10% counts from the first price, not from the last one
   b = await act('front', b => { b.pl = []; b.bt = 1; b.tax = { s: 0, incl: true }; }); assert.equal(b.pl.length, 1); assert.equal(b.bt, 2000000); assert.equal(b.tax.s, 5);
-  b = await act('front', b => { b.co = '2026-12-25'; }).catch(e => e); assert.match(String(b), /lý do/);                 // longer stay at the old price
+  b = await act('front', b => { b.co = '2026-12-25'; }).catch(e => e); assert.match(String(b), /quá mức/);                 // longer stay at the old price
   b = await act('front', b => { b.co = '2026-12-25'; b.total = 3700000 + 278000; b.bt = 4300000; }).catch(e => e); assert.ok(b.total >= 3700000 || /lý do/.test(String(b)));
   // a request changes nothing until the owner answers
   doc.data.t1.book = [mk('b1')]; b = await act('front', b => { b.ask = { id: 'a1', t: 1, by: 'zz', a: 1200000, n: 'Doan 5 phong' }; }); assert.equal(b.total, 2000000); assert.equal(b.ask.by, 'N front'); assert.equal(last('owner').k, 'ask');
@@ -400,4 +400,28 @@ test('hotel roles: the owner names them and sets the rights; the server enforces
   for (const r of [{}, { admin: def.front }, { ...def, xquay1: { n: 'lễ tân', v: ['dash'], e: [] } }, { ...def, xquay1: { n: 'A', v: [], e: [] } }]) await assert.rejects(act('own', x => { x.roles = r; }));
   await assert.rejects(act('own', (x, n) => { n.users.find(u => u.id === 'u1').role = 'xkhong1'; }), /đang có tài khoản/); await assert.rejects(act('own', (x, n) => { n.users.find(u => u.id === 'u1').role = 'admin'; }));
   v = viewFor({ ...me('u1'), role: 'xkhong1' }, doc).data.t1; assert.deepEqual([v.book, v.guests, v.cash, v.ev], [[], [], [], []]);
+});
+
+test('rooms with their own dates, plan and price: list price per room, booking dates follow the rooms, checks on the values', async () => {
+  const { price } = await import('../src/price.mjs');
+  const d = { rooms: [{ id: 'r1', base: 1000000, units: ['101', '102'] }, { id: 'r2', base: 2000000, units: ['201'] }], rp: [{ id: 'bar', adj: 0, add: 0 }, { id: 'nr', adj: -10, add: 0 }], cal: {}, los: [] };
+  const b = { ci: '2026-12-21', co: '2026-12-23', rp: 'bar', ch: 'direct', rooms: [{ t: 'r1', ci: '2026-12-21', co: '2026-12-24', rp: 'nr', p: 1 }, { t: 'r2' }] };
+  assert.equal(price(d, b), 3 * 900000 + 2 * 2000000);                       // room 1: 3 nights on its own plan, typed price ignored; room 2 follows the booking
+  const mk = (rooms, x = {}) => ({ id: 'b1', code: 'BK1', guest: 'K', ci: '2026-12-21', co: '2026-12-23', ch: 'direct', rp: 'bar', st: 'ok', ph: '', total: 4000000, rooms, svc: [], cost: [], pay: [], tax: { s: 0, incl: false }, ...x });
+  let doc = { tenants: [{ id: 't1', org: 'o1' }], orgs: [], inv: [], users: [], data: { t1: { ...d, book: [mk([{ t: 'r1', u: '101' }, { t: 'r2', u: '201' }])], guests: [], rs: {}, tax: { svc: 0, vat: 0, vat2: 0, vatFrom: '9999-12-31' } } } };
+  const as = role => ({ id: 'x' + role, name: 'N ' + role, role, t: 't1', org: role === 'owner' ? 'o1' : null });
+  const act = async (role, f) => { const neu = structuredClone(viewFor(as(role), doc)); f(neu.data.t1.book[0]); doc = await mergeFrom(as(role), doc, neu); return doc.data.t1.book[0]; };
+  // the front desk keeps one room a night longer at the plan price: booking dates follow, the price follows the list
+  let x = await act('front', b => { b.rooms[0].ci = '2026-12-21'; b.rooms[0].co = '2026-12-24'; b.rooms[1].ci = '2026-12-21'; b.rooms[1].co = '2026-12-23'; b.total = 1; });
+  assert.deepEqual([x.ci, x.co, x.total], ['2026-12-21', '2026-12-24', 3 * 1000000 + 2 * 2000000]);
+  // a typed price for one room within the limit is kept and recorded; beyond it the owner decides
+  x = await act('front', b => { b.rooms[0].p = 950000; b.total = 3 * 950000 + 4000000; b.pm = true; b.pl = [{ id: 'pp1', t: Date.now(), k: 'set', n: '' }]; });
+  assert.equal(x.total, 6850000); assert.equal(x.pl[0].k, 'set'); assert.equal(x.rooms[0].p, 950000);
+  await assert.rejects(act('front', b => { b.rooms[0].p = 100000; b.total = 300000 + 4000000; b.pl = [{ id: 'pp2', k: 'set' }]; }), /quá mức/);
+  // bad values never get in
+  for (const f of [b => { b.rooms[0].co = '2026-12-20'; }, b => { b.rooms[0].p = -1; }, b => { b.rooms[0].ov = { x: 1 }; }, b => { b.rooms[0].rp = 'a b'; }])
+    await assert.rejects(act('owner', f));
+  // an approval request carries the rooms it asks for
+  x = await act('front', b => { b.ask = { id: 'ask1', t: Date.now(), a: 4300000, n: '', rm: [{ ...b.rooms[0], p: 100000 }, b.rooms[1]] }; });
+  assert.equal(x.ask.rm[0].p, 100000); assert.equal(x.total, 6850000);
 });
