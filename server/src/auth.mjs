@@ -202,7 +202,8 @@ function lockClosed(old, d) {
 export function owed(d, b) {
   const T = d.tax || { svc: 0, vat: 0, vat2: 0, vatFrom: '9999' }, q = b.tax || { s: T.svc, incl: T.incl }, s = q.s / 100, v = (b.co >= T.vatFrom ? T.vat2 : T.vat) / 100, k = q.incl ? 1 / ((1 + s) * (1 + v)) : 1;
   const ota = (b.col || ((d.ch || {})[b.ch] || {}).col || 'prop') === 'ota', sv = (b.svc || []).reduce((a, x) => a + x.p * x.q, 0);
-  const base = Math.round((ota ? sv : (+b.total || 0) + sv) * k), sc = Math.round(base * s), gross = base + sc + Math.round((base + sc) * v);
+  const tot = +b.total || 0, oa = b.ch === 'direct' ? tot : Math.min(tot, b.oa ?? tot);      // the OTA collects what it sold; nights or rooms added at the desk are the guest's
+  const base = Math.round((ota ? tot - oa + sv : tot + sv) * k), sc = Math.round(base * s), gross = base + sc + Math.round((base + sc) * v);
   return gross - (b.pay || []).reduce((a, p) => p.k === 'fee' || (ota && /^OTA/.test(p.m)) ? a : a + (p.k === 'ref' ? -p.a : p.a), 0);
 }
 function checkOuts(me, old, d) {
@@ -320,6 +321,10 @@ function guardPrice(me, old, d) {
   if (me.P) { const now = new Set(d.book.map(b => b.id)); for (const [id, o] of was) if (!now.has(id)) d.book.push(o); }      // bookings are cancelled, never removed
   for (const b of d.book) {
     const o = was.get(b.id);
+    // amount the OTA sold: set once; the front desk cannot change it, except a channel update that brings a new amount
+    { const v = Math.round(+b.oa), ok = b.oa != null && v >= 0 && v <= 1e11;
+      if (o && o.oa != null && front && !(ok && b.cxId && v === Math.round(+b.total))) b.oa = o.oa;
+      else if (ok) b.oa = front && o && o.oa == null ? Math.min(v, Math.round(+o.total) || 0) : v; else delete b.oa; }
     if (front) {
       if (o && o.ph === 'out' && b.ph === 'out') continue;
       for (const l of b.svc || []) if (!l.mb && (!(l.p >= 0) || !(l.q >= 0))) throw bad('Số lượng không hợp lệ');

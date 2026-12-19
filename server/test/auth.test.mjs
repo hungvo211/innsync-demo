@@ -425,3 +425,12 @@ test('rooms with their own dates, plan and price: list price per room, booking d
   x = await act('front', b => { b.ask = { id: 'ask1', t: Date.now(), a: 4300000, n: '', rm: [{ ...b.rooms[0], p: 100000 }, b.rooms[1]] }; });
   assert.equal(x.ask.rm[0].p, 100000); assert.equal(x.total, 6850000);
 });
+
+test('OTA collects what it sold; nights added at the desk are owed by the guest', async () => {
+  const { owed } = await import('../src/auth.mjs');
+  const d = { tax: { svc: 0, vat: 0, vat2: 0, vatFrom: '9999', incl: true }, ch: { agoda: { col: 'ota' }, booking: { col: 'prop' } } };
+  const b = { ch: 'agoda', total: 3000000, oa: 2000000, co: '2027-01-02', svc: [{ p: 100000, q: 1 }], pay: [{ k: 'pay', a: 400000, m: 'Tiền mặt' }, { k: 'pay', a: 1800000, m: 'OTA thu hộ' }] };
+  assert.equal(owed(d, b), 700000);
+  assert.equal(owed(d, { ...b, oa: undefined }), -300000);
+  assert.equal(owed(d, { ...b, ch: 'booking' }), 3100000 - 2200000);
+});
