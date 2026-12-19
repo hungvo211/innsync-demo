@@ -1971,5 +1971,9 @@
  "Chưa có món nào. Thêm món ở bên dưới.": "No items yet. Add one below.",
  "Chọn hạng phòng hoặc một phòng riêng, rồi thêm các món có sẵn trong phòng. Để 0 nếu phòng không có món đó.": "Choose a room type or a single room, then add the items kept in the room. Set 0 if the room does not have an item.",
  "Chọn ngày nhập, không sau hôm nay": "Choose the date received, not after today",
- "Ngày nhập": "Date received"
+ "Ngày nhập": "Date received",
+ "phòng có khách": "rooms occupied",
+ "Không có phòng chờ dọn": "No rooms waiting for cleaning",
+ "mỗi đêm phòng": "per room night",
+ "đặt phòng": "bookings"
 }
