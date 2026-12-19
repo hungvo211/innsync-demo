@@ -15,6 +15,8 @@ export function message(e, role, hotel, lang = 'vi') {
   const from = { hk: ['housekeeping', 'buồng phòng'], owner: ['the owner', 'chủ khách sạn'] }[e.r] || ['the front desk', 'lễ tân'], T = { msg: e.q === 'chk' ? (en ? `Please check the minibar in room ${m}` : `Nhờ kiểm minibar phòng ${m}`) : en ? `Room ${m}: new note from ${e.rn || from[0]}` : `Phòng ${m}: ghi chú mới từ ${e.rn || from[1]}`,
     ...Object.fromEntries([['px', 'Room price changed', 'Đổi tiền phòng'], ['ask', 'Price approval needed', 'Cần duyệt giá'], ['pok', 'New price approved', 'Đã duyệt giá'], ['pno', 'Price request declined', 'Không duyệt giá']].map(([k, a, b]) => [k, `${en ? a : b} ${e.c || ''}${e.k === 'pno' ? '' : `: ${num(e.f)} → ${num(e.z)}`}`])),
     chk: `${room} ${m}: ${en ? 'minibar checked' : 'đã kiểm minibar'}${e.x ? ', ' + e.x : en ? ', nothing used' : ', không dùng gì'}`, bn: en ? `Room ${m}: guest request updated` : `Phòng ${m}: ghi chú của khách vừa đổi` };
+  const S = { late: [`${e.by} has not clocked in`, `${e.by} chưa chấm công vào ca`], noout: [`${e.by} has not clocked out`, `${e.by} chưa chấm công ra ca`], early: [`${e.by} left the shift early`, `${e.by} ra ca sớm`], ho: [`${e.by} is handing the shift over to you`, `${e.by} giao ca cho bạn`], hok: [e.z ? `Shift handover: cash ${e.z > 0 ? 'over' : 'short'} ${Math.abs(e.z).toLocaleString('vi-VN')} VND` : 'Shift handed over', e.z ? `Giao ca: tiền mặt ${e.z > 0 ? 'thừa' : 'thiếu'} ${Math.abs(e.z).toLocaleString('vi-VN')}₫` : 'Đã giao ca'] };
+  if (S[e.k]) return { id: e.id, title: S[e.k][en ? 0 : 1], body: [e.k === 'hok' ? e.by : '', hotel].filter(Boolean).join(' · ') };
   const title = T[e.k] ? T[e.k] : e.k === 'rs' ? `${room} ${m}: ${ST[en ? 'en' : 'vi'][e.s] || ''}` : role === 'hk' ? (en ? `Room ${m} checked out, needs cleaning` : `Phòng ${m} đã trả, cần dọn`) : `${L[e.k] || 'Innsync'} ${e.c || ''}`.trim();
   return { id: e.id, title, body: [!['rs', 'msg', 'chk', 'bn'].includes(e.k) && role !== 'hk' && m ? room + ' ' + m : '', e.by, hotel].filter(Boolean).join(' · ') };
 }
@@ -65,7 +67,7 @@ export function makePush({ state, secret, contact, send }) {
         if (!add.length) continue;
         for (const u of after.users) {
           if (u.status === 'locked' || !hotelsOf(u, after).includes(t.id)) continue;
-          const me = resolve(u, after), mine = add.filter(e => wants(me, e)); if (!mine.length) continue;
+          const me = resolve(u, after), mine = add.filter(e => wants(me, e) && !['cin', 'cout'].includes(e.k)); if (!mine.length) continue;
           const msgs = mine.slice(0, 3).map(e => lang => message(e, me.role, t.name, lang));
           if (mine.length > 3) msgs[2] = lang => ({ id: mine[2].id, title: lang === 'en' ? `${mine.length - 2} more notifications` : `${mine.length - 2} thông báo khác`, body: t.name });
           jobs.push([u.id, msgs]);

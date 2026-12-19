@@ -5,7 +5,8 @@ import { randomUUID } from 'node:crypto';
 import { makeSealer, sha256, safeEqual } from './crypto.mjs';
 import { backupIndex, checkCode, newBackup, newSecret, uri } from './totp.mjs';
 import { DPA_V, blank, keepCtr, needDpa, orgOf, parties, render, sign } from './dpa.mjs';
-import { checkHash, makeSessions, mayLogin, mayReset2fa, mergeFrom, needs2fa, preHash, uses2fa, viewFor, wrapHash } from './auth.mjs';
+import { attOn, clockOp, clockView, lateChecks, makeClock, openRec, shiftAt, nextShift, shiftRole } from './staff.mjs';
+import { hotelsOf, resolve, checkHash, makeSessions, mayLogin, mayReset2fa, mergeFrom, needs2fa, preHash, uses2fa, viewFor, wrapHash } from './auth.mjs';
 import { histApi } from './hist.mjs';
 import { chatApi, guestApi, LATE_MIN, tidy } from './chat.mjs';
 import { plansOf, PROMO, signUp, signupOpen, subApi, TOS } from './plans.mjs';
@@ -49,7 +50,25 @@ export function createApp({ store, service, config, state }) {
   const leadIp = limiter(5, 3600_000), leadAll = limiter(200, 86400_000);
   const suTry = limiter(20, 3600_000), suIp = limiter(3, 86400_000), suAll = limiter(30, 86400_000);     // sign-up: attempts per address, then accounts per address and in total
   const tryCode = limiter(10, 900_000), used = new Map(), pending = new Map();      // used: last accepted time step per account
-  const sealer = makeSealer(config.dataKey), sessions = makeSessions(config.dataKey);
+  const sealer = makeSealer(config.dataKey), sessions = makeSessions(config.dataKey), clock = makeClock(config.dataKey);
+  // how long one sign-in lasts: owners and office roles stay signed in (90 days, renewed while used); front desk and housekeeping 12 hours,
+  // or until the end of their shift when the hotel uses the time clock
+  const bound = (u, doc) => { const m = resolve(u, doc); return shiftRole(m) ? (attOn(doc, u.t) ? 'clock' : 'shift') : null; };
+  const mint = (u, doc) => { const b = bound(u, doc), now = Date.now(); if (b === 'clock') { const w = shiftAt(doc.data[u.t], u.id, now); return sessions.cookie(u, w ? Math.min(w.z, now + 16 * 3600e3) : now + 60e3); } return sessions.cookie(u, now + (b ? 12 * 3600e3 : 90 * 864e5)); };
+  const vnT = t => new Date(t + 7 * 3600e3).toISOString().replace(/^(\d{4})-(\d\d)-(\d\d)T(\d\d:\d\d).*/, '$4 $3/$2');
+  const offShift = (u, doc) => { if (bound(u, doc) !== 'clock' || shiftAt(doc.data[u.t], u.id, Date.now())) return null; const n = nextShift(doc.data[u.t], u.id, Date.now()); return `Ngoài giờ ca của bạn. ${n ? `Ca tới: ${n.n} lúc ${vnT(n.s)}.` : 'Bạn chưa được xếp ca, hãy hỏi chủ khách sạn.'}`; };
+  // once a minute: late arrivals and forgotten clock-outs go to the owner's notifications
+  const lateT = setInterval(async () => {
+    try {
+      for (let i = 0; i < 3; i++) {
+        const { v, doc } = await load(); if (!doc || !doc.tenants || !doc.tenants.some(t => attOn(doc, t.id))) return;
+        const E = lateChecks(doc); if (!E.length) return;
+        const before = { tenants: doc.tenants, data: Object.fromEntries(doc.tenants.map(t => [t.id, { ev: [...((doc.data[t.id] || {}).ev || [])] }])) };
+        for (const [t, e] of E) { const d = doc.data[t]; d.ev = [{ id: randomUUID().replace(/-/g, '').slice(0, 12), t: Date.now(), r: 'front', ...e }, ...(d.ev || [])].slice(0, 200); }
+        if ((await state.put(v, JSON.stringify(doc))).ok) { if (push) push.changed(before, doc).catch(() => {}); return; }
+      }
+    } catch (e) { console.error('clock check failed:', e.message); }
+  }, 60_000); lateT.unref();
   const push = state && state.subs ? makePush({ state, secret: config.dataKey, contact: /^https:/.test(config.publicUrl || '') ? config.publicUrl : 'https://innsync.vn', send: config.pushSend }) : null;
   const load = async () => { const cur = await state.get(); return { v: cur.v, doc: cur.doc ? JSON.parse(cur.doc) : null }; };
   // change one account in the newest document, retrying when someone saved in between; fn returns false to stop
@@ -98,6 +117,7 @@ export function createApp({ store, service, config, state }) {
       tryIp.undo(ip); tryUser.undo(ip + '|' + un);
       if (u.status === 'locked') return send(res, 403, { error: 'Tài khoản đang bị khóa. Liên hệ quản trị viên Innsync.' });
       if (!mayLogin(u)) return send(res, 403, { error: 'Vai trò này chưa được mở trên hệ thống thật.' });
+      { const off = offShift(u, doc); if (off) return send(res, 403, { error: off }); }
       if (u.tf && !uses2fa(u)) await editUser(u.id, x => { if (!x.tf) return false; delete x.tf; });   // set up before 19/12/2026: no longer asked
       else if (u.tf && !sessions.trusted(req, u)) {
         if (!b.code) return send(res, 200, { step: 'code' });
@@ -105,9 +125,9 @@ export function createApp({ store, service, config, state }) {
         const pass = await passCode(u, String(b.code).slice(0, 20));
         console.log(`login code ${pass ? 'ok' : 'failed'} ${u.un} from ${ip}`);
         if (!pass) return send(res, 401, { step: 'code', error: 'Mã không đúng hoặc đã dùng. Hãy chờ mã mới rồi thử lại.' });
-        return send(res, 200, { ok: true }, { 'Set-Cookie': b.trust === true ? [sessions.cookie(u), sessions.trust(u)] : sessions.cookie(u) });
+        return send(res, 200, { ok: true }, { 'Set-Cookie': b.trust === true ? [mint(u, doc), sessions.trust(u)] : mint(u, doc) });
       }
-      return send(res, 200, { ok: true }, { 'Set-Cookie': sessions.cookie(u) });
+      return send(res, 200, { ok: true }, { 'Set-Cookie': mint(u, doc) });
     }
     if (path === '/api/signup') {                                          // hotels create their own account and first property
       const { doc } = await load();
@@ -119,9 +139,15 @@ export function createApp({ store, service, config, state }) {
       for (let i = 0; i < 6; i++) {
         const { v, doc } = await load(), u = await signUp(doc, b);
         if (i === 0 && (!suIp(ip) || !suAll('all'))) return send(res, 429, { error: 'Hôm nay đã có quá nhiều đăng ký. Vui lòng thử lại ngày mai hoặc gọi 0909 598 007' });
-        if ((await state.put(v, JSON.stringify(doc))).ok) { console.log(`signup ${u.un} from ${ip}`); return send(res, 200, { ok: true }, { 'Set-Cookie': sessions.cookie(u) }); }
+        if ((await state.put(v, JSON.stringify(doc))).ok) { console.log(`signup ${u.un} from ${ip}`); return send(res, 200, { ok: true }, { 'Set-Cookie': mint(u, doc) }); }
       }
       return send(res, 409, { error: 'Dữ liệu vừa thay đổi, hãy thử lại' });
+    }
+    if (path === '/api/clock' && method === 'GET' && url.searchParams.get('op') === 'qr') {   // the hotel's clock screen: no account needed on that device
+      const { doc } = await load(); let t = clock.kiosk(req, doc);
+      if (!t) { const u = sessions.user(req, doc), q = url.searchParams.get('t'); if (u && u.role === 'owner' && hotelsOf(u, doc).includes(q)) t = q; }
+      if (!t) return send(res, 401, { error: 'Máy này chưa được đăng ký làm máy chấm công' });
+      const n = doc.tenants.find(x => x.id === t); return send(res, 200, { ...clock.now(t), t, name: n ? n.name : '' });
     }
     const cur = await load(), me = sessions.user(req, cur.doc);
     if (!me) return send(res, 401, { login: true, su: signupOpen(cur.doc) });
@@ -143,7 +169,7 @@ export function createApp({ store, service, config, state }) {
         const bk = newBackup(me.id), u = await editUser(me.id, x => { if (x.tf) return false; x.tf = { s: sealer.seal(p.s), b: bk.hashes, at: Date.now() }; });
         if (!u) return send(res, 400, { error: 'Xác thực hai lớp đã bật' });
         used.set(me.id, step); pending.delete(me.id); console.log(`2fa on ${me.un}`);
-        return send(res, 200, { codes: bk.codes }, { 'Set-Cookie': sessions.cookie(u) });
+        return send(res, 200, { codes: bk.codes }, { 'Set-Cookie': mint(u, cur.doc) });
       }
       if (b.op === 'codes' || b.op === 'off') {
         if (!me.tf) return send(res, 400, { error: 'Xác thực hai lớp chưa bật' });
@@ -153,7 +179,7 @@ export function createApp({ store, service, config, state }) {
         const bk = newBackup(me.id), u = await editUser(me.id, x => { if (!x.tf) return false; if (b.op === 'off') delete x.tf; else x.tf.b = bk.hashes; });
         if (!u) return send(res, 400, { error: 'Xác thực hai lớp chưa bật' });
         console.log(`2fa ${b.op} ${me.un}`);
-        return send(res, 200, b.op === 'off' ? { ok: true } : { codes: bk.codes }, { 'Set-Cookie': sessions.cookie(u) });
+        return send(res, 200, b.op === 'off' ? { ok: true } : { codes: bk.codes }, { 'Set-Cookie': mint(u, cur.doc) });
       }
       if (b.op === 'reset') {
         if (needs2fa(me, cur.doc) && !me.tf) return send(res, 403, { setup2: true });
@@ -179,7 +205,40 @@ export function createApp({ store, service, config, state }) {
       }
       return send(res, 409, { error: 'Dữ liệu vừa thay đổi, hãy thử lại' });
     }
+    if (path === '/api/clock') {                                         // time clock, handover, clock screen registration
+      const mr = resolve(me, cur.doc);
+      if (method === 'GET') {
+        if (!shiftRole(mr) || !attOn(cur.doc, me.t)) return send(res, 200, { off: true });
+        const d = cur.doc.data[me.t], now = Date.now(), on = u => (d.tc || []).some(r => r.u === u.id && r.in && !r.out && now - r.in < 72e6);
+        return send(res, 200, { ...clockView(cur.doc, me), ho: (d.ho || []).filter(h => (h.from === me.id || h.to === me.id) && h.st === 'sent'), peers: cur.doc.users.filter(u => u.id !== me.id && u.t === me.t && u.status !== 'locked' && on(u)).map(u => ({ id: u.id, n: u.name, r: resolve(u, cur.doc).role })) });
+      }
+      if (method !== 'POST') return send(res, 405, { error: 'method not allowed' });
+      const b = await readJson(req, 4096);
+      if (b.op === 'kiosk' || b.op === 'kclear') {
+        if (me.role !== 'owner' || !hotelsOf(me, cur.doc).includes(b.t)) return send(res, 403, { error: 'Chỉ chủ khách sạn đăng ký được máy chấm công' });
+        for (let i = 0; i < 6; i++) {
+          const { v, doc } = i ? await load() : cur, d = doc.data[b.t], a = d.att = { ...(d.att || {}) }, k = randomUUID().replace(/-/g, '').slice(0, 16);
+          a.k = b.op === 'kclear' ? [] : [...(a.k || []), { id: k, t: Date.now(), by: me.name }].slice(-20);
+          if ((await state.put(v, JSON.stringify(doc))).ok) return send(res, 200, { ok: true }, b.op === 'kiosk' ? { 'Set-Cookie': clock.kioskCookie(b.t, k) } : {});
+        }
+        return send(res, 409, { error: 'Dữ liệu vừa thay đổi, hãy thử lại' });
+      }
+      if (!allow('clock|' + me.id)) return send(res, 429, { error: 'too many requests' });
+      for (let i = 0; i < 6; i++) {
+        const { v, doc } = i ? await load() : cur, u = doc.users.find(x => x.id === me.id); if (!u) return send(res, 401, { login: true });
+        const d = doc.data[u.t] || {}, before = { tenants: doc.tenants, data: { [u.t]: { ev: [...(d.ev || [])] } } };
+        const r = clockOp(doc, resolve(u, doc), b, clock);
+        if (r.already) return send(res, 200, { ok: true });
+        if ((await state.put(v, JSON.stringify(doc))).ok) { if (push) push.changed(before, doc).catch(() => {}); return send(res, 200, r, { 'Set-Cookie': r.bye ? sessions.clear : mint(u, doc) }); }
+      }
+      return send(res, 409, { error: 'Dữ liệu vừa thay đổi, hãy thử lại' });
+    }
     if (needDpa(me, cur.doc)) return send(res, 403, { dpa: true, owner: me.role === 'owner', error: 'Cần đồng ý thỏa thuận xử lý dữ liệu' });
+    if (bound(me, cur.doc) === 'clock') {                                 // outside the shift, or not clocked in yet
+      const d = cur.doc.data[me.t], w = shiftAt(d, me.id, Date.now());
+      if (!w) return send(res, 401, { login: true, off: true, error: offShift(me, cur.doc) }, { 'Set-Cookie': sessions.clear });
+      const r = openRec(d, me.id, w); if (!r || r.out) return send(res, 403, { clock: true, ...clockView(cur.doc, me) });
+    }
     if (path === '/api/password' && method === 'POST') {
       const b = await readJson(req, 4096), pw = String(b.new || '');
       if (!tryUser(clientIp(req) + '|pw|' + me.id)) return send(res, 429, { error: 'Nhập sai nhiều lần. Vui lòng thử lại sau 5 phút.' });
@@ -187,7 +246,7 @@ export function createApp({ store, service, config, state }) {
       if (pw.length < 8 || pw === b.old) return send(res, 400, { error: 'Mật khẩu mới tối thiểu 8 ký tự và phải khác mật khẩu cũ' });
       me.ph = await wrapHash(preHash(me.id, pw)); delete me.must;
       const r = await state.put(cur.v, JSON.stringify(cur.doc));
-      return r.ok ? send(res, 200, { v: r.v }, { 'Set-Cookie': sessions.cookie(me) }) : send(res, 409, { error: 'Dữ liệu vừa thay đổi, hãy thử lại' });
+      return r.ok ? send(res, 200, { v: r.v }, { 'Set-Cookie': mint(me, cur.doc) }) : send(res, 409, { error: 'Dữ liệu vừa thay đổi, hãy thử lại' });
     }
     if (path === '/api/leads' && state.leads) {
       if (me.role !== 'admin') return send(res, 403, { error: 'forbidden' });
@@ -238,7 +297,8 @@ export function createApp({ store, service, config, state }) {
     if (method === 'GET') {
       const want = url.searchParams.get('v');
       if (want !== null && Number(want) === cur.v) return send(res, 200, { v: cur.v, same: true });
-      return send(res, 200, { v: cur.v, me: me.id, doc: viewFor(me, cur.doc) });
+      const ex = sessions.exp(req), renew = !bound(me, cur.doc) && ex && ex - Date.now() < 60 * 864e5;   // owners stay signed in while they use the app
+      return send(res, 200, { v: cur.v, me: me.id, doc: viewFor(me, cur.doc) }, renew ? { 'Set-Cookie': mint(me, cur.doc) } : {});
     }
     if (method !== 'PUT') return send(res, 405, { error: 'method not allowed' });
     if (me.must) return send(res, 403, { error: 'Hãy đổi mật khẩu ban đầu trước' });
@@ -293,7 +353,7 @@ export function createApp({ store, service, config, state }) {
       }
 
       // --- real accounts: server-side login, no site password ---
-      const auth = (path in STATIC || /^\/api\/(state|login|logout|password|push|leads|hist|chat|signup|sub|2fa|dpa)$/.test(path)) && await authMode();
+      const auth = (path in STATIC || /^\/api\/(state|login|logout|password|push|leads|hist|chat|signup|sub|2fa|dpa|clock)$/.test(path)) && await authMode();
       if (auth && path.startsWith('/api/')) return await authApi(req, res, path, method, url);
 
       // --- web app + shared state (demo accounts only: gated by SITE_PASSWORD) ---

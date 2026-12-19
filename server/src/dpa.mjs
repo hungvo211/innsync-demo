@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { TOS } from './plans.mjs';
 
-export const DPA_V = '2026-12-19';
+export const DPA_V = '2026-12-19.2';
 const TPL = {}, tpl = v => (TPL[v] ??= readFileSync(new URL(`./legal/dpa-${v}.vi.html`, import.meta.url), 'utf8'));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const txt = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
