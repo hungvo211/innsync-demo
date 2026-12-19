@@ -1967,5 +1967,9 @@
  "đã có khách khác trong ngày thêm": "is taken on the added dates",
  "Còn lại khách trả tại quầy": "Left for the guest to pay at the desk",
  "OTA thu hộ (": "Collected by the OTA (",
- "Tiền phòng thêm": "Extra room nights"
+ "Tiền phòng thêm": "Extra room nights",
+ "Chưa có món nào. Thêm món ở bên dưới.": "No items yet. Add one below.",
+ "Chọn hạng phòng hoặc một phòng riêng, rồi thêm các món có sẵn trong phòng. Để 0 nếu phòng không có món đó.": "Choose a room type or a single room, then add the items kept in the room. Set 0 if the room does not have an item.",
+ "Chọn ngày nhập, không sau hôm nay": "Choose the date received, not after today",
+ "Ngày nhập": "Date received"
 }
