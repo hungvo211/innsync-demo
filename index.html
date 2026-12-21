@@ -705,7 +705,8 @@ function vCtr(o,adm){const C=o.ctr||[],cur=C.some(c=>c.k=='dpa'&&c.v==DPA_V);ret
 ${cur?'':adm?`<p class="stm" style="margin:10px 0 0">Chưa ký thỏa thuận xử lý dữ liệu phiên bản ${DPA_V}.</p>`:`<div class="note" style="margin-top:10px">Bạn chưa ký thỏa thuận xử lý dữ liệu phiên bản hiện tại.</div><button class="btn p" style="margin-top:10px" onclick="dpaOpen()">Xem và ký</button>`}</div>`}
 const DPA_V='2026-12-19.2';
 // ===== Shifts, time clock and handover. Front desk and housekeeping clock in with the code on the hotel's clock screen =====
-const idleU=()=>{try{const u=(S.users||[]).find(x=>x.id==S.cur);if(!u||!isStf(u))return false;const k=rlK(u);return (k=='front'&&!rlOf(u).m)||k=='hk'}catch(e){return true}};
+// a function declaration, because the start-up idle check runs before this line
+function idleU(){try{const u=(S.users||[]).find(x=>x.id==S.cur);if(!u||!isStf(u))return false;const k=rlK(u);return (k=='front'&&!rlOf(u).m)||k=='hk'}catch(e){const u=(S.users||[]).find(x=>x.id==S.cur);return !!u&&(u.role=='front'||u.role=='hk')}}
 const ATTD={on:0,pre:15,post:60,sh:[{id:'sa',n:'Ca sáng',s:'06:00',e:'14:00'},{id:'ch',n:'Ca chiều',s:'14:00',e:'22:00'},{id:'de',n:'Ca đêm',s:'22:00',e:'06:00'}],k:[]};
 const attG=()=>({...ATTD,...(T.att||{})}),hm=t=>new Date(t).toTimeString().slice(0,5),stfL=()=>S.users.filter(u=>u.t==tid&&u.status!='locked'&&isStf(u)&&((rlK(u)=='front'&&!rlOf(u).m)||rlK(u)=='hk'));
 const shN=id=>(attG().sh.find(x=>x.id==id)||{}).n||'',shT=x=>`${x.s}–${x.e}`,mm=v=>+v.slice(0,2)*60+ +v.slice(3),shLen=x=>((mm(x.e)-mm(x.s)+1440)%1440||1440)/60;
@@ -2744,7 +2745,8 @@ function vCtr(o,adm){const C=o.ctr||[],cur=C.some(c=>c.k=='dpa'&&c.v==DPA_V);ret
 ${cur?'':adm?`<p class="stm" style="margin:10px 0 0">Data processing agreement not signed, version ${DPA_V}.</p>`:`<div class="note" style="margin-top:10px">You have not signed the current data processing agreement.</div><button class="btn p" style="margin-top:10px" onclick="dpaOpen()">Read and sign</button>`}</div>`}
 const DPA_V='2026-12-19.2';
 // ===== Shifts, time clock and handover. Front desk and housekeeping clock in with the code on the hotel's clock screen =====
-const idleU=()=>{try{const u=(S.users||[]).find(x=>x.id==S.cur);if(!u||!isStf(u))return false;const k=rlK(u);return (k=='front'&&!rlOf(u).m)||k=='hk'}catch(e){return true}};
+// a function declaration, because the start-up idle check runs before this line
+function idleU(){try{const u=(S.users||[]).find(x=>x.id==S.cur);if(!u||!isStf(u))return false;const k=rlK(u);return (k=='front'&&!rlOf(u).m)||k=='hk'}catch(e){const u=(S.users||[]).find(x=>x.id==S.cur);return !!u&&(u.role=='front'||u.role=='hk')}}
 const ATTD={on:0,pre:15,post:60,sh:[{id:'sa',n:'Morning',s:'06:00',e:'14:00'},{id:'ch',n:'Afternoon',s:'14:00',e:'22:00'},{id:'de',n:'Night',s:'22:00',e:'06:00'}],k:[]};
 const attG=()=>({...ATTD,...(T.att||{})}),hm=t=>new Date(t).toTimeString().slice(0,5),stfL=()=>S.users.filter(u=>u.t==tid&&u.status!='locked'&&isStf(u)&&((rlK(u)=='front'&&!rlOf(u).m)||rlK(u)=='hk'));
 const shN=id=>(attG().sh.find(x=>x.id==id)||{}).n||'',shT=x=>`${x.s}–${x.e}`,mm=v=>+v.slice(0,2)*60+ +v.slice(3),shLen=x=>((mm(x.e)-mm(x.s)+1440)%1440||1440)/60;
