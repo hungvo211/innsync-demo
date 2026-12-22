@@ -33,6 +33,7 @@ export function openStore(path = ':memory:', dataKey = '') {
     tenantByProperty: pid => q('SELECT * FROM tenants WHERE channex_property_id=?').get(pid),
     allTenants: () => q('SELECT * FROM tenants WHERE channex_property_id IS NOT NULL').all(),
     createTenant: t => q('INSERT INTO tenants(id,name,token_hash,channex_property_id,currency,created_at) VALUES(?,?,?,?,?,?)').run(t.id, t.name, t.tokenHash, t.propertyId, t.currency || 'VND', now()),
+    setToken: (id, hash) => q('UPDATE tenants SET token_hash=? WHERE id=?').run(hash, id),
     setProperty: (id, pid) => q('UPDATE tenants SET channex_property_id=? WHERE id=?').run(pid, id),
     touch: (id, col) => q(`UPDATE tenants SET ${col === 'push' ? 'last_push_at' : 'last_pull_at'}=? WHERE id=?`).run(now(), id),
     setMap: (tid, kind, cmsId, channexId) => q('INSERT INTO maps(tenant_id,kind,cms_id,channex_id) VALUES(?,?,?,?) ON CONFLICT(tenant_id,kind,cms_id) DO UPDATE SET channex_id=excluded.channex_id').run(tid, kind, cmsId, channexId),

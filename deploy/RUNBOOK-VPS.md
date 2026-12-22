@@ -103,3 +103,20 @@ Không cần cấu hình thêm: khóa gửi được tạo từ `DATA_KEY` (đ�
 
 ## 12. Bí mật
 Không gửi `.env`, `SITE_PASSWORD`, `DATA_KEY`, `BACKUP_PASSPHRASE`, mật khẩu root hay khóa riêng cho bất kỳ ai, kể cả trong chat. Khi cần hỗ trợ, dán log đã xóa các giá trị bí mật.
+
+## 13. Bật Channex (kênh OTA)
+Máy chủ đã có sẵn mọi thứ: chỉ cần khóa API. Khi chưa có khóa, các chức năng Channex tự tắt.
+1. Bản thử (staging): đăng ký tài khoản tại https://staging.channex.io, vào Profile → API Keys, tạo khóa.
+2. Trên máy chủ, tự sửa `.env` (không gửi khóa vào chat):
+   ```
+   cd /opt/innsync/deploy
+   nano .env      # CHANNEX_API_KEY=<khóa>, CHANNEX_BASE=https://staging.channex.io/api/v1
+   docker compose up -d app
+   docker compose logs app | grep "Channex"   # phải thấy: Channex https://staging.channex.io/api/v1
+   ```
+   `WEBHOOK_SECRET` và `PUBLIC_URL` đã có sẵn (do `gen-env.sh` tạo và docker-compose đặt). Thiếu `WEBHOOK_SECRET` thì chạy `openssl rand -hex 24` và thêm vào `.env`.
+3. Đăng nhập app bằng tài khoản Quản trị SaaS → Khách hàng → chọn khách sạn → "Kết nối Channex". Innsync tạo khách sạn, hạng phòng, gói giá trên Channex, đăng ký webhook, rồi gửi 500 ngày tồn kho và giá. Khách sạn đã có trên Channex thì dán mã khách sạn (property ID) trước khi bấm.
+4. Trong Channex: nối từng kênh OTA (Booking.com, Agoda, Expedia…) với khách sạn và ánh xạ phòng, gói giá của kênh vào hạng phòng, gói giá Innsync vừa tạo.
+5. Từ đó máy chủ tự làm mỗi phút: nhận đặt phòng (lưu trước rồi mới xác nhận với Channex, vì Channex xóa thông tin liên lạc của khách sau khi xác nhận), đưa vào dữ liệu khách sạn, rồi chỉ gửi những ngày có thay đổi về tồn kho, giá, điều kiện bán. Đồng bộ đầy đủ tự chạy tối đa một lần mỗi 24 giờ, khoảng 1–5 giờ sáng.
+6. Chạy thử đủ 14 bài kiểm tra chứng nhận PMS của Channex trên staging, nộp kết quả, rồi họp duyệt. Đạt thì Channex cấp khóa production: đổi `CHANNEX_API_KEY` và `CHANNEX_BASE=https://app.channex.io/api/v1`, chạy lại `docker compose up -d app`, rồi bấm "Kết nối Channex" lại cho từng khách sạn (khách sạn production là bản mới, khác staging).
+7. Theo dõi: `docker compose logs app | grep -i channex`. Đặt phòng không ghép được hạng phòng hiện ở "cần xử lý tay" trong trang khách sạn của Quản trị SaaS.

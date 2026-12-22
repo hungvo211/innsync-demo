@@ -6,6 +6,8 @@ import { makeSealer, sha256, safeEqual } from './crypto.mjs';
 import { backupIndex, checkCode, newBackup, newSecret, uri } from './totp.mjs';
 import { DPA_V, blank, keepCtr, needDpa, orgOf, parties, render, sign } from './dpa.mjs';
 import { otaChecks } from './recon.mjs';
+import { makeCxSync } from './cxsync.mjs';
+import { newToken } from './crypto.mjs';
 import { newKey, record as bankRecord, verify as bankVerify } from './sepay.mjs';
 import { attOn, clockOp, clockView, lateChecks, makeClock, openRec, shiftAt, nextShift, shiftRole } from './staff.mjs';
 import { hotelsOf, resolve, checkHash, makeSessions, mayLogin, mayReset2fa, mergeFrom, needs2fa, preHash, uses2fa, viewFor, wrapHash } from './auth.mjs';
@@ -52,7 +54,7 @@ function limiter(max, windowMs) {
 
 const validState = ({ v, doc: d }) => Number.isInteger(v) && v >= 0 && !!d && typeof d === 'object' && Array.isArray(d.users) && Array.isArray(d.tenants) && !!d.data && typeof d.data === 'object';
 
-export function createApp({ store, service, config, state }) {
+export function createApp({ store, service, config, state, client = null }) {
   const allow = limiter(240, 60_000), sepayIp = limiter(120, 60_000);
   const badGate = limiter(10, 60_000);
   const tryIp = limiter(20, 300_000), tryUser = limiter(10, 300_000);
@@ -68,6 +70,9 @@ export function createApp({ store, service, config, state }) {
   const vnT = t => new Date(t + 7 * 3600e3).toISOString().replace(/^(\d{4})-(\d\d)-(\d\d)T(\d\d:\d\d).*/, '$4 $3/$2');
   const offShift = (u, doc) => { if (bound(u, doc) !== 'clock' || shiftAt(doc.data[u.t], u.id, Date.now())) return null; const n = nextShift(doc.data[u.t], u.id, Date.now()); return `Ngoài giờ ca của bạn. ${n ? `Ca tới: ${n.n} lúc ${vnT(n.s)}.` : 'Bạn chưa được xếp ca, hãy hỏi chủ khách sạn.'}`; };
   // once a minute: late arrivals and forgotten clock-outs go to the owner's notifications
+  // Channex: bookings into the hotels' data and only changed availability, rates and restrictions out, every minute (server side)
+  const cx = service && client && state ? makeCxSync({ state, store, service, client, config, push }) : null;
+  if (cx) { const cxT = setInterval(() => cx.tick().catch(e => console.error('channex tick:', e.message)), 60_000); cxT.unref(); }
   let tick = 0;
   const lateT = setInterval(async () => {
     try {
@@ -279,6 +284,44 @@ export function createApp({ store, service, config, state }) {
       }
       return send(res, 409, { error: 'Dữ liệu vừa thay đổi, hãy thử lại' });
     }
+    if (path === '/api/cx') {                                            // Channex: status, link (Innsync admin), sync now
+      if (method !== 'POST') return send(res, 405, { error: 'method not allowed' });
+      const b = await readJson(req, 2048), mr = resolve(me, cur.doc), t = String(b.t || ''), d = cur.doc.data[t];
+      const admin = me.role === 'admin', mine = admin || hotelsOf(me, cur.doc).includes(t);
+      if (!d || !mine || !(admin || me.role === 'owner' || (mr.P && mr.P.includes('chan')))) return send(res, 403, { error: 'Bạn không có quyền' });
+      const base = client ? client.base : '', server = { on: !!cx, prod: /\/\/app\.channex\.io/.test(base), base, webhook: !!(config.publicUrl && config.webhookSecret) };
+      const tenant = d.cx && d.cx.token ? store.tenantByToken(sha256(d.cx.token)) : null;
+      if (b.op === 'status') {
+        const m = tenant ? store.maps(tenant.id) : null, c = tenant ? store.counts(tenant.id) : null;
+        const pend = admin && tenant ? store.pending(tenant.id, 50).filter(p => (p.problems || []).length).map(p => ({ id: p.revisionId, at: p.receivedAt, status: p.status, ota: p.booking && p.booking.ota, guest: p.booking && p.booking.guest, problems: p.problems })) : [];
+        return send(res, 200, { server, linked: !!(tenant && tenant.channex_property_id), pid: admin && tenant ? tenant.channex_property_id : undefined, rooms: m ? Object.keys(m.room).length : 0, plans: m ? Object.keys(m.plan).length : 0, counts: c, last: cx ? cx.status(t) : null, lastPush: tenant && tenant.last_push_at, lastPull: tenant && tenant.last_pull_at, problems: pend });
+      }
+      if (b.op === 'sync') { if (!cx || !tenant) return send(res, 409, { error: 'Khách sạn chưa kết nối Channex' }); return send(res, 200, await cx.syncOne(t, b.full && admin ? 'full' : true)); }
+      if (!admin) return send(res, 403, { error: 'Chỉ Quản trị Innsync làm được việc này' });
+      if (b.op === 'skip') { if (!tenant) return send(res, 409, { error: 'Chưa kết nối' }); return send(res, 200, { ok: store.markApplied(tenant.id, String(b.id || '')) > 0 }); }
+      if (b.op === 'link' || b.op === 'unlink') {
+        if (b.op === 'link' && !cx) return send(res, 503, { error: 'Máy chủ chưa có khóa API Channex (CHANNEX_API_KEY)' });
+        const tn = cur.doc.tenants.find(x => x.id === t), org = (cur.doc.orgs || []).find(o => o.id === (tn && tn.org)) || {};
+        let token = null;
+        if (b.op === 'link') {
+          const rooms = (d.rooms || []).map(r => ({ id: r.id, title: String(r.name).slice(0, 60), count: r.total || (r.units || []).length || 1, adults: r.ad || r.adults || 2, base: r.base }));
+          const plans = (d.rp || []).filter(p => p.on).map(p => ({ id: p.id, title: String(p.name || p.id).slice(0, 40), adj: p.adj || 0, add: p.add || 0 }));
+          const pid = /^[0-9a-f-]{36}$/i.test(b.pid || '') ? b.pid : undefined;
+          const r = await service.linkTenant({ id: t, name: String(tn ? tn.name : t).slice(0, 80), currency: 'VND', email: org.email || undefined, rooms, plans: plans.length ? plans : [{ id: 'bar', title: 'Giá linh hoạt' }], channexPropertyId: pid });
+          if (r.status !== 200) return send(res, r.status, { error: r.error });
+          token = r.token; if (!token && !(d.cx && d.cx.token && store.tenantByToken(sha256(d.cx.token)))) { token = newToken(); store.setToken(t, sha256(token)); }
+          var out = { ok: true, pid: r.channexPropertyId, webhook: r.webhook, mappings: r.mappings };
+        }
+        for (let i = 0; i < 6; i++) {
+          const { v, doc } = i ? await load() : cur, dd = doc.data[t];
+          if (b.op === 'unlink') { if (dd.cx) dd.cx = { ...dd.cx, token: '', url: '' }; }
+          else dd.cx = { ...(dd.cx || {}), url: '', token: token || dd.cx.token, auto: true, srv: 1, at: Date.now() };
+          if ((await state.put(v, JSON.stringify(doc))).ok) { if (b.op === 'link') cx.syncOne(t, 'full').catch(() => {}); return send(res, 200, b.op === 'link' ? out : { ok: true }); }
+        }
+        return send(res, 409, { error: 'Dữ liệu vừa thay đổi, hãy thử lại' });
+      }
+      return send(res, 400, { error: 'unknown op' });
+    }
     if (path === '/api/sepay') {                                         // the owner creates or removes the hotel's SePay key
       if (method !== 'POST') return send(res, 405, { error: 'method not allowed' });
       const b = await readJson(req, 1024);
@@ -410,7 +453,7 @@ export function createApp({ store, service, config, state }) {
       }
 
       // --- real accounts: server-side login, no site password ---
-      const auth = (path in STATIC || /^\/api\/(state|login|logout|password|forgot|push|leads|hist|chat|signup|sub|2fa|dpa|clock|sepay(?:\/[\w-]{1,40})?)$/.test(path)) && await authMode();
+      const auth = (path in STATIC || /^\/api\/(state|login|logout|password|forgot|push|leads|hist|chat|signup|sub|2fa|dpa|clock|cx|sepay(?:\/[\w-]{1,40})?)$/.test(path)) && await authMode();
       if (auth && path.startsWith('/api/')) return await authApi(req, res, path, method, url);
 
       // --- web app + shared state (demo accounts only: gated by SITE_PASSWORD) ---

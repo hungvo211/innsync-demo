@@ -22,6 +22,7 @@ WEBHOOK_SECRET=$(rnd 24)
 DATA_KEY=$(rnd 32)
 BACKUP_PASSPHRASE=$(rnd 32)
 CHANNEX_API_KEY=
+CHANNEX_BASE=https://staging.channex.io/api/v1
 BACKUP_RSYNC_TARGET=
 ENV
 chmod 600 .env

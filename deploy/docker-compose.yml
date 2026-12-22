@@ -32,6 +32,7 @@ services:
       WEBHOOK_SECRET: ${WEBHOOK_SECRET:-}
       DATA_KEY: ${DATA_KEY:-}
       CHANNEX_API_KEY: ${CHANNEX_API_KEY:-}
+      CHANNEX_BASE: ${CHANNEX_BASE:-https://staging.channex.io/api/v1} # production: https://app.channex.io/api/v1
       PUBLIC_URL: https://${DOMAIN}
       CORS_ORIGIN: https://${DOMAIN}
       TRUST_PROXY: "1"
