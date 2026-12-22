@@ -50,13 +50,16 @@ export function cleanMoney(old, d, neu, owner) {
     const o = ob.get(b.id) || {}, r = { ...b };
     if (!owner) {                                                     // commission and OTA money only change with the owner
       for (const f of ['cm', 'cms']) { if (f in o) r[f] = o[f]; else delete r[f]; }
-      const lock = p => p && (p.m === 'OTA thu hộ' || p.po);
+      const lock = p => p && (p.m === 'OTA thu hộ' || p.po || p.sp);
       const kept = (o.pay || []).filter(lock), ids = new Set(kept.map(p => p.id));
       r.pay = [...(Array.isArray(b.pay) ? b.pay : []).filter(p => !lock(p) && !ids.has(p.id)), ...kept];
     } else if ('cm' in r) {
       const n = num(r.cm, 0, 1e11); if (n === undefined) { delete r.cm; delete r.cms; } else { r.cm = Math.round(n); r.cms = ['cx', 'file', 'man'].includes(r.cms) ? r.cms : 'man'; }
     }
-    if (owner && o.pay) { const ids = new Set((r.pay || []).map(p => p.id)); for (const p of o.pay) if (p.po && !ids.has(p.id) && !((d.po || []).some(x => x.id === p.po && x.st === 'rev'))) r.pay = [...(r.pay || []), p]; }
+    if (owner && o.pay) {                                              // reconciled amounts leave only by reversing the batch or unmatching the transfer
+      const ids = new Set((r.pay || []).map(p => p.id)), bt = new Map((d.bt || []).map(x => [x.id, x]));
+      for (const p of o.pay) if (!ids.has(p.id) && ((p.po && !((d.po || []).some(x => x.id === p.po && x.st === 'rev'))) || (p.sp && bt.has(p.sp) && bt.get(p.sp).b === b.id))) r.pay = [...(r.pay || []), p];
+    }
     return r;
   });
   if (!owner) { for (const k of ['po', 'otaw', 'otan']) { if (k in old) d[k] = old[k]; else delete d[k]; } return; }

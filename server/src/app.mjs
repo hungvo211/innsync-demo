@@ -6,6 +6,7 @@ import { makeSealer, sha256, safeEqual } from './crypto.mjs';
 import { backupIndex, checkCode, newBackup, newSecret, uri } from './totp.mjs';
 import { DPA_V, blank, keepCtr, needDpa, orgOf, parties, render, sign } from './dpa.mjs';
 import { otaChecks } from './recon.mjs';
+import { newKey, record as bankRecord, verify as bankVerify } from './sepay.mjs';
 import { attOn, clockOp, clockView, lateChecks, makeClock, openRec, shiftAt, nextShift, shiftRole } from './staff.mjs';
 import { hotelsOf, resolve, checkHash, makeSessions, mayLogin, mayReset2fa, mergeFrom, needs2fa, preHash, uses2fa, viewFor, wrapHash } from './auth.mjs';
 import { histApi } from './hist.mjs';
@@ -20,6 +21,13 @@ const STATIC = { '/': ['index.html', 'text/html; charset=utf-8'], '/index.html':
 const OCR_FILES = { 'tesseract.min.js': 'text/javascript; charset=utf-8', 'worker.min.js': 'text/javascript; charset=utf-8', 'tesseract-core-simd-lstm.wasm.js': 'text/javascript; charset=utf-8', 'zxing.js': 'text/javascript; charset=utf-8', 'zxing_reader.wasm': 'application/wasm', 'vie.traineddata.gz': 'application/octet-stream' };
 for (const [f, type] of Object.entries(OCR_FILES)) STATIC['/ocr/1/' + f] = ['ocr/1/' + f, type];
 
+function readRaw(req, max) {
+  return new Promise((resolve, reject) => {
+    let n = 0; const chunks = [];
+    req.on('data', c => { n += c.length; if (n > max) { reject(Object.assign(new Error('body too large'), { status: 413 })); req.destroy(); } else chunks.push(c); });
+    req.on('end', () => resolve(Buffer.concat(chunks))); req.on('error', reject);
+  });
+}
 function readJson(req, max = MAX_BODY) {
   return new Promise((resolve, reject) => {
     let n = 0; const chunks = [];
@@ -45,7 +53,7 @@ function limiter(max, windowMs) {
 const validState = ({ v, doc: d }) => Number.isInteger(v) && v >= 0 && !!d && typeof d === 'object' && Array.isArray(d.users) && Array.isArray(d.tenants) && !!d.data && typeof d.data === 'object';
 
 export function createApp({ store, service, config, state }) {
-  const allow = limiter(240, 60_000);
+  const allow = limiter(240, 60_000), sepayIp = limiter(120, 60_000);
   const badGate = limiter(10, 60_000);
   const tryIp = limiter(20, 300_000), tryUser = limiter(10, 300_000);
   const leadIp = limiter(5, 3600_000), leadAll = limiter(200, 86400_000);
@@ -162,6 +170,25 @@ export function createApp({ store, service, config, state }) {
       }
       return send(res, 409, { error: 'Dữ liệu vừa thay đổi, hãy thử lại' });
     }
+    { const m = path.match(/^\/api\/sepay\/([\w-]{1,40})$/);                  // SePay posts each incoming transfer here, signed with the hotel's key
+      if (m) {
+        if (method !== 'POST') return send(res, 405, { success: false });
+        if (!sepayIp(clientIp(req))) return send(res, 429, { success: false });
+        const raw = await readRaw(req, 16384), tid = m[1];
+        for (let i = 0; i < 6; i++) {
+          const { v, doc } = await load(), d = doc && doc.data[tid];
+          if (!d || !d.sp || !d.sp.on || !d.sp.k) return send(res, 404, { success: false });
+          let key; try { key = sealer.open(d.sp.k); } catch { key = ''; }
+          if (!bankVerify(key, req.headers, raw)) return send(res, 401, { success: false });
+          let tx; try { tx = JSON.parse(raw.toString('utf8')); } catch { return send(res, 400, { success: false }); }
+          const before = { tenants: doc.tenants, data: { [tid]: { ev: [...(d.ev || [])] } } };
+          const e = bankRecord(d, tx); if (!e) return send(res, 200, { success: true });   // duplicate or outgoing: nothing to do
+          d.ev = [{ id: randomUUID().replace(/-/g, '').slice(0, 12), t: Date.now(), by: 'SePay', ...e }, ...(d.ev || [])].slice(0, 200);
+          if ((await state.put(v, JSON.stringify(doc))).ok) { if (push) push.changed(before, doc).catch(() => {}); return send(res, 200, { success: true }); }
+        }
+        return send(res, 503, { success: false });
+      }
+    }
     if (path === '/api/clock' && method === 'GET' && url.searchParams.get('op') === 'qr') {   // the hotel's clock screen: no account needed on that device
       const { doc } = await load(); let t = clock.kiosk(req, doc);
       if (!t) { const u = sessions.user(req, doc), q = url.searchParams.get('t'); if (u && u.role === 'owner' && hotelsOf(u, doc).includes(q)) t = q; }
@@ -249,6 +276,17 @@ export function createApp({ store, service, config, state }) {
         const r = clockOp(doc, resolve(u, doc), b, clock);
         if (r.already) return send(res, 200, { ok: true });
         if ((await state.put(v, JSON.stringify(doc))).ok) { if (push) push.changed(before, doc).catch(() => {}); return send(res, 200, r, { 'Set-Cookie': r.bye ? sessions.clear : mint(u, doc) }); }
+      }
+      return send(res, 409, { error: 'Dữ liệu vừa thay đổi, hãy thử lại' });
+    }
+    if (path === '/api/sepay') {                                         // the owner creates or removes the hotel's SePay key
+      if (method !== 'POST') return send(res, 405, { error: 'method not allowed' });
+      const b = await readJson(req, 1024);
+      if (me.role !== 'owner' || !hotelsOf(me, cur.doc).includes(b.t)) return send(res, 403, { error: 'Chỉ chủ khách sạn kết nối được ngân hàng' });
+      for (let i = 0; i < 6; i++) {
+        const { v, doc } = i ? await load() : cur, d = doc.data[b.t], key = newKey();
+        d.sp = b.op === 'off' ? { on: 0, last: (d.sp || {}).last } : { on: 1, k: sealer.seal(key), at: Date.now(), by: me.name, last: (d.sp || {}).last };
+        if ((await state.put(v, JSON.stringify(doc))).ok) return send(res, 200, b.op === 'off' ? { ok: true } : { ok: true, key, url: `https://${req.headers.host}/api/sepay/${b.t}` });
       }
       return send(res, 409, { error: 'Dữ liệu vừa thay đổi, hãy thử lại' });
     }
@@ -372,7 +410,7 @@ export function createApp({ store, service, config, state }) {
       }
 
       // --- real accounts: server-side login, no site password ---
-      const auth = (path in STATIC || /^\/api\/(state|login|logout|password|forgot|push|leads|hist|chat|signup|sub|2fa|dpa|clock)$/.test(path)) && await authMode();
+      const auth = (path in STATIC || /^\/api\/(state|login|logout|password|forgot|push|leads|hist|chat|signup|sub|2fa|dpa|clock|sepay(?:\/[\w-]{1,40})?)$/.test(path)) && await authMode();
       if (auth && path.startsWith('/api/')) return await authApi(req, res, path, method, url);
 
       // --- web app + shared state (demo accounts only: gated by SITE_PASSWORD) ---
