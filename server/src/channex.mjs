@@ -88,6 +88,9 @@ export function mapRevision(rev, maps) {
     ph: '',
     note: [r.notes, r.raw_message ? '' : ''].filter(Boolean).join(' ').slice(0, 500),
     total: Math.round(total),
+    // who collects and the commission, when the channel sends them (commission: Booking.com and Airbnb through Channex)
+    ...(r.payment_collect === 'ota' ? { col: 'ota' } : r.payment_collect === 'property' ? { col: 'prop' } : {}),
+    ...(Number.isFinite(Number(r.ota_commission)) && Number(r.ota_commission) > 0 ? { cm: Math.round(Number(r.ota_commission)), cms: 'cx' } : {}),
     pm: true, // price set by the channel, do not recompute from rate plan rules
     currency: r.currency || null,
     nights: ci && co ? Math.round((new Date(co) - new Date(ci)) / 864e5) : null,

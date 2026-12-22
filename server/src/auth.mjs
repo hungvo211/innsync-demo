@@ -2,6 +2,7 @@
 // Active as soon as the stored document has nd=1 (demo accounts replaced by accounts.mjs); before that the SITE_PASSWORD gate applies.
 import { price } from './price.mjs';
 import { cleanAtt } from './staff.mjs';
+import { cleanMoney } from './recon.mjs';
 import { createHash, createHmac, randomBytes, scrypt as scryptCb } from 'node:crypto';
 import { promisify } from 'node:util';
 import { safeEqual } from './crypto.mjs';
@@ -115,7 +116,7 @@ const wOwner = e => e.k === 'bn' || e.k === 'msg' ? e.q !== 'chk' : !HK_KINDS.in
 const wDesk = e => e.k === 'bn' || e.k === 'msg' ? e.q !== 'chk' : e.k === 'pok' || e.k === 'pno' || (HK_KINDS.includes(e.k) && (e.r === 'hk' || (e.r === 'owner' && e.k === 'rs')));
 const wRooms = e => e.k === 'out' || (HK_KINDS.includes(e.k) && e.k !== 'chk' && (e.r !== 'hk' || (e.k === 'msg' && e.q !== 'chk')));
 // me: an account after resolve()
-export const wants = (me, e) => e.k === 'ho' ? e.to === me.id : e.u !== me.id && (me.role === 'owner' ? wOwner(e) : me.role === 'front' ? (me.boss && wOwner(e)) || wDesk(e) : me.role === 'hk' ? wRooms(e) : false);
+export const wants = (me, e) => e.k === 'otal' ? me.role === 'owner' : e.k === 'ho' ? e.to === me.id : e.u !== me.id && (me.role === 'owner' ? wOwner(e) : me.role === 'front' ? (me.boss && wOwner(e)) || wDesk(e) : me.role === 'hk' ? wRooms(e) : false);
 
 // ----- what each account may see -----
 const tenantIds = (u, doc) => u.role === 'admin' ? doc.tenants.map(t => t.id) : doc.tenants.filter(t => u.role === 'owner' ? u.org && t.org === u.org : t.id === u.t).map(t => t.id);
@@ -136,13 +137,14 @@ export function viewFor(who, doc) {
   if (me.role === 'owner') { out.pays = (doc.pays || []).filter(p => ids.includes(p.t)); if (payable(doc)) out.pf = { co: pf.co, bank: pf.bank, who: pf.who === 'p' ? 'p' : 'c', pay: 1 }; }
   // identity papers are only for the people who register guests; names, money and costs only for roles that work with them
   const see = (...k) => !me.P || k.some(x => me.P.v.has(x)), edit = k => !me.P || me.P.e.has(k), names = see('book', 'board', 'guest', 'cash');
-  const oneBook = b => { const { debt, ulg, ...r } = b; return { ...r, ...(edit('book') || see('cash') ? { ...(debt ? { debt } : {}), ...(ulg ? { ulg } : {}) } : {}), ...(see('stat') ? {} : { cost: [] }), ...(names ? {} : { guest: '', phone: '', email: '', note: '' }) }; };
+  const oneBook = b => { const { debt, ulg, ...r } = b; return { ...r, ...(edit('book') || see('cash') ? { ...(debt ? { debt } : {}), ...(ulg ? { ulg } : {}) } : {}), ...(see('stat') ? {} : { cost: [], cm: undefined, cms: undefined }), ...(names ? {} : { guest: '', phone: '', email: '', note: '' }) }; };
   const slim = d => !me.P ? {} : {
     guests: see('guest') ? d.guests || [] : names ? (d.guests || []).map(({ id, name }) => ({ id, name })) : [], ...(see('guest') ? {} : { dl: [] }), ...(see('cash') ? {} : { cash: [], shift: [] }), ...(see('hk') || edit('book') ? {} : { chk: [], msg: [] }),
     book: names || see('dash', 'stat', 'rates') ? (d.book || []).map(oneBook) : see('hk') ? (d.book || []).map(hkBook) : [] };
   out.tenants = doc.tenants.filter(t => ids.includes(t.id)).map(t => ({ ...t, note: '' }));
+  const money = x => see('stat') ? {} : { po: [], otan: [], ch: Object.fromEntries(Object.entries(x.ch || {}).map(([k, c]) => { const { comm, cb, fv, fc, fn, ...r } = c; return [k, r]; })) };
   const mine = (x, i) => me.role === 'owner' || me.role === 'admin' ? {} : { tc: (x.tc || []).filter(r => r.u === me.id), ho: (x.ho || []).filter(h => h.from === me.id || h.to === me.id), ...(x.att ? { att: { ...x.att, k: [] } } : {}) };
-  out.data = Object.fromEntries(ids.map(i => [i, { ...doc.data[i], ...slim(doc.data[i]), ...mine(doc.data[i], i), ev: (doc.data[i].ev || []).filter(e => wants(me, e)).map(e => { if (me.role !== 'hk' || !e.d) return e; const { d, ...x } = e; return x; }) }]));
+  out.data = Object.fromEntries(ids.map(i => [i, { ...doc.data[i], ...slim(doc.data[i]), ...money(doc.data[i]), ...mine(doc.data[i], i), ev: (doc.data[i].ev || []).filter(e => wants(me, e)).map(e => { if (me.role !== 'hk' || !e.d) return e; const { d, ...x } = e; return x; }) }]));
   out.orgs = (doc.orgs || []).filter(o => o.id === org).map(o => ({ ...o, note: '', src: '', sale: null }));
   out.inv = me.role === 'owner' ? (doc.inv || []).filter(x => ids.includes(x.t)) : [];
   out.users = doc.users.filter(u => u.id === me.id || ids.includes(u.t) || (me.role === 'owner' && u.role === 'owner' && u.org === me.org)).map(u => noHash(u, me));
@@ -391,6 +393,7 @@ function mergeHotel(me, old, neu) {
   // log of guest list downloads: append only, always under the real account
   if (old.dl || d.dl) { const seen = new Set((old.dl || []).map(x => x.id)); d.dl = [...(Array.isArray(d.dl) ? d.dl : []).filter(x => x && ID.test(x.id) && !seen.has(x.id)).slice(0, 50).map(x => ({ id: x.id, t: Date.now(), u: me.id, n: me.name, k: String(x.k).slice(0, 4), c: Math.max(0, Math.round(+x.c) || 0) })), ...(old.dl || [])].slice(0, 500); }
   cleanAtt(old, d, me.role === 'owner');
+  cleanMoney(old, d, neu, me.role === 'owner');
   checkData(d);
   { const was = new Map(old.book.map(b => [b.id, b])); d.book = d.book.map(b => { const o = was.get(b.id), { im, imc, ...r } = b, s = o || (me.role === 'owner' ? b : {}); return { ...r, ...(ID.test(s.im || '') ? { im: s.im, imc: txt(s.imc, 40) } : {}) }; }); }
   if (desk(me)) lockClosed(old, d);

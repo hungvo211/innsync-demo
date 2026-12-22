@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { makeSealer, sha256, safeEqual } from './crypto.mjs';
 import { backupIndex, checkCode, newBackup, newSecret, uri } from './totp.mjs';
 import { DPA_V, blank, keepCtr, needDpa, orgOf, parties, render, sign } from './dpa.mjs';
+import { otaChecks } from './recon.mjs';
 import { attOn, clockOp, clockView, lateChecks, makeClock, openRec, shiftAt, nextShift, shiftRole } from './staff.mjs';
 import { hotelsOf, resolve, checkHash, makeSessions, mayLogin, mayReset2fa, mergeFrom, needs2fa, preHash, uses2fa, viewFor, wrapHash } from './auth.mjs';
 import { histApi } from './hist.mjs';
@@ -59,13 +60,15 @@ export function createApp({ store, service, config, state }) {
   const vnT = t => new Date(t + 7 * 3600e3).toISOString().replace(/^(\d{4})-(\d\d)-(\d\d)T(\d\d:\d\d).*/, '$4 $3/$2');
   const offShift = (u, doc) => { if (bound(u, doc) !== 'clock' || shiftAt(doc.data[u.t], u.id, Date.now())) return null; const n = nextShift(doc.data[u.t], u.id, Date.now()); return `Ngoài giờ ca của bạn. ${n ? `Ca tới: ${n.n} lúc ${vnT(n.s)}.` : 'Bạn chưa được xếp ca, hãy hỏi chủ khách sạn.'}`; };
   // once a minute: late arrivals and forgotten clock-outs go to the owner's notifications
+  let tick = 0;
   const lateT = setInterval(async () => {
     try {
       for (let i = 0; i < 3; i++) {
-        const { v, doc } = await load(); if (!doc || !doc.tenants || !doc.tenants.some(t => attOn(doc, t.id))) return;
-        const E = lateChecks(doc); if (!E.length) return;
+        const { v, doc } = await load(); if (!doc || !doc.tenants) return;
+        // late staff (time clock) and OTA payouts overdue past the owner's limit (checked every 10 minutes)
+        const E = [...(doc.tenants.some(t => attOn(doc, t.id)) ? lateChecks(doc) : []), ...(++tick % 10 === 1 ? otaChecks(doc) : [])]; if (!E.length) return;
         const before = { tenants: doc.tenants, data: Object.fromEntries(doc.tenants.map(t => [t.id, { ev: [...((doc.data[t.id] || {}).ev || [])] }])) };
-        for (const [t, e] of E) { const d = doc.data[t]; d.ev = [{ id: randomUUID().replace(/-/g, '').slice(0, 12), t: Date.now(), r: 'front', ...e }, ...(d.ev || [])].slice(0, 200); }
+        for (const [t, e] of E) { const d = doc.data[t]; if (e.k === 'otal') { d.otan = [...e.ids, ...(d.otan || [])].slice(0, 5000); delete e.ids; } d.ev = [{ id: randomUUID().replace(/-/g, '').slice(0, 12), t: Date.now(), r: 'front', ...e }, ...(d.ev || [])].slice(0, 200); }
         if ((await state.put(v, JSON.stringify(doc))).ok) { if (push) push.changed(before, doc).catch(() => {}); return; }
       }
     } catch (e) { console.error('clock check failed:', e.message); }
