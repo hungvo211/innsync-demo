@@ -14,7 +14,7 @@
 <span style="font-family:'Plus Jakarta Sans',sans-serif;font-size:23px;color:#0F4C5C"><b style="font-weight:800">inn</b><span style="font-weight:500">sync</span></span>
 </a></header>
 <main class="doc"><p><em>Bản mẫu để tham khảo. Thông tin các bên được điền khi khách sạn ký trong phần mềm.</em></p><h1>Thỏa thuận xử lý dữ liệu cá nhân</h1>
-<p class="dv">Phiên bản 19/12/2026, bản 2 · Mã văn bản DPA-2026-12-19.2</p>
+<p class="dv">Phiên bản 22/12/2026 · Mã văn bản DPA-2026-12-22</p>
 <p>Thỏa thuận này quy định cách Innsync xử lý dữ liệu cá nhân thay cho khách sạn khi khách sạn dùng phần mềm Innsync. Thỏa thuận được giao kết bằng phương tiện điện tử: khi người đại diện của khách sạn bấm "Đồng ý" trong phần mềm, thời điểm, tài khoản và địa chỉ mạng được lưu lại làm bằng chứng.</p>
 
 <h2>Các bên</h2>
@@ -95,6 +95,7 @@
 <tr><td>Chủ thể dữ liệu</td><td>Khách lưu trú và người đặt phòng; nhân viên có tài khoản của Bên A.</td></tr>
 <tr><td>Dữ liệu của khách</td><td>Họ tên, số điện thoại, email, ngày sinh, giới tính, quốc tịch, số và loại giấy tờ tùy thân, nơi cư trú, thông tin đặt phòng, phòng ở, số tiền và cách thanh toán, ghi chú và yêu cầu.</td></tr>
 <tr><td>Dữ liệu của nhân viên</td><td>Họ tên, tên đăng nhập, vai trò, nhật ký thao tác, địa chỉ thiết bị nhận thông báo. Khi Bên A bật chấm công: lịch ca, giờ vào và ra ca, số phút trễ hoặc về sớm, nội dung và số tiền bàn giao ca. Innsync không theo dõi vị trí của nhân viên; việc có mặt được xác nhận bằng mã hiển thị trên máy chấm công đặt tại khách sạn.</td></tr>
+<tr><td>Giao dịch ngân hàng</td><td>Chỉ khi Bên A tự bật kết nối SePay với tài khoản SePay của Bên A: các khoản tiền vào tài khoản ngân hàng của Bên A gồm số tiền, thời gian, nội dung chuyển khoản (có thể có tên người chuyển), mã tham chiếu và 4 số cuối tài khoản nhận; dùng để tự ghi nhận thanh toán và đối soát tiền OTA. Khoản tiền ra không được lưu. Bên A tự ký và chịu trách nhiệm hợp đồng với SePay; SePay không phải bên xử lý phụ của Bên B. Khóa xác thực được lưu mã hóa và Bên A tắt hoặc đổi được bất cứ lúc nào.</td></tr>
 <tr><td>Không xử lý</td><td>Ảnh giấy tờ tùy thân được đọc ngay trên thiết bị của Bên A và không được gửi hay lưu trên máy chủ. Không nhận số thẻ thanh toán. Không chủ định xử lý dữ liệu cá nhân nhạy cảm.</td></tr>
 <tr><td>Thời gian lưu</td><td>Trong thời gian Bên A sử dụng dịch vụ và theo Điều 11; Bên A tự xóa từng khách bất cứ lúc nào. Thông báo trong phần mềm lưu 30 ngày, ghi chú buồng phòng 90 ngày, bản sao lưu xoay vòng khoảng 14 ngày.</td></tr></table>
 
@@ -105,6 +106,7 @@
 <li>Tự đăng xuất khi không dùng; giới hạn số lần đăng nhập sai.</li>
 <li>Sao lưu mã hóa hằng ngày, đã thử khôi phục.</li>
 <li>Ghi nhật ký tải xuống danh sách khách, không sửa được.</li>
+<li>Thông báo giao dịch từ SePay chỉ được nhận khi có chữ ký HMAC-SHA256 hợp lệ theo khóa riêng của từng khách sạn; giao dịch ngân hàng chỉ hiển thị cho chủ khách sạn và người được xem Thống kê.</li>
 <li>Cập nhật bản vá hệ điều hành và phần mềm định kỳ; đăng nhập máy chủ bằng khóa, tắt đăng nhập bằng mật khẩu.</li></ul>
 
 <h2>Phụ lục 3. Bên xử lý phụ</h2>
