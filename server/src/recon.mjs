@@ -1,25 +1,20 @@
 // OTA money: commission per booking, what the OTA still owes (it collected from the guest) or what the hotel owes the OTA
 // (the hotel collected), foreign contractor tax on commission, payout batches and overdue alerts. Same sums as the app.
+import { bill } from './tax.mjs';
 const H = 36e5, VN = 7 * H;
 export const vnDay = (t = Date.now(), n = 0) => new Date(t + VN + n * 864e5).toISOString().slice(0, 10);
 const addDay = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
 const chOf = (d, b) => (d.ch || {})[b.ch] || {};
 export const colOf = (d, b) => b.col || chOf(d, b).col || 'prop';
-function taxes(d, b) {
-  const T = d.tax || { svc: 0, vat: 0, vat2: 0, vatFrom: '9999' }, q = b.tax || { s: T.svc, incl: T.incl }, s = (q.s || 0) / 100, v = ((b.co >= T.vatFrom ? T.vat2 : T.vat) || 0) / 100;
-  return { s, v, k: q.incl ? 1 / ((1 + s) * (1 + v)) : 1 };
-}
-const grossOf = (x, t) => { const base = Math.round(x * t.k), sc = Math.round(base * t.s); return base + sc + Math.round((base + sc) * t.v); };
 const sold = b => { const tot = +b.total || 0; return b.ch === 'direct' ? 0 : Math.min(tot, b.oa ?? tot); };   // what the OTA sold
 // commission: the amount the channel sent or the owner entered; else the owner's provisional rate for the channel
 export function commission(d, b) {
   if (b.st === 'x' || b.ch === 'direct') return 0;
   if (Number.isFinite(b.cm)) return Math.max(0, Math.round(b.cm));
   const c = chOf(d, b); if (typeof c.comm !== 'number') return 0;
-  return Math.round(sold(b) * (c.cb === 'g' ? 1 : taxes(d, b).k) * c.comm / 100);
+  return Math.round(sold(b) * (c.cb === 'g' ? 1 : bill(d, b).k) * c.comm / 100);
 }
-const svcT = b => (b.svc || []).reduce((a, x) => a + x.p * x.q, 0);
-export const otaGross = (d, b) => { if (colOf(d, b) !== 'ota' || b.st === 'x') return 0; const t = taxes(d, b), tot = +b.total || 0; return grossOf(tot + svcT(b), t) - grossOf(tot - sold(b) + svcT(b), t); };
+export const otaGross = (d, b) => { if (colOf(d, b) !== 'ota' || b.st === 'x') return 0; const tot = +b.total || 0; return bill(d, b).gross - bill(d, b, tot - sold(b)).gross; };
 export const otaIn = b => (b.pay || []).reduce((a, p) => p.m === 'OTA thu hộ' && p.k !== 'fee' ? a + (p.k === 'ref' ? -p.a : p.a) : a, 0);
 export const otaDue = (d, b) => b.st === 'x' || colOf(d, b) !== 'ota' ? 0 : Math.max(0, otaGross(d, b) - commission(d, b) - otaIn(b));
 export const expected = (d, b) => addDay(b.co, Number.isFinite(chOf(d, b).pd) ? chOf(d, b).pd : 30);

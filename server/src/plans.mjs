@@ -50,7 +50,7 @@ export const payable = doc => { const { co, bank, who } = doc.pf || {}; return !
 function hotelData(n) {
   const ch = {}; for (const c of ['booking', 'agoda', 'expedia', 'traveloka', 'airbnb']) ch[c] = { on: false, allow: false, mk: 0, last: '' };
   const units = Array.from({ length: n }, (_, i) => String((1 + Math.floor(i / 20)) * 100 + 1 + i % 20));      // 101-120, 201-220 ...: the owner renames them in Settings
-  return { mode: 'auto', rp: [{ id: 'bar', name: 'Giá linh hoạt', type: 'bar', adj: 0, add: 0, cxl: 1, pre: false, minLos: 1, on: true }], map: {}, rooms: [{ id: 'r1', name: 'Tiêu chuẩn', base: 500000, units, total: n }], cal: {}, book: [], guests: [], gv: 2, ch, log: [], dirty: 0, blocks: [], rs: {}, tax: { svc: 0, vat: 8, vat2: 10, vatFrom: '2027-01-01', incl: true }, seq: 0, combos: [], cat: [] };
+  return { mode: 'auto', rp: [{ id: 'bar', name: 'Giá linh hoạt', type: 'bar', adj: 0, add: 0, cxl: 1, pre: false, minLos: 1, on: true }], map: {}, rooms: [{ id: 'r1', name: 'Tiêu chuẩn', base: 500000, units, total: n }], cal: {}, book: [], guests: [], gv: 2, ch, log: [], dirty: 0, blocks: [], rs: {}, tax: { svc: 0, vat: 8, vat2: 10, vatFrom: '2027-01-01', incl: true, biz: 'co' }, seq: 0, combos: [], cat: [] };
 }
 function readHotel(doc, b) {
   const h = { name: txt(b.prop, 80), type: TYPES.includes(b.type) ? b.type : TYPES[0], city: txt(b.city, 60), region: REGIONS.includes(b.region) ? b.region : REGIONS[2], n: Math.floor(Number(b.rooms)), plan: String(b.plan || ''), cycle: CYCLES.includes(b.cycle) ? b.cycle : 'Năm' };

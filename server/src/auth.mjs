@@ -3,6 +3,7 @@
 import { price } from './price.mjs';
 import { cleanAtt } from './staff.mjs';
 import { cleanMoney } from './recon.mjs';
+import { bill } from './tax.mjs';
 import { cleanBank } from './sepay.mjs';
 import { createHash, createHmac, randomBytes, scrypt as scryptCb } from 'node:crypto';
 import { promisify } from 'node:util';
@@ -203,10 +204,9 @@ function lockClosed(old, d) {
 }
 // what the guest still owes the hotel, same sums as in the app
 export function owed(d, b) {
-  const T = d.tax || { svc: 0, vat: 0, vat2: 0, vatFrom: '9999' }, q = b.tax || { s: T.svc, incl: T.incl }, s = q.s / 100, v = (b.co >= T.vatFrom ? T.vat2 : T.vat) / 100, k = q.incl ? 1 / ((1 + s) * (1 + v)) : 1;
-  const ota = (b.col || ((d.ch || {})[b.ch] || {}).col || 'prop') === 'ota', sv = (b.svc || []).reduce((a, x) => a + x.p * x.q, 0);
+  const ota = (b.col || ((d.ch || {})[b.ch] || {}).col || 'prop') === 'ota';
   const tot = +b.total || 0, oa = b.ch === 'direct' ? tot : Math.min(tot, b.oa ?? tot);      // the OTA collects what it sold; nights or rooms added at the desk are the guest's
-  const base = Math.round((ota ? tot - oa + sv : tot + sv) * k), sc = Math.round(base * s), gross = base + sc + Math.round((base + sc) * v);
+  const gross = bill(d, b, ota ? tot - oa : tot).gross;
   return gross - (b.pay || []).reduce((a, p) => p.k === 'fee' || (ota && /^OTA/.test(p.m)) ? a : a + (p.k === 'ref' ? -p.a : p.a), 0);
 }
 function checkOuts(me, old, d) {
