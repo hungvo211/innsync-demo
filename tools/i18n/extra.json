@@ -2278,5 +2278,8 @@
  "Khách sạn chưa có kênh OTA nào. Innsync kết nối kênh trên Channex theo yêu cầu của khách sạn; kênh đã kết nối sẽ tự hiện ở đây, kể cả khi có đặt phòng từ một kênh mới.": "This hotel has no OTA channel yet. Innsync connects channels on Channex at the hotel's request; connected channels show here by themselves, also when a booking comes from a new channel.",
  "Giá trên kênh +": "Price on this channel +",
  "Kênh này bật, tắt trên Channex. Hãy liên hệ Innsync": "This channel is turned on and off on Channex. Please contact Innsync",
- "Kênh này đang lấy từ Channex, hãy sửa trên Channex": "This channel comes from Channex; change it on Channex"
+ "Kênh này đang lấy từ Channex, hãy sửa trên Channex": "This channel comes from Channex; change it on Channex",
+ "Ánh xạ": "The",
+ "trên Channex đang cộng thêm": "mapping on Channex adds",
+ "% vào giá. Giá gửi lên OTA phải là giá cuối cùng tính từ Innsync, hãy bỏ mức cộng thêm trên Channex.": "% to the price. The price sent to the OTA must be the final price from Innsync; remove the markup on Channex."
 }
