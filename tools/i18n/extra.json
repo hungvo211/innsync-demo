@@ -2270,5 +2270,13 @@
  "Khách theo giờ chỉ nhận trong hôm nay. Hãy chọn ô của ngày hôm nay trên sơ đồ.": "Hourly guests can only check in today. Pick a cell for today on the room board.",
  "Hạng phòng này chưa có giá theo giờ. Chủ khách sạn đặt giá trong Cài đặt, mục Giá theo giờ.": "This room type has no hourly rate yet. The owner sets it in Settings, Hourly rates.",
  "Phòng này chưa dọn xong, đang có khách hoặc bị khóa, nên chưa nhận theo giờ được.": "This room is not clean, is occupied or is blocked, so it cannot take an hourly guest now.",
- "Đang ở theo giờ": "Hourly guests in house"
+ "Đang ở theo giờ": "Hourly guests in house",
+ "Đang chạy trên Channex": "Running on Channex",
+ "Đang tắt trên Channex": "Off on Channex",
+ "Khách sạn đang bật": "On at the hotel",
+ "Chưa bật": "Not on",
+ "Khách sạn chưa có kênh OTA nào. Innsync kết nối kênh trên Channex theo yêu cầu của khách sạn; kênh đã kết nối sẽ tự hiện ở đây, kể cả khi có đặt phòng từ một kênh mới.": "This hotel has no OTA channel yet. Innsync connects channels on Channex at the hotel's request; connected channels show here by themselves, also when a booking comes from a new channel.",
+ "Giá trên kênh +": "Price on this channel +",
+ "Kênh này bật, tắt trên Channex. Hãy liên hệ Innsync": "This channel is turned on and off on Channex. Please contact Innsync",
+ "Kênh này đang lấy từ Channex, hãy sửa trên Channex": "This channel comes from Channex; change it on Channex"
 }

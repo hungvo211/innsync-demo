@@ -6,6 +6,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { sha256 } from './crypto.mjs';
+import { channelKey, channelName } from './channex.mjs';
 
 const H = 36e5, VN = 7 * H, DAYS = 500;
 const ymd = (t = Date.now()) => new Date(t + VN).toISOString().slice(0, 10);
@@ -75,7 +76,8 @@ export function applyRevision(d, rv) {
   const rooms = (b.rooms || []).map(x => ({ t: x.t, u: null }));
   if (rv.status !== 'cancelled' && (!rooms.length || rooms.some(x => !(d.rooms || []).find(r => r.id === x.t)))) return 'problem';
   d.book = d.book || [];
-  const ch = b.ch, ex = d.book.find(x => x.cxId && x.cxId === b.channexBookingId) || (b.ota ? d.book.find(x => x.ota === b.ota && x.ch === ch) : null);
+  const ch = b.ch; if (ch && ch !== 'direct' && rv.status !== 'cancelled') addChannel(d, ch, b.chn);
+  const ex = d.book.find(x => x.cxId && x.cxId === b.channexBookingId) || (b.ota ? d.book.find(x => x.ota === b.ota && x.ch === ch) : null);
   if (rv.status === 'cancelled' || b.st === 'x') { if (ex && ex.st !== 'x') { ex.st = 'x'; return ['cancelled', ex]; } return 'noop'; }
   const total = Math.round(+b.total) || 0, guest = cln(b.guest || 'Khách OTA').slice(0, 60), money = { ...(b.col ? { col: b.col } : {}), ...(Number.isFinite(b.cm) ? { cm: b.cm, cms: 'cx' } : {}) };
   if (ex) {
@@ -86,6 +88,27 @@ export function applyRevision(d, rv) {
   }
   const T = d.tax || {}, nb = { id: 'cx' + sha256(String(b.channexBookingId || b.ota || rv.revisionId)).slice(0, 10), code: 'BK' + String(d.seq = (d.seq || 0) + 1).padStart(5, '0'), ota: cln(b.ota || ''), cxId: b.channexBookingId, guest, phone: cln(b.phone || ''), email: cln(b.email || ''), rooms, ci: b.ci, co: b.co, ch: d.ch && d.ch[ch] ? ch : 'direct', rp: (d.rp || []).some(p => p.id === b.rp) ? b.rp : 'bar', st: 'ok', ph: '', note: cln(b.note || '').slice(0, 300), svc: [], cost: [], pay: [], tax: { s: T.svc, incl: T.incl }, cit: '14:00', cot: '12:00', total, oa: total, pm: true, ...money };
   d.book.push(nb); return ['created', nb];
+}
+
+// a channel the hotel did not have yet: it appears in the hotel's channel list as soon as a booking arrives from it
+export function addChannel(d, k, name) {
+  d.ch = d.ch || {}; const c = d.ch[k];
+  if (!c) { d.ch[k] = { on: true, allow: true, mk: 0, last: '', n: channelName(k) || cln(name || k).slice(0, 40), nw: 1 }; return true; }
+  if (!c.allow && !c.cid) c.allow = true;
+  return false;
+}
+// the hotel's channel connections in Channex: names, running or not, the price markup set on the mapping
+const pct = s => { for (const o of [s && s.derived_option, ...((s && s.rate_plans) || []).map(r => r && r.settings && r.settings.derived_option)]) for (const [k, v] of ((o && o.rate) || [])) if (k === 'increase_by_percent' && Number.isFinite(+v)) return +v; return 0; };
+export function applyChannels(d, list) {
+  d.ch = d.ch || {}; const seen = new Set(); let n = 0;
+  for (const x of list) {
+    const a = x.attributes || x, k = channelKey(a.channel) !== 'direct' ? channelKey(a.channel) : channelKey(a.title);
+    if (k === 'direct' || seen.has(k)) continue; seen.add(k);
+    const o = d.ch[k] || {}, r = { ...o, cid: String(x.id || a.id || ''), n: channelName(k) || cln(a.title || a.channel || k).slice(0, 40), on: !!a.is_active, allow: true, mk: pct({ derived_option: (a.settings || {}).derived_option, rate_plans: a.rate_plans }), last: o.last || '' };
+    if (JSON.stringify(r) !== JSON.stringify(o)) { d.ch[k] = r; n++; }
+  }
+  for (const [k, c] of Object.entries(d.ch)) if (c.cid && !seen.has(k)) { d.ch[k] = { ...c, on: false, allow: false }; delete d.ch[k].cid; n++; }
+  return n;
 }
 
 export function makeCxSync({ state, store, service, client, config, push, log = console }) {
@@ -104,7 +127,7 @@ export function makeCxSync({ state, store, service, client, config, push, log = 
       for (const rv of pend) {
         const r = applyRevision(d, rv), k = Array.isArray(r) ? r[0] : r;
         if (k === 'problem') { ev.push({ k: 'cxp', x: cln(rv.booking && (rv.booking.ota || rv.booking.code) || rv.bookingId || '').slice(0, 40) }); continue; }   // stays in the queue for the admin
-        done.push(rv.revisionId); if (Array.isArray(r)) ev.push({ k: 'otab', x: r[1].code, a: k, ch: r[1].ch, ci: r[1].ci });
+        done.push(rv.revisionId); if (Array.isArray(r)) ev.push({ k: 'otab', x: r[1].code, a: k, ch: r[1].ch, cn: ((d.ch || {})[r[1].ch] || {}).n || '', ci: r[1].ci });
       }
       const seen = new Set((d.ev || []).filter(e => e.k === 'cxp').map(e => e.x));
       d.ev = [...ev.filter(e => e.k !== 'cxp' || !seen.has(e.x)).map(e => ({ id: sha256(Math.random() + e.x).slice(0, 12), t: Date.now(), by: 'Channex', r: 'front', ...e })), ...(d.ev || [])].slice(0, 200);
@@ -131,6 +154,18 @@ export function makeCxSync({ state, store, service, client, config, push, log = 
     const ns = { at: now, full: full ? now : s.full, v }; sent.set(tid, ns); saveSent(tid, ns); store.touch(tenant.id, 'push');
     return { a: a.length, r: r.length, full };
   }
+  // channel list from Channex, every 15 minutes or on a forced sync
+  const chAt = new Map();
+  async function channels(tid, tenant, force) {
+    if (!force && Date.now() - (chAt.get(tid) || 0) < 15 * 60e3) return; chAt.set(tid, Date.now());
+    const L = [];
+    for (let p = 1; p <= 5; p++) {
+      const x = await client.api('GET', `/channels?filter[property_id]=${encodeURIComponent(tenant.channex_property_id)}&pagination[page]=${p}&pagination[limit]=100`);
+      if (!x.ok) { log.error('channex channels', tid, x.status); return; }
+      const data = (x.json && x.json.data) || []; L.push(...data); if (data.length < 100) break;
+    }
+    for (let i = 0; i < 6; i++) { const { v, doc } = await state.load(), d = doc.data[tid]; if (!d || !applyChannels(d, L)) return; if ((await state.put(v, JSON.stringify(doc))).ok) return; }
+  }
   // one hotel: pull, apply, push
   async function syncOne(tid, force) {
     if (busy.has(tid)) return { busy: true }; busy.add(tid);
@@ -138,6 +173,7 @@ export function makeCxSync({ state, store, service, client, config, push, log = 
       const { doc } = await state.load(), d = doc && doc.data[tid], tenant = tenantOf(d);
       if (!tenant || !tenant.channex_property_id) return { off: true };
       if (force) await service.pullFeed(tenant);
+      await channels(tid, tenant, force);
       const n = await inbound(tid, tenant);
       const d2 = n ? (await state.load()).doc.data[tid] : d, o = await outbound(tid, tenant, d2, force);
       const st = { t: Date.now(), ok: true, n, ...o }; status.set(tid, st); return st;

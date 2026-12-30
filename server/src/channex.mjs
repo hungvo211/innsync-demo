@@ -21,17 +21,29 @@ export function makeClient({ key, base = 'https://staging.channex.io/api/v1', fe
 export const errText = r => `HTTP ${r.status} ${r.json ? JSON.stringify(r.json).slice(0, 500) : r.text}`;
 
 // ---- Channel names -> CMS channel keys (see CHS in the CMS) ----
-const CHANNELS = [
-  [/booking\.?com|^booking$/i, 'booking'],
-  [/agoda/i, 'agoda'],
-  [/expedia|hotels\.com|vrbo/i, 'expedia'],
-  [/airbnb/i, 'airbnb'],
-  [/traveloka/i, 'traveloka'],
+// each hotel has its own channels (any of the 70+ Channex connects); known ones get a fixed key and name, others a key made from their name
+export const CHANNELS = [
+  [/booking\.?com|^booking$|^bdc$/i, 'booking', 'Booking.com'],
+  [/agoda/i, 'agoda', 'Agoda'],
+  [/expedia|hotels\.com|vrbo/i, 'expedia', 'Expedia'],
+  [/airbnb/i, 'airbnb', 'Airbnb'],
+  [/traveloka/i, 'traveloka', 'Traveloka'],
+  [/tripadvisor/i, 'tripadvisor', 'Tripadvisor'],
+  [/ctrip|trip\.com|^trip$/i, 'trip', 'Trip.com'],
+  [/google/i, 'google', 'Google Hotel Ads'],
+  [/hostel ?world|hostelbookers/i, 'hostelworld', 'Hostelworld'],
+  [/tiket/i, 'tiket', 'Tiket.com'],
+  [/hotelbeds/i, 'hotelbeds', 'Hotelbeds'],
 ];
-export function channelKey(otaName) {
-  const s = String(otaName || '');
+// short code in front of a Channex booking's unique_id, e.g. "BDC-1234567"
+const CODES = { BDC: 'booking', AGO: 'agoda', EXP: 'expedia', ABB: 'airbnb', TRK: 'traveloka', CTP: 'trip', GHA: 'google', HWL: 'hostelworld', TKT: 'tiket', HBD: 'hotelbeds' };
+const slug = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 24);
+export const channelName = k => (CHANNELS.find(c => c[1] === k) || [])[2] || '';
+export function channelKey(otaName, uniqueId) {
+  const s = String(otaName || '').trim();
   for (const [re, k] of CHANNELS) if (re.test(s)) return k;
-  return 'direct';
+  const c = CODES[String(uniqueId || '').slice(0, 3).toUpperCase()]; if (c) return c;
+  const k = slug(s); return !k || k === 'direct' || k === 'channex' || k === 'offline' ? 'direct' : k;
 }
 
 const addDays = (ymd, n) => { const d = new Date(ymd + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
@@ -82,7 +94,8 @@ export function mapRevision(rev, maps) {
     email: c.mail || c.email || '',
     rooms,
     ci, co,
-    ch: channelKey(r.ota_name),
+    ch: channelKey(r.ota_name, r.unique_id),
+    chn: String(r.ota_name || '').trim().slice(0, 40),
     rp: planId || 'bar',
     st: status,
     ph: '',

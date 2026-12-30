@@ -48,7 +48,7 @@ export const signupOpen = doc => !(doc.pf && doc.pf.open === 0) && doc.tenants.f
 export const payable = doc => { const { co, bank, who } = doc.pf || {}; return !!(co && co.name && (who === 'p' ? /^(\d{10}|\d{12}|\d{13})?$/ : /^\d{10}(\d{3})?$/).test(co.tax || '') && bank && /^\d{6}$/.test(bank.bin || '') && /^[0-9A-Za-z]{6,19}$/.test(bank.acc || '') && bank.nm); };
 
 function hotelData(n) {
-  const ch = {}; for (const c of ['booking', 'agoda', 'expedia', 'traveloka', 'airbnb']) ch[c] = { on: false, allow: false, mk: 0, last: '' };
+  const ch = {};   // channels are added per hotel: by the Innsync admin, from Channex, or when a booking arrives from a new channel
   const units = Array.from({ length: n }, (_, i) => String((1 + Math.floor(i / 20)) * 100 + 1 + i % 20));      // 101-120, 201-220 ...: the owner renames them in Settings
   return { mode: 'auto', rp: [{ id: 'bar', name: 'Giá linh hoạt', type: 'bar', adj: 0, add: 0, cxl: 1, pre: false, minLos: 1, on: true }], map: {}, rooms: [{ id: 'r1', name: 'Tiêu chuẩn', base: 500000, units, total: n }], cal: {}, book: [], guests: [], gv: 2, ch, log: [], dirty: 0, blocks: [], rs: {}, tax: { svc: 0, vat: 8, vat2: 10, vatFrom: '2027-01-01', incl: true, biz: 'co' }, seq: 0, combos: [], cat: [] };
 }

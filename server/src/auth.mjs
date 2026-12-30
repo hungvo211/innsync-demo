@@ -386,7 +386,7 @@ function mergeHotel(me, old, neu) {
   // channels: which ones are opened, commissions and the Channex link belong to the SaaS admin
   d.ch = Object.fromEntries(Object.entries(old.ch || {}).map(([k, c]) => {
     const n = (neu.ch || {})[k] || {}, r = { ...c, last: typeof n.last === 'string' ? n.last.slice(0, 60) : c.last };
-    if (me.role === 'owner') { r.on = !!(c.allow && n.on); r.mk = Number.isFinite(n.mk) ? n.mk : c.mk; }
+    if (me.role === 'owner' && !c.cid) { r.on = !!(c.allow && n.on); r.mk = Number.isFinite(n.mk) ? n.mk : c.mk; }   // a channel from Channex: running state and markup come from Channex
     return [k, r];
   }));
   for (const k of ['cash', 'shift']) if (!can('cash')) { if (k in old) d[k] = old[k]; else delete d[k]; }

@@ -60,3 +60,23 @@ test('channex sync on the server', async () => {
   // a restart keeps the snapshot: no new full sync
   const cx2 = makeCxSync({ state: st, store, service, client, config, push: null, log: { error() {} } }); calls.length = 0; r = await cx2.syncOne('t1'); assert.ok(!r.full);
 });
+
+// each hotel has its own channels: from Channex's connection list, or added when a booking arrives from a new channel
+test('channels per hotel: Channex list, new channel from a booking, keys for known and unknown OTAs', async () => {
+  const { channelKey } = await import('../src/channex.mjs'), { applyChannels, addChannel, applyRevision } = await import('../src/cxsync.mjs');
+  assert.equal(channelKey('Booking.com'), 'booking'); assert.equal(channelKey('Trip.com'), 'trip'); assert.equal(channelKey('Ctrip'), 'trip'); assert.equal(channelKey('Tripadvisor'), 'tripadvisor');
+  assert.equal(channelKey('', 'CTP-123'), 'trip'); assert.equal(channelKey('Despegar'), 'despegar'); assert.equal(channelKey(''), 'direct'); assert.equal(channelKey('Offline'), 'direct');
+  const d = { ch: { booking: { on: true, allow: true, mk: 0, last: 'x' }, agoda: { on: false, allow: false, mk: 0, last: '' } }, rooms: [{ id: 'r1' }], book: [], rp: [{ id: 'bar' }], tax: {} };
+  const L = [{ id: 'c1', attributes: { title: 'BDC Sunrise', channel: 'BookingCom', is_active: true, rate_plans: [{ settings: { derived_option: { rate: [['increase_by_percent', '15']] } } }] } },
+    { id: 'c2', attributes: { title: 'Trip.com Sunrise', channel: 'Ctrip', is_active: false, rate_plans: [] } }];
+  assert.equal(applyChannels(d, L), 2);
+  assert.deepEqual([d.ch.booking.cid, d.ch.booking.on, d.ch.booking.mk, d.ch.booking.n, d.ch.booking.last], ['c1', true, 15, 'Booking.com', 'x']);
+  assert.deepEqual([d.ch.trip.cid, d.ch.trip.on, d.ch.trip.allow, d.ch.trip.n], ['c2', false, true, 'Trip.com']);
+  assert.equal(d.ch.agoda.allow, false); assert.equal(applyChannels(d, L), 0);
+  // a connection removed in Channex: hidden, history kept
+  applyChannels(d, [L[0]]); assert.deepEqual([d.ch.trip.cid, d.ch.trip.allow, d.ch.trip.on], [undefined, false, false]);
+  // booking from a channel the hotel did not have
+  const r = applyRevision(d, { status: 'new', problems: [], booking: { ch: 'hostelworld', chn: 'HostelWorld', ci: '2027-02-01', co: '2027-02-02', rooms: [{ t: 'r1' }], total: 500000, guest: 'A', channexBookingId: 'b1' } });
+  assert.equal(r[0], 'created'); assert.equal(r[1].ch, 'hostelworld'); assert.deepEqual([d.ch.hostelworld.allow, d.ch.hostelworld.on, d.ch.hostelworld.n], [true, true, 'Hostelworld']);
+  assert.equal(addChannel(d, 'hostelworld', 'x'), false);
+});

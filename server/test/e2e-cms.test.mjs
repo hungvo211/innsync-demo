@@ -30,7 +30,7 @@ before(async () => {
   const si = globalThis.setInterval; globalThis.setInterval = (f, t) => { const h = si(f, t); h.unref?.(); return h; };
   ctx = (0, eval)('(async()=>{' + code + `
     S.cur='u1';ctx();
-    return {S:()=>S,T:()=>T,exec:(f)=>f(),ctx,cxPush,cxPull,cxTest,cxApply,cxDays,cap,booked,cell,CXC,fmt,D0,dayAdd,CHS,rpPrice,cxOn,setDays:(a,b,p,pm='abs')=>{XS={t:'price',a,b,w:1,f:{p},pm};xGo();const open=!!XS;XS=null;return !open}};
+    return {S:()=>S,T:()=>T,exec:(f)=>f(),ctx,cxPush,cxPull,cxTest,cxApply,cxDays,cap,booked,cell,CXC,fmt,D0,dayAdd,CHK,rpPrice,cxOn,setDays:(a,b,p,pm='abs')=>{XS={t:'price',a,b,w:1,f:{p},pm};xGo();const open=!!XS;XS=null;return !open}};
   })()`);
   ctx = await ctx;
   const T = ctx.T();
