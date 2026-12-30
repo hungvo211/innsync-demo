@@ -22,7 +22,7 @@ test('OTA money', async t => {
   const doc1 = async () => JSON.parse((await st.get()).doc);
   const D = (await doc1()).data.t1;
   assert.equal(commission(D, D.book[0]), 180000); assert.equal(otaDue(D, D.book[0]), 954000); assert.equal(commission(D, D.book[1]), 170000);
-  assert.deepEqual(fct(D, D.book[0]), { v: 9972, c: 9474 });
+  assert.deepEqual(fct(D, D.book[0]), { v: 10000, c: 10000 });
   // front desk: no commission, no rates, no batches
   const f = await login('lan'); let s = await (await call('GET', '/api/state', null, f)).json(); const fd = s.doc.data.t1;
   assert.equal(fd.ch.agoda.comm, undefined); assert.equal(fd.ch.agoda.col, 'ota'); assert.equal(fd.book[1].cm, undefined); assert.deepEqual(fd.po, []);

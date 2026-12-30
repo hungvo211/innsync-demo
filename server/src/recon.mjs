@@ -22,7 +22,10 @@ export const expected = (d, b) => addDay(b.co, Number.isFinite(chOf(d, b).pd) ? 
 export function fct(d, b, C = commission(d, b)) {
   const c = chOf(d, b), v = (Number.isFinite(c.fv) ? c.fv : 5) / 100, ci = (Number.isFinite(c.fc) ? c.fc : 5) / 100;
   if (!C) return { v: 0, c: 0 };
-  if (c.fn === 0) { const vat = Math.round(C * v); return { v: vat, c: Math.round((C - vat) * ci) }; }
+  // stays before 12/03/2026 use the old TT103 base; from then TT20/2026: VAT and CIT on the same base, net grossed up by both rates together
+  const old = String(b.co || '') < '2026-03-12';
+  if (c.fn === 0) { const vat = Math.round(C * v); return { v: vat, c: Math.round((old ? C - vat : C) * ci) }; }
+  if (!old) { const g = C / (1 - v - ci); return { v: Math.round(g * v), c: Math.round(g * ci) }; }
   const cb = C / (1 - ci); return { v: Math.round(cb / (1 - v) * v), c: Math.round(cb * ci) };
 }
 // owner's channel settings, checked when saved; everybody else keeps what is stored
