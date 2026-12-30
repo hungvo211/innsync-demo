@@ -62,6 +62,6 @@ test('time clock', async t => {
   assert.ok(shiftAt(dl.data.t1, 'h1', now));
   // hotels that do not use the time clock work as before (12 hours for the desk)
   const d3 = await doc1(); d3.data.t1.att.on = 0; await st.put((await st.get()).v, JSON.stringify(d3));
-  const m = await login('mai'); assert.equal(m.r.status, 200); assert.equal(m.age, 12 * 3600); assert.equal((await call('GET', '/api/state', null, m.c)).status, 200);
+  const m = await login('mai'); assert.equal(m.r.status, 200); assert.ok(Math.abs(m.age - 12 * 3600) <= 2, String(m.age));   // the age is counted from a clock that can tick over during the call assert.equal((await call('GET', '/api/state', null, m.c)).status, 200);
   app.close();
 });
