@@ -2264,5 +2264,11 @@
  "Đã lưu thiết lập thuế": "Tax set-up saved",
  "Chọn loại hình kinh doanh và cách tính thuế": "Choose business type and how tax is calculated",
  "Khách sạn chưa thiết lập thuế.": "Tax is not set up for this hotel yet.",
- "Thiết lập từng bước": "Set up step by step"
+ "Thiết lập từng bước": "Set up step by step",
+ "Loại khách": "Stay type",
+ "Qua đêm": "Overnight",
+ "Khách theo giờ chỉ nhận trong hôm nay. Hãy chọn ô của ngày hôm nay trên sơ đồ.": "Hourly guests can only check in today. Pick a cell for today on the room board.",
+ "Hạng phòng này chưa có giá theo giờ. Chủ khách sạn đặt giá trong Cài đặt, mục Giá theo giờ.": "This room type has no hourly rate yet. The owner sets it in Settings, Hourly rates.",
+ "Phòng này chưa dọn xong, đang có khách hoặc bị khóa, nên chưa nhận theo giờ được.": "This room is not clean, is occupied or is blocked, so it cannot take an hourly guest now.",
+ "Đang ở theo giờ": "Hourly guests in house"
 }
