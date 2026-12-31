@@ -8,7 +8,6 @@ import { dirname, join } from 'node:path';
 import { sha256 } from './crypto.mjs';
 import { channelKey, channelName } from './channex.mjs';
 import { fromOta } from './recon.mjs';
-import { otaPrice } from './tax.mjs';
 
 const H = 36e5, VN = 7 * H, DAYS = 500;
 const ymd = (t = Date.now()) => new Date(t + VN).toISOString().slice(0, 10);
@@ -34,7 +33,7 @@ export function ari(d, from = ymd(), n = DAYS) {
     for (let i = 0; i < n; i++) {
       const k = plus(from, i), c = cell(d, r, k), cap0 = Math.max(0, (d.mode === 'manual' ? c.cap : r.total) - blk(r, k)), cap = Math.max(0, cap0 - held(r, k));
       const booked = act.reduce((a, b) => a + b.rooms.filter(x => x.t === r.id && rOn(b, x, k)).length, 0), rates = {};
-      for (const p of plans) { const v = !p.adj && !p.add ? c.rate : Math.max(0, Math.round(c.rate * (1 + (p.adj || 0) / 100) / 1000) * 1000 + (p.add || 0)); const g = otaPrice(d, k, v); if (okPrice(g)) rates[p.id] = g; }
+      for (const p of plans) { const v = !p.adj && !p.add ? c.rate : Math.max(0, Math.round(c.rate * (1 + (p.adj || 0) / 100) / 1000) * 1000 + (p.add || 0)); if (okPrice(v)) rates[p.id] = v; }
       days.push({ date: k, availability: Math.max(0, cap - booked), stop: c.cl, minStay: c.ms || 1, cta: c.cta, ctd: c.ctd, rates });
     }
     out.push({ id: r.id, days });
@@ -86,7 +85,7 @@ export function applyRevision(d, rv) {
   if (ex) {
     const same = ex.rooms.length === rooms.length && ex.rooms.every((x, i) => x.t === rooms[i].t);
     Object.assign(ex, { ci: b.ci, co: b.co, guest, phone: cln(b.phone || ''), email: cln(b.email || ''), total, oa: total, ra: O.ra, pm: true, st: 'ok', cxId: b.channexBookingId, ...(keepCm ? {} : money) });
-    if (!ex.tax || !ex.tax.gv) ex.tax = O.tax; else ex.tax = { ...ex.tax, incl: O.tax.incl };
+    ex.tax = !ex.tax || !ex.tax.gv ? O.tax : { ...ex.tax, incl: true };
     if (!same) ex.rooms = rooms;
     return ['updated', ex];
   }

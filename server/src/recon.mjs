@@ -9,7 +9,7 @@ export const colOf = (d, b) => b.col || chOf(d, b).col || 'prop';
 const sold = b => { const tot = +b.total || 0; return b.ch === 'direct' ? 0 : Math.min(tot, b.oa ?? tot); };   // what the OTA sold
 // commission: the amount the channel sent or the owner entered; else the owner's provisional rate for the channel
 export function commission(d, b) {
-  if (b.st === 'x' || b.ch === 'direct') return 0;
+  if (b.st === 'x' || b.ch === 'direct' || net(b)) return 0;
   if (Number.isFinite(b.cm)) return Math.max(0, Math.round(b.cm));
   const c = chOf(d, b); if (typeof c.comm !== 'number') return 0;
   return Math.round(sold(b) * cmF(c, bill(d, b), !(b.tax && b.tax.incl === false)) * c.comm / 100);
@@ -18,24 +18,17 @@ export function commission(d, b) {
 export const cmF = (c, B, incl) => c.cb === 'g' ? (incl ? 1 : (1 + B.s) * (1 + B.v)) : B.k;
 // tax snapshot a new booking takes (same as the app's tSnap), with the given price basis
 export const snap = (d, incl) => { const T = d.tax || {}; return { s: T.biz === 'hkd' ? 0 : T.svc, incl: !!incl, biz: T.biz || 'co', gv: 2 }; };
-// the amount an OTA sends for a booking, turned into the booking's room total (what the guest pays, commission included) and its tax basis.
-// Hotel collects: the amount is the guest's price with all taxes, fees and commission. OTA collects: per channel, the amount
-// includes taxes and fees or not (rt, default yes) and has the commission taken off or not (rc, default no).
+// the amount an OTA sends for a booking, turned into the booking's room total and tax basis. OTA amounts are always taken with taxes
+// and fees in, whatever basis the hotel uses for its own prices.
+//   hotel collects: the guest's price with taxes, fees and commission; the hotel pays the commission (and the contractor tax) later
+//   OTA collects, per channel (om): 'f' (default) the final amount the hotel gets, the OTA already took commission and its taxes off;
+//   'g' the guest's price with taxes and fees, the OTA takes the commission off when it pays out
 export function fromOta(d, k, A, col, cm, co) {
-  const c = (d.ch || {})[k] || {}, ota = col === 'ota', t = ota ? c.rt !== 0 : true, n = ota && c.rc === 1, tax = snap(d, t);
-  A = Math.max(0, Math.round(+A || 0)); let tot = A;
-  if (n) {
-    if (Number.isFinite(cm)) tot = A + Math.round(cm);
-    else if (typeof c.comm === 'number' && c.comm > 0 && c.comm < 100) {
-      // commission is a share of the guest price (before VAT, or with VAT): solve guest price = amount + commission
-      const p = c.comm / 100, f = cmF(c, bill(d, { total: 1e6, co, tax }), t);
-      tot = Math.round(A / (1 - p * f));
-    }
-  }
-  return { total: tot, tax, ra: { a: A, t: t ? 1 : 0, n: n ? 1 : 0 } };
+  const c = (d.ch || {})[k] || {}, m = col === 'ota' ? (c.om === 'g' ? 'g' : 'f') : 'h';
+  A = Math.max(0, Math.round(+A || 0));
+  return { total: A, tax: snap(d, true), ra: { a: A, m } };
 }
-// commission changed on a booking whose OTA amount had it taken off: the guest price follows
-export function reTot(d, b) { if (!b.ra || !b.ra.n || b.st === 'x') return; const r = fromOta(d, b.ch, b.ra.a, 'ota', b.cm, b.co); b.total = r.total; b.oa = r.total; }
+const net = b => !!(b.ra && b.ra.m === 'f');   // final amount: no commission or contractor tax counted on top
 export const otaGross = (d, b) => { if (colOf(d, b) !== 'ota' || b.st === 'x') return 0; const tot = +b.total || 0; return bill(d, b).gross - bill(d, b, tot - sold(b)).gross; };
 export const otaIn = b => (b.pay || []).reduce((a, p) => p.m === 'OTA thu hộ' && p.k !== 'fee' ? a + (p.k === 'ref' ? -p.a : p.a) : a, 0);
 export const otaDue = (d, b) => b.st === 'x' || colOf(d, b) !== 'ota' ? 0 : Math.max(0, otaGross(d, b) - commission(d, b) - otaIn(b));
@@ -56,7 +49,7 @@ export function cleanMoney(old, d, neu, owner) {
   const och = old.ch || {}, nch = (neu && neu.ch) || {};
   for (const [k, r] of Object.entries(d.ch || {})) {
     const o = och[k] || {}, n = nch[k] || {};
-    for (const f of ['col', 'comm', 'cb', 'pd', 'fv', 'fc', 'fn', 'rt', 'rc']) { if (f in o) r[f] = o[f]; else delete r[f]; }
+    for (const f of ['col', 'comm', 'cb', 'pd', 'fv', 'fc', 'fn', 'om']) { if (f in o) r[f] = o[f]; else delete r[f]; }
     if (!owner) continue;
     if (n.col === 'ota' || n.col === 'prop') r.col = n.col;
     if ('comm' in n) { const cm = num(n.comm, 0, 50); if (cm === undefined) delete r.comm; else r.comm = cm; }
@@ -64,7 +57,7 @@ export function cleanMoney(old, d, neu, owner) {
     const pd = num(n.pd, 0, 180); if (pd !== undefined) r.pd = Math.round(pd);
     for (const f of ['fv', 'fc']) { const x = num(n[f], 0, 20); if (x !== undefined) r[f] = x; }
     if (n.fn === 0 || n.fn === 1) r.fn = n.fn;
-    for (const f of ['rt', 'rc']) if (n[f] === 0 || n[f] === 1) r[f] = n[f];
+    if (n.om === 'f' || n.om === 'g') r.om = n.om;
   }
   const ob = new Map((old.book || []).map(b => [b.id, b]));
   d.book = (d.book || []).map(b => {
@@ -77,7 +70,7 @@ export function cleanMoney(old, d, neu, owner) {
     } else if ('cm' in r) {
       const n = num(r.cm, 0, 1e11); if (n === undefined) { delete r.cm; delete r.cms; } else { r.cm = Math.round(n); r.cms = ['cx', 'file', 'man'].includes(r.cms) ? r.cms : 'man'; }
     }
-    if (o.ra) { r.ra = o.ra; if (owner && r.cm !== o.cm) reTot(d, r); }   // the OTA's amount is kept as it came
+    if (o.ra) r.ra = o.ra;   // the OTA's amount is kept as it came
     if (owner && o.pay) {                                              // reconciled amounts leave only by reversing the batch or unmatching the transfer
       const ids = new Set((r.pay || []).map(p => p.id)), bt = new Map((d.bt || []).map(x => [x.id, x]));
       for (const p of o.pay) if (!ids.has(p.id) && ((p.po && !((d.po || []).some(x => x.id === p.po && x.st === 'rev'))) || (p.sp && bt.has(p.sp) && bt.get(p.sp).b === b.id))) r.pay = [...(r.pay || []), p];
