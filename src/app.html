@@ -2501,8 +2501,37 @@ T.cat=[...T.cat.filter(c=>c.n!='Minibar'),{n:'Nước ngọt',p:25000,st:120,s0:
 const mi=(a,b,c,d,e)=>[{n:'Nước ngọt',q:a},{n:'Bia',q:b},{n:'Mì ly',q:c},{n:'Nước suối',q:d},{n:'Bộ bàn chải',q:e}];T.mb={r:Object.fromEntries(T.rooms.map((r,i)=>[r.id,i==1?mi(3,3,2,4,2):i==2?mi(4,2,4,6,4):mi(2,2,1,2,2)])),u:{}};T.chk=[];T.msg=[];
 T.book.filter(b=>b.ph=='in'&&b.ci<t0).slice(0,3).forEach((b,i)=>{const u=b.rooms[0].u,c={id:uid(),t:Date.now()-864e5-i*18e5,d:fmt(addD(-1)),u,b:b.id,by:'Nga (Buồng phòng)',it:[{n:'Nước ngọt',q:1+i%2},{n:'Nước suối',q:2}]};T.chk.push(c);mbApply(c)});
 const wa=T.book.find(b=>b.ph=='in'&&b.co==t0);if(wa)T.msg.push({id:uid(),t:Date.now()-9e5,u:wa.rooms[0].u,by:'Hà (Lễ tân)',r:'front',k:'chk',x:''});const wb=T.book.find(b=>b.ph=='in'&&b.co>t0);if(wb)T.msg.push({id:uid(),t:Date.now()-12e5,u:wb.rooms[0].u,by:'Nga (Buồng phòng)',r:'hk',k:'n',x:'Khách xin thêm 2 khăn tắm và gối'});
-T.bank=T.bank||{bin:'970436',acc:'0000000000',nm:'TAI KHOAN MAU'}}finally{T=o}}
-function demoStart(force){try{const k='hd2.demo2',t0=fmt(D0);if(force||localStorage.getItem(k)!=t0||!S.users.some(u=>u.un=='chu.sunrise')){S=seed();mig();S.tenants.forEach((t,i)=>{if(S.data[t.id])demoFill(t.id,4242+i*97)});localStorage.setItem(k,t0)}if(!S.cur){S.cur=S.users.find(u=>u.un=='chu.sunrise').id;S.tab='dash'}save()}catch(e){S=seed();mig()}}
+demoNew(id,R,t0);T.bank=T.bank||{bin:'970436',acc:'0000000000',nm:'TAI KHOAN MAU'}}finally{T=o}}
+// sample data for the newer features: tax groups, OTA money and price details, Trip.com, SePay, hourly guests, time clock
+function demoNew(id,R,t0){const nb=()=>'BK'+String(++T.seq).padStart(5,'0'),day=k=>fmt(addD(k));
+ T.tax={...T.tax,biz:'co',incl:true,set:1};const tg={'Ăn sáng':'fb','Giặt ủi':'svc','Đưa đón sân bay':'svc','Spa':'svc','Nước ngọt':'goods','Bia':'alc','Mì ly':'goods','Nước suối':'goods','Bộ bàn chải':'goods'};T.cat.forEach(c=>{if(tg[c.n])c.tg=tg[c.n]});
+ // channels: Booking.com the hotel collects; Agoda and Trip.com collect and send the hotel's final amount; Expedia sends the guest's price
+ Object.assign(T.ch.booking=T.ch.booking||{on:true,allow:true,mk:0,last:''},{col:'prop',comm:15,cb:'n',pd:30});Object.assign(T.ch.agoda=T.ch.agoda||{on:true,allow:true,mk:0,last:''},{col:'ota',om:'f',fw:1,comm:20,pd:30});Object.assign(T.ch.expedia=T.ch.expedia||{on:true,allow:true,mk:0,last:''},{col:'ota',om:'g',comm:18,pd:30});
+ T.ch.trip={on:true,allow:true,mk:0,last:now(),n:'Trip.com',col:'ota',om:'f',pd:30};
+ const ag=T.book.filter(b=>b.ch=='agoda');ag.filter((b,i)=>i%3==1).forEach(b=>{b.ch='trip';b.ota='TRP'+b.ota});
+ const L=T.book.filter(b=>b.ch!='direct'&&b.st!='x').sort((a,b)=>a.co<b.co?-1:1),late=new Set(L.filter(b=>b.ra==null&&(b.ch=='agoda'||b.ch=='trip')).slice(-2).map(b=>b.id));
+ L.forEach(b=>{const g=b.total,c=T.ch[b.ch];b.pm=true;b.oa=g;
+  if(c.col=='prop'){b.ra={a:g,m:'h'};b.op={s:g};b.cm=Math.round(g*tf(b).k*.15);b.cms='cx';return}
+  b.pay=b.pay.filter(p=>p.k=='dep'&&false);   // the OTA took the guest's money
+  if(c.om=='g'){b.ra={a:g,m:'g'};b.op={s:g};return}
+  const km=Math.round(g*.3/0.7/1e3)*1e3,cm=Math.round(g*(b.ch=='agoda'?.2:.15)),ot=b.ch=='agoda'?Math.round(g*.1):0,kt=b.ch=='agoda'?Math.round((cm+ot)*.1):0,n=g-cm-ot-kt;
+  b.ra={a:n,m:'f'};if(late.has(b.id)){b.op={n,pr:['Flash Sale']};b.total=n;b.oa=n}else{b.op={g:g+km,km,s:g,ot,kt,n,pr:['Flash Sale']};b.cm=cm;b.cms='file'}});
+ // Agoda paid part of last month's stays
+ const paid=L.filter(b=>b.ch=='agoda'&&b.ph=='out'&&b.op&&b.op.s&&b.co<day(-10));if(paid.length){const pid='po'+uid().slice(0,10),a=paid.reduce((x,b)=>x+b.op.n,0);T.po=[{id:pid,k:'in',ch:'agoda',d:day(-3),a,ref:'AGODA-'+day(-3).replace(/-/g,''),n:'',why:'',it:paid.map(b=>({b:b.id,a:b.op.n,e:b.op.n})),t:Date.now()-3*864e5,by:'Chủ khách sạn',st:'ok'}];paid.forEach(b=>b.pay.push({id:uid(),t:Date.now()-3*864e5,by:'Chủ khách sạn',k:'pay',a:b.op.n,d:day(-3),m:'OTA thu hộ',n:'Đối soát '+T.po[0].ref,po:pid}))}
+ // money arriving through SePay: one matched to a booking by its code, one Agoda transfer still to reconcile
+ const db=T.book.find(b=>b.ch=='direct'&&!b.ph&&b.ci>t0);T.sp={on:1,last:Date.now()-36e5};T.bt=[];
+ if(db){const a=Math.round(db.total*.3/1e4)*1e4,x='sp'+uid().slice(0,8);db.pay.push({id:'sp'+x,t:Date.now()-36e5,by:'SePay',k:'dep',a,d:t0,m:'Chuyển khoản',n:'SePay · FT'+x.slice(-6).toUpperCase(),sp:x});T.bt.push({id:x,t:Date.now()-36e5,d:t0,tm:t0+' 08:12:00',a,c:db.code+' DAT COC',code:db.code,ref:'FT'+x.slice(-6).toUpperCase(),gw:'VCB',acc:'0000',st:'auto',b:db.id})}
+ const due=L.filter(b=>b.ch=='agoda'&&b.ph=='out'&&b.op&&b.op.s&&!b.pay.length).slice(0,3);if(due.length){const a=due.reduce((x,b)=>x+b.op.n,0);T.bt.unshift({id:'sp'+uid().slice(0,8),t:Date.now()-72e5,d:t0,tm:t0+' 07:40:00',a,c:'AGODA COMPANY PTE LTD PAYMENT',code:'',ref:'FT'+uid().slice(0,6).toUpperCase(),gw:'VCB',acc:'0000',st:'new'})}
+ // hourly guests: on, with one guest in for 1 h 35 min
+ T.hr={on:1,b:2,g:15,p:Object.fromEntries(T.rooms.map(r=>[r.id,[Math.round(r.base*.35/1e4)*1e4,Math.round(r.base*.08/1e4)*1e4]]))};
+ const f=hrFree()[0];if(f){const hb={id:uid(),code:nb(),ota:'',guest:'Khách theo giờ',phone:'0900000123',email:'',rooms:[{t:f.r.id,u:f.u,lock:true}],ci:t0,co:day(1),ch:'direct',rp:'bar',st:'ok',ph:'in',note:'',svc:[],cost:[],pay:[],tax:tSnap(),cit:'',cot:'',hr:{i:Date.now()-95*6e4,b:2,g:15,p:[...hrR(f.r)]}};hb.total=hrT(hb);T.book.push(hb);gLink(hb)}
+ // time clock: shifts this week and clock-ins
+ const st=S.users.filter(u=>u.t==id&&(u.role=='front'||u.role=='hk'));if(st.length){T.att={...ATTD,on:1};T.ros={};T.tc=[];const sh=T.att.sh[0],ts=(k,hm)=>new Date(day(k)+'T'+hm+':00').getTime();
+  for(let k=-6;k<=6;k++){T.ros[day(k)]=Object.fromEntries(st.map((u,i)=>[u.id,(k+i)%5==4?'':(u.role=='hk'?'sa':(k%2?'ch':'sa'))]).filter(x=>x[1]))}
+  for(let k=-6;k<=0;k++)st.forEach(u=>{const w=(T.ros[day(k)]||{})[u.id];if(!w)return;const x=T.att.sh.find(q=>q.id==w),lt=k==-2&&u.role=='front'?12:Math.floor(R()*4),i=ts(k,x.s)+lt*6e4;if(i>Date.now())return;
+   const r={id:uid(),u:u.id,n:u.name,d:day(k),sh:x.id,shn:x.n,ps:ts(k,x.s),pe:ts(k,x.e)+(x.e<x.s?864e5:0),in:i,late:lt};if(k<0||ts(k,x.e)<Date.now())r.out=r.pe+Math.floor(R()*10)*6e4;T.tc.push(r)})}
+}
+function demoStart(force){try{const k='hd2.demo3',t0=fmt(D0);if(force||localStorage.getItem(k)!=t0||!S.users.some(u=>u.un=='chu.sunrise')){S=seed();mig();S.tenants.forEach((t,i)=>{if(S.data[t.id])demoFill(t.id,4242+i*97)});localStorage.setItem(k,t0)}if(!S.cur){S.cur=S.users.find(u=>u.un=='chu.sunrise').id;S.tab='dash'}save()}catch(e){S=seed();mig()}}
 const DMR=[['chu.sunrise','Chủ khách sạn'],['front','Lễ tân'],['hk','Buồng phòng']];
 function demoAs(v){const t=U&&U.role=='owner'?tid:(U&&U.t)||'t1',u=v=='chu.sunrise'?S.users.find(x=>x.un==v):S.users.find(x=>x.role==v&&S.data[x.t]);if(u){S.cur=u.id;S.sel=S.nb=S.gs=null;NF=BE=0;CO=null;S.tab=v=='hk'?'hk':'dash';save();render();scrollTo(0,0)}}
 function demoBar(){if(!DEMO)return;let e=document.getElementById('dmb');if(!e){e=document.createElement('div');e.id='dmb';document.body.prepend(e)}const en=window.__L=='en';e.innerHTML=`<a class="bk" href="${en?'/en/':'/'}">${ic('arrow-left')}<span class="dl">Về</span><span class="dw">trang web</span></a><span class="dt"><b>Bản demo</b> Dữ liệu mẫu, chỉ lưu trong trình duyệt này. Không nhập thông tin khách thật.</span><label><span>Xem với vai trò</span><select aria-label="Xem với vai trò" onchange="demoAs(this.value)">${DMR.map(x=>`<option value="${x[0]}" ${U&&(U.un==x[0]||U.role==x[0])?'selected':''}>${x[1]}</option>`).join('')}</select></label><a href="${en?'/en/':'/'}#lead">Dùng thử<span class="dl">miễn phí</span></a>`}
