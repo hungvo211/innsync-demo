@@ -104,6 +104,9 @@ export function mapRevision(rev, maps) {
     // who collects and the commission, when the channel sends them (commission: Booking.com and Airbnb through Channex)
     ...(r.payment_collect === 'ota' ? { col: 'ota' } : r.payment_collect === 'property' ? { col: 'prop' } : {}),
     ...(Number.isFinite(Number(r.ota_commission)) && Number(r.ota_commission) > 0 ? { cm: Math.round(Number(r.ota_commission)), cms: 'cx' } : {}),
+    // price details the channel gives: taxes and fees in the room price, promotion names (no amounts in Channex)
+    tx: (r.rooms || []).flatMap(x => (x.taxes || []).map(t => ({ n: String(t.name || t.type || '').slice(0, 60), a: Math.round(Number(t.total_price) || 0), i: t.is_inclusive === false ? 0 : 1 }))).filter(t => t.a > 0).slice(0, 20),
+    pr: [...new Set((r.rooms || []).flatMap(x => [...((x.meta || {}).days_breakdown || []).map(d => d && d.promotion && d.promotion.title), ...(((x.meta || {}).promotion) || []).map(p => p && (p.from_name || p.to_code))]).filter(Boolean).map(s => String(s).slice(0, 80)))].slice(0, 10),
     pm: true, // price set by the channel, do not recompute from rate plan rules
     currency: r.currency || null,
     nights: ci && co ? Math.round((new Date(co) - new Date(ci)) / 864e5) : null,

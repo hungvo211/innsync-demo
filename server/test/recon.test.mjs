@@ -71,3 +71,23 @@ test('OTA amount to booking total by channel setting, prices sent to OTAs as ent
   // prices go to OTAs as entered, whatever the hotel's own price basis
   assert.equal(ari(d, '2026-12-31', 3)[0].days[0].rates.bar, 1200000);
 });
+
+// price details: an OTA sending only its payout is flagged until the guest's price after promotions is known; VAT is on that price
+test('OTA price details: guest price after promotions is the revenue, payout is what the OTA owes', async () => {
+  const { fromOta, opMiss, commission, otaDue, fct, cleanMoney } = await import('../src/recon.mjs'), { bill } = await import('../src/tax.mjs');
+  const d = { tax: { svc: 0, vat: 8, vat2: 10, vatFrom: '2027-01-01', incl: true, biz: 'co' }, ch: { agoda: { col: 'ota', fw: 1 } }, book: [] };
+  const r = fromOta(d, 'agoda', 591018, 'ota', undefined, '2027-01-06', { pr: ['Flash Sale'] });
+  const b = { id: 'b1', ch: 'agoda', co: '2027-01-06', st: 'ok', svc: [], pay: [], col: 'ota', total: r.total, oa: r.total, tax: r.tax, ra: r.ra, op: r.op };
+  assert.ok(opMiss(b)); assert.deepEqual(b.op, { n: 591018, pr: ['Flash Sale'] }); assert.equal(otaDue(d, b), 591018); assert.equal(commission(d, b), 0);
+  // owner fills the Agoda statement: guest paid 1.020.600 after a 437.400 promotion; commission 204.120, other 102.060, taxes 123.402
+  const old = { ch: d.ch, book: [JSON.parse(JSON.stringify(b))] }, neu = JSON.parse(JSON.stringify(old));
+  Object.assign(neu.book[0], { cm: 204120, cms: 'file', op: { ...b.op, g: 1458000, km: 437400, s: 1020600, ot: 102060, kt: 123402, pr: ['x'] } });
+  const out = JSON.parse(JSON.stringify(neu)); cleanMoney(old, out, neu, true); const x = out.book[0];
+  assert.deepEqual([x.total, x.op.s, x.op.n, x.op.pr[0], opMiss(x)], [1020600, 1020600, 591018, 'Flash Sale', false]);
+  assert.equal(bill(d, x).gross, 1020600); assert.equal(bill(d, x).vat, Math.round(1020600 - 1020600 / 1.10));   // VAT 10% in 2027, on the price after promotions
+  assert.deepEqual([commission(d, x), otaDue(d, x), fct(d, x).v + fct(d, x).c], [204120, 591018, 0]);
+  // without the payout, what the OTA owes is the guest's price less what it took off
+  delete x.op.n; assert.equal(otaDue(d, x), 591018);
+  // front desk cannot change the price details
+  const fd = JSON.parse(JSON.stringify(out)); fd.book[0].op.s = 1; const o2 = JSON.parse(JSON.stringify(fd)); cleanMoney(out, o2, fd, false); assert.equal(o2.book[0].op.s, 1020600);
+});

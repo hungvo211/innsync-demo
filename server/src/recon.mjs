@@ -9,7 +9,7 @@ export const colOf = (d, b) => b.col || chOf(d, b).col || 'prop';
 const sold = b => { const tot = +b.total || 0; return b.ch === 'direct' ? 0 : Math.min(tot, b.oa ?? tot); };   // what the OTA sold
 // commission: the amount the channel sent or the owner entered; else the owner's provisional rate for the channel
 export function commission(d, b) {
-  if (b.st === 'x' || b.ch === 'direct' || net(b)) return 0;
+  if (b.st === 'x' || b.ch === 'direct' || opMiss(b)) return 0;
   if (Number.isFinite(b.cm)) return Math.max(0, Math.round(b.cm));
   const c = chOf(d, b); if (typeof c.comm !== 'number') return 0;
   return Math.round(sold(b) * cmF(c, bill(d, b), !(b.tax && b.tax.incl === false)) * c.comm / 100);
@@ -23,20 +23,26 @@ export const snap = (d, incl) => { const T = d.tax || {}; return { s: T.biz === 
 //   hotel collects: the guest's price with taxes, fees and commission; the hotel pays the commission (and the contractor tax) later
 //   OTA collects, per channel (om): 'f' (default) the final amount the hotel gets, the OTA already took commission and its taxes off;
 //   'g' the guest's price with taxes and fees, the OTA takes the commission off when it pays out
-export function fromOta(d, k, A, col, cm, co) {
+export function fromOta(d, k, A, col, cm, co, x = {}) {
   const c = (d.ch || {})[k] || {}, m = col === 'ota' ? (c.om === 'g' ? 'g' : 'f') : 'h';
   A = Math.max(0, Math.round(+A || 0));
-  return { total: A, tax: snap(d, true), ra: { a: A, m } };
+  const op = { ...(m === 'f' ? { n: A } : { s: A }), ...(x.tx && x.tx.length ? { tx: x.tx } : {}), ...(x.pr && x.pr.length ? { pr: x.pr } : {}) };
+  return { total: A, tax: snap(d, true), ra: { a: A, m }, op };
 }
-const net = b => !!(b.ra && b.ra.m === 'f');   // final amount: no commission or contractor tax counted on top
+// price details of an OTA booking (op): g price before promotions, km promotions, s what the guest paid after promotions with taxes in
+// (revenue, VAT, invoice), ot other programmes the channel kept, kt taxes the channel took off, n what the channel pays the hotel.
+// A channel sending only its final payout leaves s to the owner (payout file or by hand): until then the booking is flagged.
+export const opMiss = b => !!(b && b.ra && b.ra.m === 'f' && !(b.op && b.op.s > 0) && b.st !== 'x');
+const OPN = ['g', 'km', 's', 'ot', 'kt', 'n'];
 export const otaGross = (d, b) => { if (colOf(d, b) !== 'ota' || b.st === 'x') return 0; const tot = +b.total || 0; return bill(d, b).gross - bill(d, b, tot - sold(b)).gross; };
 export const otaIn = b => (b.pay || []).reduce((a, p) => p.m === 'OTA thu hộ' && p.k !== 'fee' ? a + (p.k === 'ref' ? -p.a : p.a) : a, 0);
-export const otaDue = (d, b) => b.st === 'x' || colOf(d, b) !== 'ota' ? 0 : Math.max(0, otaGross(d, b) - commission(d, b) - otaIn(b));
+// what the OTA still owes: its payout when known, else the guest's price less commission, other programmes and taxes it took off
+export const otaDue = (d, b) => { if (b.st === 'x' || colOf(d, b) !== 'ota') return 0; const o = b.op || {}; return Math.max(0, (o.n > 0 ? o.n : otaGross(d, b) - commission(d, b) - (o.ot || 0) - (o.kt || 0)) - otaIn(b)); };
 export const expected = (d, b) => addDay(b.co, Number.isFinite(chOf(d, b).pd) ? chOf(d, b).pd : 30);
 // foreign contractor tax the hotel declares for the OTA on the commission (rates per channel; net = commission excludes the tax)
 export function fct(d, b, C = commission(d, b)) {
   const c = chOf(d, b), v = (Number.isFinite(c.fv) ? c.fv : 5) / 100, ci = (Number.isFinite(c.fc) ? c.fc : 5) / 100;
-  if (!C) return { v: 0, c: 0 };
+  if (!C || c.fw === 1) return { v: 0, c: 0 };   // fw: the channel takes the contractor tax off itself (e.g. Agoda's tax on commission)
   // stays before 12/03/2026 use the old TT103 base; from then TT20/2026: VAT and CIT on the same base, net grossed up by both rates together
   const old = String(b.co || '') < '2026-03-12';
   if (c.fn === 0) { const vat = Math.round(C * v); return { v: vat, c: Math.round((old ? C - vat : C) * ci) }; }
@@ -49,7 +55,7 @@ export function cleanMoney(old, d, neu, owner) {
   const och = old.ch || {}, nch = (neu && neu.ch) || {};
   for (const [k, r] of Object.entries(d.ch || {})) {
     const o = och[k] || {}, n = nch[k] || {};
-    for (const f of ['col', 'comm', 'cb', 'pd', 'fv', 'fc', 'fn', 'om']) { if (f in o) r[f] = o[f]; else delete r[f]; }
+    for (const f of ['col', 'comm', 'cb', 'pd', 'fv', 'fc', 'fn', 'om', 'fw']) { if (f in o) r[f] = o[f]; else delete r[f]; }
     if (!owner) continue;
     if (n.col === 'ota' || n.col === 'prop') r.col = n.col;
     if ('comm' in n) { const cm = num(n.comm, 0, 50); if (cm === undefined) delete r.comm; else r.comm = cm; }
@@ -58,6 +64,7 @@ export function cleanMoney(old, d, neu, owner) {
     for (const f of ['fv', 'fc']) { const x = num(n[f], 0, 20); if (x !== undefined) r[f] = x; }
     if (n.fn === 0 || n.fn === 1) r.fn = n.fn;
     if (n.om === 'f' || n.om === 'g') r.om = n.om;
+    if (n.fw === 0 || n.fw === 1) r.fw = n.fw;
   }
   const ob = new Map((old.book || []).map(b => [b.id, b]));
   d.book = (d.book || []).map(b => {
@@ -71,6 +78,14 @@ export function cleanMoney(old, d, neu, owner) {
       const n = num(r.cm, 0, 1e11); if (n === undefined) { delete r.cm; delete r.cms; } else { r.cm = Math.round(n); r.cms = ['cx', 'file', 'man'].includes(r.cms) ? r.cms : 'man'; }
     }
     if (o.ra) r.ra = o.ra;   // the OTA's amount is kept as it came
+    if (!owner) { if (o.op) r.op = o.op; else delete r.op; }
+    else if (r.op) {                                                  // owner: numbers checked; the guest's price is the booking's revenue
+      const p = {}, q = r.op;
+      for (const f of OPN) { const v = num(q[f], 0, 1e11); if (v !== undefined) p[f] = Math.round(v); }
+      for (const f of ['tx', 'pr']) if (o.op && o.op[f]) p[f] = o.op[f];
+      if (typeof q.kn === 'string') p.kn = q.kn.slice(0, 200);
+      r.op = p; if (p.s > 0 && r.ra && (!o.op || o.op.s !== p.s)) { r.total = p.s; r.oa = p.s; }
+    }
     if (owner && o.pay) {                                              // reconciled amounts leave only by reversing the batch or unmatching the transfer
       const ids = new Set((r.pay || []).map(p => p.id)), bt = new Map((d.bt || []).map(x => [x.id, x]));
       for (const p of o.pay) if (!ids.has(p.id) && ((p.po && !((d.po || []).some(x => x.id === p.po && x.st === 'rev'))) || (p.sp && bt.has(p.sp) && bt.get(p.sp).b === b.id))) r.pay = [...(r.pay || []), p];

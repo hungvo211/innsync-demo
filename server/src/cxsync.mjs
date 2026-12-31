@@ -81,15 +81,15 @@ export function applyRevision(d, rv) {
   const ex = d.book.find(x => x.cxId && x.cxId === b.channexBookingId) || (b.ota ? d.book.find(x => x.ota === b.ota && x.ch === ch) : null);
   if (rv.status === 'cancelled' || b.st === 'x') { if (ex && ex.st !== 'x') { ex.st = 'x'; return ['cancelled', ex]; } return 'noop'; }
   const guest = cln(b.guest || 'Khách OTA').slice(0, 60), money = { ...(b.col ? { col: b.col } : {}), ...(Number.isFinite(b.cm) ? { cm: b.cm, cms: 'cx' } : {}) };
-  const col = b.col || ((d.ch || {})[ch] || {}).col || 'prop', keepCm = ex && (ex.cms === 'man' || ex.cms === 'file'), O = fromOta(d, ch, b.total, col, keepCm ? ex.cm : b.cm, b.co), total = O.total;
+  const col = b.col || ((d.ch || {})[ch] || {}).col || 'prop', keepCm = ex && (ex.cms === 'man' || ex.cms === 'file'), O = fromOta(d, ch, b.total, col, keepCm ? ex.cm : b.cm, b.co, b), op = { ...((ex && ex.op) || {}), ...O.op }, total = O.ra.m === 'f' && op.s > 0 ? op.s : O.total;
   if (ex) {
     const same = ex.rooms.length === rooms.length && ex.rooms.every((x, i) => x.t === rooms[i].t);
-    Object.assign(ex, { ci: b.ci, co: b.co, guest, phone: cln(b.phone || ''), email: cln(b.email || ''), total, oa: total, ra: O.ra, pm: true, st: 'ok', cxId: b.channexBookingId, ...(keepCm ? {} : money) });
+    Object.assign(ex, { ci: b.ci, co: b.co, guest, phone: cln(b.phone || ''), email: cln(b.email || ''), total, oa: total, ra: O.ra, op, pm: true, st: 'ok', cxId: b.channexBookingId, ...(keepCm ? {} : money) });
     ex.tax = !ex.tax || !ex.tax.gv ? O.tax : { ...ex.tax, incl: true };
     if (!same) ex.rooms = rooms;
     return ['updated', ex];
   }
-  const T = d.tax || {}, nb = { id: 'cx' + sha256(String(b.channexBookingId || b.ota || rv.revisionId)).slice(0, 10), code: 'BK' + String(d.seq = (d.seq || 0) + 1).padStart(5, '0'), ota: cln(b.ota || ''), cxId: b.channexBookingId, guest, phone: cln(b.phone || ''), email: cln(b.email || ''), rooms, ci: b.ci, co: b.co, ch: d.ch && d.ch[ch] ? ch : 'direct', rp: (d.rp || []).some(p => p.id === b.rp) ? b.rp : 'bar', st: 'ok', ph: '', note: cln(b.note || '').slice(0, 300), svc: [], cost: [], pay: [], tax: O.tax, cit: '14:00', cot: '12:00', total, oa: total, ra: O.ra, pm: true, ...money };
+  const T = d.tax || {}, nb = { id: 'cx' + sha256(String(b.channexBookingId || b.ota || rv.revisionId)).slice(0, 10), code: 'BK' + String(d.seq = (d.seq || 0) + 1).padStart(5, '0'), ota: cln(b.ota || ''), cxId: b.channexBookingId, guest, phone: cln(b.phone || ''), email: cln(b.email || ''), rooms, ci: b.ci, co: b.co, ch: d.ch && d.ch[ch] ? ch : 'direct', rp: (d.rp || []).some(p => p.id === b.rp) ? b.rp : 'bar', st: 'ok', ph: '', note: cln(b.note || '').slice(0, 300), svc: [], cost: [], pay: [], tax: O.tax, cit: '14:00', cot: '12:00', total, oa: total, ra: O.ra, op, pm: true, ...money };
   d.book.push(nb); return ['created', nb];
 }
 
