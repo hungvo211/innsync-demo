@@ -7,6 +7,8 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { sha256 } from './crypto.mjs';
 import { channelKey, channelName } from './channex.mjs';
+import { fromOta } from './recon.mjs';
+import { otaPrice } from './tax.mjs';
 
 const H = 36e5, VN = 7 * H, DAYS = 500;
 const ymd = (t = Date.now()) => new Date(t + VN).toISOString().slice(0, 10);
@@ -32,7 +34,7 @@ export function ari(d, from = ymd(), n = DAYS) {
     for (let i = 0; i < n; i++) {
       const k = plus(from, i), c = cell(d, r, k), cap0 = Math.max(0, (d.mode === 'manual' ? c.cap : r.total) - blk(r, k)), cap = Math.max(0, cap0 - held(r, k));
       const booked = act.reduce((a, b) => a + b.rooms.filter(x => x.t === r.id && rOn(b, x, k)).length, 0), rates = {};
-      for (const p of plans) { const v = !p.adj && !p.add ? c.rate : Math.max(0, Math.round(c.rate * (1 + (p.adj || 0) / 100) / 1000) * 1000 + (p.add || 0)); if (okPrice(v)) rates[p.id] = v; }
+      for (const p of plans) { const v = !p.adj && !p.add ? c.rate : Math.max(0, Math.round(c.rate * (1 + (p.adj || 0) / 100) / 1000) * 1000 + (p.add || 0)); const g = otaPrice(d, k, v); if (okPrice(g)) rates[p.id] = g; }
       days.push({ date: k, availability: Math.max(0, cap - booked), stop: c.cl, minStay: c.ms || 1, cta: c.cta, ctd: c.ctd, rates });
     }
     out.push({ id: r.id, days });
@@ -79,14 +81,16 @@ export function applyRevision(d, rv) {
   const ch = b.ch; if (ch && ch !== 'direct' && rv.status !== 'cancelled') addChannel(d, ch, b.chn);
   const ex = d.book.find(x => x.cxId && x.cxId === b.channexBookingId) || (b.ota ? d.book.find(x => x.ota === b.ota && x.ch === ch) : null);
   if (rv.status === 'cancelled' || b.st === 'x') { if (ex && ex.st !== 'x') { ex.st = 'x'; return ['cancelled', ex]; } return 'noop'; }
-  const total = Math.round(+b.total) || 0, guest = cln(b.guest || 'Khách OTA').slice(0, 60), money = { ...(b.col ? { col: b.col } : {}), ...(Number.isFinite(b.cm) ? { cm: b.cm, cms: 'cx' } : {}) };
+  const guest = cln(b.guest || 'Khách OTA').slice(0, 60), money = { ...(b.col ? { col: b.col } : {}), ...(Number.isFinite(b.cm) ? { cm: b.cm, cms: 'cx' } : {}) };
+  const col = b.col || ((d.ch || {})[ch] || {}).col || 'prop', keepCm = ex && (ex.cms === 'man' || ex.cms === 'file'), O = fromOta(d, ch, b.total, col, keepCm ? ex.cm : b.cm, b.co), total = O.total;
   if (ex) {
     const same = ex.rooms.length === rooms.length && ex.rooms.every((x, i) => x.t === rooms[i].t);
-    Object.assign(ex, { ci: b.ci, co: b.co, guest, phone: cln(b.phone || ''), email: cln(b.email || ''), total, oa: total, pm: true, st: 'ok', cxId: b.channexBookingId, ...(ex.cms === 'man' || ex.cms === 'file' ? {} : money) });
+    Object.assign(ex, { ci: b.ci, co: b.co, guest, phone: cln(b.phone || ''), email: cln(b.email || ''), total, oa: total, ra: O.ra, pm: true, st: 'ok', cxId: b.channexBookingId, ...(keepCm ? {} : money) });
+    if (!ex.tax || !ex.tax.gv) ex.tax = O.tax; else ex.tax = { ...ex.tax, incl: O.tax.incl };
     if (!same) ex.rooms = rooms;
     return ['updated', ex];
   }
-  const T = d.tax || {}, nb = { id: 'cx' + sha256(String(b.channexBookingId || b.ota || rv.revisionId)).slice(0, 10), code: 'BK' + String(d.seq = (d.seq || 0) + 1).padStart(5, '0'), ota: cln(b.ota || ''), cxId: b.channexBookingId, guest, phone: cln(b.phone || ''), email: cln(b.email || ''), rooms, ci: b.ci, co: b.co, ch: d.ch && d.ch[ch] ? ch : 'direct', rp: (d.rp || []).some(p => p.id === b.rp) ? b.rp : 'bar', st: 'ok', ph: '', note: cln(b.note || '').slice(0, 300), svc: [], cost: [], pay: [], tax: { s: T.svc, incl: T.incl }, cit: '14:00', cot: '12:00', total, oa: total, pm: true, ...money };
+  const T = d.tax || {}, nb = { id: 'cx' + sha256(String(b.channexBookingId || b.ota || rv.revisionId)).slice(0, 10), code: 'BK' + String(d.seq = (d.seq || 0) + 1).padStart(5, '0'), ota: cln(b.ota || ''), cxId: b.channexBookingId, guest, phone: cln(b.phone || ''), email: cln(b.email || ''), rooms, ci: b.ci, co: b.co, ch: d.ch && d.ch[ch] ? ch : 'direct', rp: (d.rp || []).some(p => p.id === b.rp) ? b.rp : 'bar', st: 'ok', ph: '', note: cln(b.note || '').slice(0, 300), svc: [], cost: [], pay: [], tax: O.tax, cit: '14:00', cot: '12:00', total, oa: total, ra: O.ra, pm: true, ...money };
   d.book.push(nb); return ['created', nb];
 }
 

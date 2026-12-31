@@ -2281,5 +2281,17 @@
  "Kênh này đang lấy từ Channex, hãy sửa trên Channex": "This channel comes from Channex; change it on Channex",
  "Ánh xạ": "The",
  "trên Channex đang cộng thêm": "mapping on Channex adds",
- "% vào giá. Giá gửi lên OTA phải là giá cuối cùng tính từ Innsync, hãy bỏ mức cộng thêm trên Channex.": "% to the price. The price sent to the OTA must be the final price from Innsync; remove the markup on Channex."
+ "% vào giá. Giá gửi lên OTA phải là giá cuối cùng tính từ Innsync, hãy bỏ mức cộng thêm trên Channex.": "% to the price. The price sent to the OTA must be the final price from Innsync; remove the markup on Channex.",
+ "Số tiền kênh gửi về": "Amount the channel sends",
+ "Giá khách trả, đã gồm thuế phí": "Guest's price, taxes and fees included",
+ "Giá khách trả, chưa gồm thuế phí": "Guest's price, before taxes and fees",
+ "Đã trừ hoa hồng, đã gồm thuế phí": "Commission taken off, taxes and fees included",
+ "Đã trừ hoa hồng, chưa gồm thuế phí": "Commission taken off, before taxes and fees",
+ "Giá khách trả, gồm thuế, phí và hoa hồng": "Guest's price, with taxes, fees and commission",
+ "Giá nhập": "Prices entered",
+ "Giá đã gồm thuế, phí": "Prices include taxes and fees",
+ "Giá chưa gồm thuế, phí": "Prices before taxes and fees",
+ "Giá trong bảng chưa gồm thuế, phí. Khách đặt trực tiếp sẽ trả thêm phí dịch vụ": "Prices here are before taxes and fees. Direct guests pay a service charge of",
+ "% và VAT; giá gửi lên OTA tự cộng sẵn các khoản này, ví dụ": "% plus VAT on top; prices sent to OTAs have these added already, for example",
+ "thành": "becomes"
 }

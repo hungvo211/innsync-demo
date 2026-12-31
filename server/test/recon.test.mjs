@@ -52,3 +52,28 @@ test('OTA money', async t => {
   full.data.t1.otan = E[0][1].ids; assert.equal(otaChecks(full, Date.parse('2026-12-01T03:00:00Z')).length, 0);
   assert.equal(otaChecks(full, Date.parse('2026-11-02T03:00:00Z')).length, 0);
 });
+
+// an OTA's amount per channel setting: who collects, taxes included or not, commission taken off or not; prices sent to OTAs are gross
+test('OTA amount to booking total by channel setting, and gross prices to OTAs', async () => {
+  const { fromOta, reTot, commission, otaDue } = await import('../src/recon.mjs'), { bill, otaPrice } = await import('../src/tax.mjs');
+  const d = { tax: { svc: 5, vat: 8, vat2: 10, vatFrom: '2027-01-01', incl: true, biz: 'co' }, ch: { bk: { col: 'ota', comm: 15 } } };
+  const mk = (r, extra = {}) => ({ id: 'b', ch: 'bk', co: '2026-12-20', st: 'ok', svc: [], pay: [], col: 'ota', total: r.total, oa: r.total, tax: r.tax, ra: r.ra, ...extra });
+  const A = 1e6, near = (a, b) => assert.ok(Math.abs(a - b) <= 1, a + ' vs ' + b);
+  // hotel collects: the amount is the guest's price with everything in, whatever the hotel's own price setting
+  d.tax.incl = false; let r = fromOta(d, 'bk', A, 'prop', 150000, '2026-12-20'); assert.deepEqual([r.total, r.tax.incl, r.ra.n], [A, true, 0]); d.tax.incl = true;
+  // OTA collects, guest price with taxes (default)
+  r = fromOta(d, 'bk', A, 'ota', undefined, '2026-12-20'); assert.deepEqual([r.total, r.tax.incl], [A, true]);
+  // commission taken off, commission known
+  d.ch.bk.rc = 1; r = fromOta(d, 'bk', A, 'ota', 150000, '2026-12-20'); assert.equal(r.total, 1150000);
+  const b3 = mk(r, { cm: 150000, cms: 'cx' }); assert.equal(otaDue(d, b3), A); b3.cm = 160000; reTot(d, b3); assert.equal(b3.total, 1160000);
+  // commission taken off, only the channel's rate known: guest price solved so that price - commission = amount
+  for (const [rt, cb] of [[1, 'n'], [1, 'g'], [0, 'n'], [0, 'g']]) {
+    d.ch.bk.rt = rt; d.ch.bk.cb = cb; r = fromOta(d, 'bk', A, 'ota', undefined, '2026-12-20'); const b = mk(r);
+    assert.equal(r.tax.incl, !!rt); near((rt ? bill(d, b).gross : b.total) - commission(d, b), A);   // with taxes: guest price - commission; before taxes: the same on prices before taxes near(otaDue(d, b), bill(d, b).gross - commission(d, b));
+  }
+  // before taxes, nothing taken off: taxes added on top of the amount
+  d.ch.bk = { col: 'ota', rt: 0 }; r = fromOta(d, 'bk', A, 'ota', undefined, '2026-12-20'); assert.equal(bill(d, mk(r)).gross, 1134000);
+  // prices sent to OTAs
+  assert.equal(otaPrice(d, '2026-12-20', A), A); d.tax.incl = false; assert.equal(otaPrice(d, '2026-12-20', A), 1134000); assert.equal(otaPrice(d, '2027-01-02', A), 1155000);
+  d.tax.biz = 'hkd'; assert.equal(otaPrice(d, '2026-12-20', A), A);
+});

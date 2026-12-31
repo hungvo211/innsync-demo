@@ -11,6 +11,12 @@ export function lineGroup(d, l) {
   const c = (d.cat || []).find(x => x.n === l.n); if (c && GDEF[c.tg]) return c.tg;
   return l.mb ? 'goods' : 'svc';
 }
+// price sent to OTAs for one night: always what the guest pays. Prices entered without taxes get the room's service charge and VAT added.
+export function otaPrice(d, k, v) {
+  const T = d.tax || {}; if (T.incl !== false || T.biz === 'hkd' || !(v > 0)) return v;
+  const G = { ...GDEF.room, ...((T.g || {}).room || {}) }, V = G.v != null ? G.v : ((k >= (T.vatFrom || '9999') ? T.vat2 : T.vat) || 0), S = G.sc ? (T.svc || 0) : 0;
+  return Math.round(v * (1 + S / 100) * (1 + V / 100));
+}
 export function bill(d, b, room = +b.total || 0) {
   const T = d.tax || { svc: 0, vat: 0, vat2: 0, vatFrom: '9999' }, q = b.tax || { s: T.svc, incl: T.incl };
   const V = ((b.co >= T.vatFrom ? T.vat2 : T.vat) || 0) / 100, S = (q.s || 0) / 100, hkd = !!q.gv && (q.biz || T.biz) === 'hkd';
