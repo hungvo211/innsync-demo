@@ -2313,5 +2313,8 @@
  "Giá khách trả (tính VAT)": "Guest's price (VAT base)",
  "Chương trình khác": "Other programmes",
  "Kênh chuyển về": "Channel pays",
- "Giá khách trả là số khách thanh toán sau khuyến mãi, đã gồm thuế phí; doanh thu và VAT tính theo số này.": "The guest's price is what the guest paid after promotions, taxes and fees in; revenue and VAT use it."
+ "Giá khách trả là số khách thanh toán sau khuyến mãi, đã gồm thuế phí; doanh thu và VAT tính theo số này.": "The guest's price is what the guest paid after promotions, taxes and fees in; revenue and VAT use it.",
+ "Tiêu chuẩn": "Standard",
+ "Chuỗi": "Group",
+ "Khách sạn từ 30 đến 150 phòng": "Hotels with 30 to 150 rooms"
 }

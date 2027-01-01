@@ -313,8 +313,9 @@ const MODS={tenants:'Khách hàng',plans:'Gói cước',dash:'Tổng quan',rates
 const MIC={tenants:'building-2',plans:'credit-card',dash:'layout-dashboard',rates:'tags',book:'clipboard-list',msg:'message',board:'bed-double',hk:'brush-cleaning',guest:'users',cash:'wallet',stat:'chart-line',cfg:'settings',chan:'share-2',users:'user-cog',staff:'hourglass',sub:'credit-card',exp:'download'},ic=n=>`<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 // Plan price list 2027. Keys are stored in the shared data, names and descriptions are shown through pn()/pd().
 // p: price per month incl. the first `inc` rooms; r: each further room; r2: each room from TIER+1; mx: room limit (0 = none)
-const PDEF=()=>({basic:{p:199000,inc:10,r:15000,r2:15000,s:3,c:0,mx:30,d:''},connect:{p:690000,inc:10,r:35000,r2:35000,s:5,c:3,mx:40,d:''},pro:{p:1290000,inc:20,r:40000,r2:40000,s:15,c:99,mx:100,d:''},resort:{p:2990000,inc:30,r:45000,r2:25000,s:99,c:99,mx:0,d:''}});
-const PNM={basic:'Cơ bản',connect:'Kết nối',pro:'Chuyên nghiệp',resort:'Resort & Chuỗi'},PDS={basic:'Nhà nghỉ, homestay, villa chưa bán phòng qua OTA',connect:'Khách sạn nhỏ và homestay bán phòng qua OTA',pro:'Khách sạn từ 20 đến 100 phòng',resort:'Resort và chủ sở hữu nhiều khách sạn, giá cho mỗi khách sạn'},POLD={Free:'basic',Starter:'connect',Pro:'pro',Business:'resort',Group:'resort','Resort & Group':'resort'};
+// price list of 01/01/2027 (project doc innsync-pricing-policy-final.md); 99 = no limit. Same as PDEF in server/src/plans.mjs
+const PDEF=()=>({basic:{p:249000,inc:20,r:12000,r2:12000,s:99,c:0,mx:50,d:''},connect:{p:450000,inc:10,r:25000,r2:25000,s:99,c:99,mx:80,d:''},pro:{p:1390000,inc:30,r:35000,r2:35000,s:99,c:99,mx:150,d:''},resort:{p:2990000,inc:30,r:35000,r2:25000,s:99,c:99,mx:0,d:''}});
+const PNM={basic:'Tiêu chuẩn',connect:'Kết nối',pro:'Chuyên nghiệp',resort:'Chuỗi'},PDS={basic:'Nhà nghỉ, homestay, villa chưa bán phòng qua OTA',connect:'Khách sạn nhỏ và homestay bán phòng qua OTA',pro:'Khách sạn từ 30 đến 150 phòng',resort:'Resort và chủ sở hữu nhiều khách sạn, giá cho mỗi khách sạn'},POLD={Free:'basic',Starter:'connect',Pro:'pro',Business:'resort',Group:'resort','Resort & Group':'resort'};
 const pn=k=>PNM[k]||k,pd=k=>(PLANS[k]||{}).d||PDS[k]||'';
 const PLANS=PDEF();
 // channels: each hotel has its own list (d.ch, from Channex, the Innsync admin, or a booking from a new channel); CHK names the common ones and is the admin's pick list
@@ -2222,7 +2223,7 @@ function setPF(k,m,v){if(!can('plans'))return toast('Bạn không có quyền');
 function setPlan(k,f,v){PLANS[k][f]=v;S.plans=PLANS;done()}
 function delPlan(k){if(S.tenants.some(t=>t.plan==k))return toast('Còn khách hàng đang dùng gói này');if(Object.keys(PLANS).length<2)return toast('Cần ít nhất 1 gói');delete PLANS[k];done()}
 // ===== Self sign-up, and the owner's plan and payment page. Rules and prices are checked again in server/src/plans.mjs =====
-const OFF='2027-03-31',TERM=k=>`https://innsync.vn/${window.__L=='en'?'en/':''}${k}/`;
+const OFF='2026-12-31',TERM=k=>`https://innsync.vn/${window.__L=='en'?'en/':''}${k}/`;
 // stored choices stay Vietnamese: to the server with toV, from it with toC
 const toV=b=>{const r={...b};['cycle','type','region'].forEach(k=>{const i=LC.indexOf(r[k]);if(i>=0)r[k]=LV[i]});return r},toC=v=>{const i=LV.indexOf(v);return i<0?v:LC[i]};
 // the 34 provinces and cities since 01/07/2025, by region, with the former names people still look for. Escaped: names stay Vietnamese in both languages

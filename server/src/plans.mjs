@@ -3,9 +3,9 @@ import { randomBytes, randomInt } from 'node:crypto';
 import { preHash, wrapHash } from './auth.mjs';
 
 export const TOS = '2026-12-17.2';                     // version of the trial terms on innsync.vn/terms/
-export const PROMO = { until: '2027-03-31', dc: 30 };  // 30% off the first 12 months when paid yearly, as shown on the website
+export const PROMO = { until: '2026-12-31', dc: 30 };  // the launch offer (30% off the first 12 months) ended on 31/12/2026; 2027 offers are bonus months by term (pricing policy of 01/01/2027)
 const MAX_SELF = 100, MAX_HOTELS = 10, TIER = 100;
-const PDEF = { basic: { p: 199000, inc: 10, r: 15000, r2: 15000, s: 3, c: 0, mx: 30 }, connect: { p: 690000, inc: 10, r: 35000, r2: 35000, s: 5, c: 3, mx: 40 }, pro: { p: 1290000, inc: 20, r: 40000, r2: 40000, s: 15, c: 99, mx: 100 }, resort: { p: 2990000, inc: 30, r: 45000, r2: 25000, s: 99, c: 99, mx: 0 } };
+const PDEF = { basic: { p: 249000, inc: 20, r: 12000, r2: 12000, s: 99, c: 0, mx: 50 }, connect: { p: 450000, inc: 10, r: 25000, r2: 25000, s: 99, c: 99, mx: 80 }, pro: { p: 1390000, inc: 30, r: 35000, r2: 35000, s: 99, c: 99, mx: 150 }, resort: { p: 2990000, inc: 30, r: 35000, r2: 25000, s: 99, c: 99, mx: 0 } };   // price list of 01/01/2027
 const TYPES = ['Khách sạn', 'Resort', 'Villa', 'Homestay'], REGIONS = ['Miền Bắc', 'Miền Trung', 'Miền Nam'], CYCLES = ['Tháng', 'Năm'];
 const bad = (m, status = 400) => Object.assign(new Error(m), { status });
 const txt = (v, n) => String(v ?? '').replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);

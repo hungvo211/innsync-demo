@@ -15,8 +15,8 @@ async function boot(doc = {}) {
 
 test('a hotel signs up by itself: checks, own data only, two-step login next', async () => {
   const s = await boot();
-  assert.equal((await (await fetch(s.url + '/api/state')).json()).su, true); assert.equal((await (await fetch(s.url + '/api/signup')).json()).plans.pro.p, 1290000);
-  for (const [k, v] of [['prop', ''], ['rooms', 0], ['rooms', 31], ['plan', 'constructor'], ['phone', 'abc'], ['email', 'x'], ['un', 'a b'], ['pw', '12345678'], ['pw', 'chumau'], ['terms', false]]) assert.equal((await s.post('/api/signup', { ...H, [k]: v })).status, 400, k);
+  assert.equal((await (await fetch(s.url + '/api/state')).json()).su, true); assert.equal((await (await fetch(s.url + '/api/signup')).json()).plans.pro.p, 1390000);
+  for (const [k, v] of [['prop', ''], ['rooms', 0], ['rooms', 51], ['plan', 'constructor'], ['phone', 'abc'], ['email', 'x'], ['un', 'a b'], ['pw', '12345678'], ['pw', 'chumau'], ['terms', false]]) assert.equal((await s.post('/api/signup', { ...H, [k]: v })).status, 400, k);
   assert.equal((await s.post('/api/signup', H, { Origin: 'https://evil.example' })).status, 403);
   assert.equal((await s.post('/api/signup', { ...H, website: 'x' })).status, 200); assert.equal((await s.doc()).tenants.length, 0);
   const r = await s.post('/api/signup', { ...H, role: 'admin', status: 'active', price: 1 }); assert.equal(r.status, 200); const ck = r.headers.get('set-cookie'); assert.match(ck, /HttpOnly/);
@@ -36,8 +36,9 @@ test('at most three new accounts per address and day', async () => {
 test('prices, plan changes and payment requests', async () => {
   const { signUp, subApi } = await import('../src/plans.mjs'), doc = { tenants: [], orgs: [], users: [], data: {}, inv: [] }, me = await signUp(doc, H), t = doc.tenants[0];
   const T = (plan, cycle) => choose({ status: 'trial', paidTo: '2027-01-10', plan, cycle, price: null }, plan, cycle);
-  assert.equal(amount(doc, T('basic', 'Tháng'), 12), Math.round((199000 + 30000) * 1.2)); assert.equal(amount(doc, T('resort', 'Tháng'), 120), Math.round((2990000 + 70 * 45000 + 20 * 25000) * 1.2));
-  if (today() <= '2027-03-31') assert.equal(amount(doc, T('basic', 'Năm'), 12), Math.round(229000 * .7) * 12);
+  assert.equal(amount(doc, T('basic', 'Tháng'), 12), Math.round(249000 * 1.2)); assert.equal(amount(doc, T('connect', 'Tháng'), 15), Math.round(575000 * 1.2)); assert.equal(amount(doc, T('resort', 'Tháng'), 120), Math.round((2990000 + 70 * 35000 + 20 * 25000) * 1.2));
+  const { PROMO } = await import('../src/plans.mjs');   // the launch offer is dated; after it, yearly is 12 × the listed price
+  assert.equal(amount(doc, T('basic', 'Năm'), 12), today() <= PROMO.until ? Math.round(249000 * (1 - PROMO.dc / 100)) * 12 : 249000 * 12);
   assert.throws(() => subApi(doc, { ...me, role: 'front' }, { op: 'plan', t: t.id }), e => e.status === 403); assert.throws(() => subApi(doc, { ...me, org: 'x' }, { op: 'plan', t: t.id }), e => e.status === 403);
   subApi(doc, me, { op: 'plan', t: t.id, plan: 'pro', cycle: 'Tháng' }); assert.deepEqual([t.plan, t.cycle, t.dc], ['pro', 'Tháng', 0]);
   // no payments before the company is entered
