@@ -29,6 +29,14 @@
 	header @site Content-Security-Policy "default-src 'none'; img-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
 	@static path /fonts/* /img/*
 	header @static Cache-Control "public, max-age=604800"
+	# prices, payment terms and running offers for the price list (read only)
+	@offer {
+		path /api/offer
+		method GET
+	}
+	handle @offer {
+		reverse_proxy app:10000
+	}
 	handle /api/lead {
 		request_body {
 			max_size 16KB

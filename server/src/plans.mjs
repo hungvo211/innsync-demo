@@ -5,12 +5,32 @@ import { preHash, wrapHash } from './auth.mjs';
 export const TOS = '2026-12-17.2';                     // version of the trial terms on innsync.vn/terms/
 export const PROMO = { until: '2026-12-31', dc: 30 };  // the launch offer (30% off the first 12 months) ended on 31/12/2026; 2027 offers are bonus months by term (pricing policy of 01/01/2027)
 const MAX_SELF = 100, MAX_HOTELS = 10, TIER = 100;
-const PDEF = { basic: { p: 249000, inc: 20, r: 12000, r2: 12000, s: 99, c: 0, mx: 50 }, connect: { p: 450000, inc: 10, r: 25000, r2: 25000, s: 99, c: 99, mx: 80 }, pro: { p: 1390000, inc: 30, r: 35000, r2: 35000, s: 99, c: 99, mx: 150 }, resort: { p: 2990000, inc: 30, r: 35000, r2: 25000, s: 99, c: 99, mx: 0 } };   // price list of 01/01/2027
-const TYPES = ['Khách sạn', 'Resort', 'Villa', 'Homestay'], REGIONS = ['Miền Bắc', 'Miền Trung', 'Miền Nam'], CYCLES = ['Tháng', 'Năm'];
+const PDEF = { basic: { p: 249000, inc: 20, r: 12000, r2: 12000, s: 99, c: 0, mx: 50, fl: 169000 }, connect: { p: 450000, inc: 10, r: 25000, r2: 25000, s: 99, c: 99, mx: 80, fl: 300000 }, pro: { p: 1390000, inc: 30, r: 35000, r2: 35000, s: 99, c: 99, mx: 150, fl: 950000 }, resort: { p: 2990000, inc: 30, r: 35000, r2: 25000, s: 99, c: 99, mx: 0, fl: 2000000 } };   // price list of 01/01/2027
+const TYPES = ['Khách sạn', 'Resort', 'Villa', 'Homestay'], REGIONS = ['Miền Bắc', 'Miền Trung', 'Miền Nam'];
+// Payment terms and offers are data the SaaS admin edits (Admin > Plans): doc.terms, doc.promos, doc.pcap. Defaults follow the pricing policy of 01/01/2027.
+// The same rules are in src/app.html (TDEF, PRDEF, quote): change both.
+//   term: k key (stored as the tenant's cycle), n name, pay months paid, sur surcharge %, gift bonus months, rg bonus months when renewing the same term, pr offers allowed
+//   promo: id, n name, on, from/to dates (empty = open), k 'm' bonus months | 'p' % off, v value, m months the % applies to (0 = the whole term),
+//          cy terms it applies to, pl plans (empty = all), nw new customers only (never paid), auto 1 = applies by itself, 0 = the admin grants it to a customer (t.pg),
+//          g group: offers of one group do not add up, the best one counts
+export const TDEF = [
+  { k: 'Tháng', n: 'Trả tháng', pay: 1, sur: 20, gift: 0, rg: 0, pr: 0 },
+  { k: 'Năm', n: 'Trả 1 năm', pay: 12, sur: 0, gift: 2, rg: 1, pr: 1 },
+  { k: '2 năm', n: 'Trả 2 năm', pay: 24, sur: 0, gift: 6, rg: 4, pr: 1, lock: 1 },
+];
+export const PRDEF = [
+  { id: 'mua1', n: 'Thêm 1 tháng mùa cao điểm', on: 1, from: '2027-01-01', to: '2027-03-31', k: 'm', v: 1, m: 0, cy: ['Năm', '2 năm'], pl: [], nw: 1, auto: 1, g: 'mua' },
+  { id: 'mua4', n: 'Thêm 1 tháng mùa cao điểm', on: 1, from: '2027-10-01', to: '2027-12-31', k: 'm', v: 1, m: 0, cy: ['Năm', '2 năm'], pl: [], nw: 1, auto: 1, g: 'mua' },
+  { id: 'chuyen', n: 'Chuyển từ phần mềm khác', on: 1, from: '2027-01-01', to: '', k: 'm', v: 3, m: 0, cy: ['Năm', '2 năm'], pl: [], nw: 1, auto: 0, g: 'x' },
+  { id: 'nhom', n: 'Từ 3 cơ sở', on: 1, from: '2027-01-01', to: '', k: 'p', v: 10, m: 0, cy: ['Năm', '2 năm'], pl: [], nw: 0, auto: 0, g: 'x' },
+  { id: 'gioithieu', n: 'Giới thiệu khách sạn mới', on: 1, from: '2027-01-01', to: '', k: 'm', v: 1, m: 0, cy: ['Năm', '2 năm'], pl: [], nw: 0, auto: 0, g: 'gt' },
+];
+export const termsOf = doc => { const L = Array.isArray(doc.terms) && doc.terms.length ? doc.terms : TDEF.map(x => x.k === 'Tháng' ? { ...x, sur: doc.msur ?? 20 } : x); return L; };
+export const promosOf = doc => (Array.isArray(doc.promos) ? doc.promos : PRDEF);
 const bad = (m, status = 400) => Object.assign(new Error(m), { status });
 const txt = (v, n) => String(v ?? '').replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 export const today = (n = 0) => new Date(Date.now() + 7 * 36e5 + n * 864e5).toISOString().slice(0, 10);
-const addMo = (s, m) => { const d = new Date(s + 'T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() + m); return d.toISOString().slice(0, 10); };
+const addMo = (s, m) => { const d = new Date(s + 'T00:00:00Z'), day = d.getUTCDate(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + m); d.setUTCDate(Math.min(day, new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate())); return d.toISOString().slice(0, 10); };   // 31/01 + 1 month = 28/02
 const id = p => p + randomBytes(6).toString('hex');
 
 // a module of the app is on for a hotel: its own switch first (t.feat), else its plan. Same rule as fon/PFD in src/app.html: change both.
@@ -24,23 +44,48 @@ export function featOn(doc, t, m) {
 export const plansOf = doc => (doc.plans && Object.keys(doc.plans).length ? doc.plans : PDEF);
 const roomsOf = d => ((d && d.rooms) || []).reduce((a, r) => a + (r.total || r.units.length), 0);
 const due = t => t.paidTo || t.start;
-function feeOf(doc, t, n, day) {
+function feeOf(doc, t, n, day, pct = 0) {
   const P = plansOf(doc)[t.plan] || Object.values(plansOf(doc))[0], i = P.inc || 0;
   const base = t.price ?? P.p + P.r * Math.max(0, Math.min(n, TIER) - i) + (P.r2 ?? P.r) * Math.max(0, n - Math.max(TIER, i));
-  const dc = t.dc > 0 && (!t.dcx || day < t.dcx) ? t.dc : 0;
+  const dc = Math.max(t.dc > 0 && (!t.dcx || day < t.dcx) ? t.dc : 0, pct);
   const extra = Object.values(t.feat || {}).reduce((a, o) => a + (o && o.s === 'on' && (!o.x || o.x >= today()) ? +o.p || 0 : 0), 0);
   return Math.round(base * (1 - dc / 100)) + extra;
 }
-export function amount(doc, t, n) {
-  const y = t.cycle === 'Năm', k = y ? 12 : t.cycle === 'Quý' ? 3 : 1; let a = 0;
-  for (let i = 0; i < k; i++) a += feeOf(doc, t, n, addMo(due(t), i));
-  return Math.round(a * (y ? 1 : 1 + (doc.msur ?? 20) / 100));
+const N = (v, lo, hi, d = 0) => { v = Number(v); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
+export const termOf = (doc, k) => { const L = termsOf(doc); return L.find(x => x.k === k) || L.find(x => x.k === 'Năm') || L[0]; };
+// offers this customer gets for this plan and term on this day: the ones that run by themselves, and the ones the admin gave them
+export function offers(doc, t, plan, cycle, day = today()) {
+  const T = termOf(doc, cycle); if (!T || !T.pr) return [];
+  const mine = new Map((t.pg || []).map(g => [g.id, g]));
+  const L = promosOf(doc).filter(p => p && p.on && (!p.from || day >= p.from) && (!p.to || day <= p.to) && (p.cy || []).includes(T.k) && (!(p.pl || []).length || p.pl.includes(plan)) && (!p.nw || t.status === 'trial') && (p.auto || mine.has(p.id)))
+    .map(p => ({ ...p, v: N(mine.has(p.id) && mine.get(p.id).v != null ? Math.min(+mine.get(p.id).v, +p.v) : p.v, 0, p.k === 'p' ? 50 : 24) }));
+  const best = new Map(); for (const p of L) { const k = p.g || p.id, o = best.get(k); if (!o || p.v * (p.k === 'p' ? 0.24 : 1) > o.v * (o.k === 'p' ? 0.24 : 1)) best.set(k, p); }
+  return [...best.values()];
 }
-// the website's offer goes with yearly payment; a discount set by hand is left alone
+// what a payment for this plan and term costs, how many months it buys, and which offers it uses
+export function quote(doc, t, plan, cycle, n, day = today()) {
+  const T = termOf(doc, cycle), x = { ...t, plan, cycle: T.k, price: plan === t.plan ? t.price ?? null : null }, pay = Math.round(N(T.pay, 1, 60, 1)), from = due(t);
+  const O = offers(doc, t, plan, T.k, day), pct = O.filter(p => p.k === 'p');
+  let a = 0; for (let i = 0; i < pay; i++) a += feeOf(doc, x, n, addMo(from, i), pct.reduce((m, p) => !p.m || i < p.m ? Math.max(m, p.v) : m, 0));
+  const amt = Math.round(a * (1 + N(T.sur, 0, 100) / 100)), renew = t.status === 'active' && t.cycle === T.k;
+  let gift = Math.round(N(renew ? T.rg : T.gift, 0, 24)) + O.filter(p => p.k === 'm').reduce((s, p) => s + Math.round(p.v), 0);
+  gift = Math.min(gift, Math.floor(pay * N(doc.pcap ?? 50, 0, 100) / 100));                     // free months stay within a share of the months paid
+  const fl = N((plansOf(doc)[plan] || {}).fl, 0, 1e9); if (fl && pay > 1) while (gift > 0 && amt / (pay + gift) < fl) gift--;   // and the average month stays above the plan's floor
+  return { amt, pay, gift, use: pay + gift, avg: Math.round(amt / (pay + gift)), from, to: addMo(from, pay + gift), pm: O.map(p => p.id), term: T.k };
+}
+// what anyone may see before signing up (sign-up page, website): prices, terms, and the offers that apply by themselves
+export function publicOffer(doc) {
+  const d = today(), P = plansOf(doc), plans = {};
+  for (const [k, v] of Object.entries(P)) plans[k] = { p: v.p, inc: v.inc, r: v.r, r2: v.r2, s: v.s, c: v.c, mx: v.mx, d: v.d || '', ...(Array.isArray(v.f) ? { f: v.f } : {}) };
+  const promos = promosOf(doc).filter(p => p && p.on && p.auto && (!p.to || p.to >= d)).map(({ id, n, from, to, k, v, m, cy, pl, nw, g }) => ({ id, n, from, to, k, v, m, cy, pl, nw, g }));
+  return { plans, terms: termsOf(doc).map(({ k, n, pay, sur, gift, rg, pr, lock }) => ({ k, n, pay, sur, gift, rg, pr, lock })), promos, pcap: doc.pcap ?? 50 };
+}
+export function amount(doc, t, n) { return quote(doc, t, t.plan, t.cycle, n).amt; }
+// choosing a plan: a price or discount set by hand stays with the same plan; the 2026 launch discount is cleared
 export function choose(t, plan, cycle) {
-  const x = { ...t, plan, cycle }, hand = t.dc > 0 && !t.promo;
+  const x = { ...t, plan, cycle };
   if (plan !== t.plan) x.price = null;
-  if (!hand) { if (cycle === 'Năm' && t.status === 'trial' && today() <= PROMO.until) Object.assign(x, { dc: PROMO.dc, dcx: addMo(due(t), 12), promo: 1 }); else if (t.status === 'trial' || cycle !== 'Năm') Object.assign(x, { dc: 0, dcx: '', promo: 0 }); }
+  if (t.promo || (t.status === 'trial' && !(t.dc > 0))) Object.assign(x, { dc: 0, dcx: '', promo: 0 });
   return x;
 }
 export const signupOpen = doc => !(doc.pf && doc.pf.open === 0) && doc.tenants.filter(t => t.self && t.status === 'trial').length < MAX_SELF;
@@ -53,7 +98,7 @@ function hotelData(n) {
   return { mode: 'auto', rp: [{ id: 'bar', name: 'Giá linh hoạt', type: 'bar', adj: 0, add: 0, cxl: 1, pre: false, minLos: 1, on: true }], map: {}, rooms: [{ id: 'r1', name: 'Tiêu chuẩn', base: 500000, units, total: n }], cal: {}, book: [], guests: [], gv: 2, ch, log: [], dirty: 0, blocks: [], rs: {}, tax: { svc: 0, vat: 8, vat2: 10, vatFrom: '2027-01-01', incl: true, biz: 'co' }, seq: 0, combos: [], cat: [] };
 }
 function readHotel(doc, b) {
-  const h = { name: txt(b.prop, 80), type: TYPES.includes(b.type) ? b.type : TYPES[0], city: txt(b.city, 60), region: REGIONS.includes(b.region) ? b.region : REGIONS[2], n: Math.floor(Number(b.rooms)), plan: String(b.plan || ''), cycle: CYCLES.includes(b.cycle) ? b.cycle : 'Năm' };
+  const h = { name: txt(b.prop, 80), type: TYPES.includes(b.type) ? b.type : TYPES[0], city: txt(b.city, 60), region: REGIONS.includes(b.region) ? b.region : REGIONS[2], n: Math.floor(Number(b.rooms)), plan: String(b.plan || ''), cycle: termsOf(doc).some(x => x.k === b.cycle) ? b.cycle : 'Năm' };
   if (h.name.length < 2) throw bad('Nhập tên cơ sở lưu trú');
   if (!(h.n >= 1 && h.n <= 500)) throw bad('Số phòng từ 1 đến 500');
   if (!Object.hasOwn(plansOf(doc), h.plan)) throw bad('Chọn một gói');
@@ -99,7 +144,7 @@ export function subApi(doc, me, b) {
     return { ok: true };
   }
   const t = doc.tenants.find(x => x.id === b.t && x.org === me.org); if (!t) throw bad('Bạn không có quyền', 403);
-  const plan = String(b.plan || t.plan), cycle = CYCLES.includes(b.cycle) ? b.cycle : t.cycle, P = plansOf(doc)[plan], n = roomsOf(doc.data[t.id]);
+  const plan = String(b.plan || t.plan), cycle = termsOf(doc).some(x => x.k === b.cycle) ? b.cycle : t.cycle, P = plansOf(doc)[plan], n = roomsOf(doc.data[t.id]);
   if (!Object.hasOwn(plansOf(doc), plan)) throw bad('Chọn một gói');
   if (P.mx && n > P.mx) throw bad('Số phòng vượt giới hạn của gói này');
   if (doc.users.filter(u => u.t === t.id).length > P.s) throw bad('Số tài khoản nhân viên vượt giới hạn của gói này');
@@ -112,9 +157,9 @@ export function subApi(doc, me, b) {
   if (b.op === 'pay') {
     if (!payable(doc)) throw bad('Innsync chưa mở thanh toán trực tuyến', 403);
     if (t.status === 'active' && due(t) > today(45)) throw bad('Chưa đến kỳ thanh toán. Bạn có thể thanh toán trước hạn 45 ngày');
-    const x = choose(t, plan, cycle), from = due(t), to = addMo(from, cycle === 'Năm' ? 12 : 1);
+    const x = choose(t, plan, cycle), q = quote(doc, x, plan, cycle, n);
     doc.pays = doc.pays.filter(p => !(p.t === t.id && p.st === 'new'));
-    const p = { id: id('p'), t: t.id, plan, cycle, rooms: n, amt: amount(doc, x, n), from, to, dc: x.dc || 0, dcx: x.dcx || '', promo: x.promo || 0, ref: 'IS' + Array.from({ length: 7 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[randomInt(32)]).join(''), at: Date.now(), by: me.name, st: 'new' };
+    const p = { id: id('p'), t: t.id, plan, cycle, rooms: n, amt: q.amt, from: q.from, to: q.to, pay: q.pay, gift: q.gift, pm: q.pm, dc: x.dc || 0, dcx: x.dcx || '', promo: 0, ref: 'IS' + Array.from({ length: 7 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[randomInt(32)]).join(''), at: Date.now(), by: me.name, st: 'new' };
     if (p.amt <= 0) throw bad('Số tiền không hợp lệ');
     doc.pays = [p, ...doc.pays].slice(0, 1000); return { pay: p };
   }

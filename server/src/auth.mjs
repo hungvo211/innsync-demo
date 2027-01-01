@@ -12,7 +12,7 @@ import { safeEqual } from './crypto.mjs';
 const scrypt = promisify(scryptCb);
 import { payable } from './plans.mjs';
 
-export const SHARED = ['tenants', 'users', 'data', 'plans', 'inv', 'orgs', 'pv', 'msur', 'sv', 'alog', 'nd', 'pf', 'pays'];
+export const SHARED = ['tenants', 'users', 'data', 'plans', 'inv', 'orgs', 'pv', 'msur', 'sv', 'alog', 'nd', 'pf', 'pays', 'terms', 'promos', 'pcap'];
 const STAFF = ['revenue', 'front', 'hk', 'viewer'], PLATFORM = ['admin', 'dev', 'support', 'head', 'sale'];
 // Roles that may sign in. Other platform roles stay closed until their data scope is enforced here too.
 const OPEN = r => r === 'admin' || r === 'owner' || isStaff(r);

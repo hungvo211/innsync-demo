@@ -13,7 +13,7 @@ import { attOn, clockOp, clockView, lateChecks, makeClock, openRec, shiftAt, nex
 import { hotelsOf, resolve, checkHash, makeSessions, mayLogin, mayReset2fa, mergeFrom, needs2fa, preHash, uses2fa, viewFor, wrapHash } from './auth.mjs';
 import { histApi } from './hist.mjs';
 import { chatApi, guestApi, LATE_MIN, tidy } from './chat.mjs';
-import { plansOf, PROMO, signUp, signupOpen, subApi, TOS } from './plans.mjs';
+import { plansOf, PROMO, publicOffer, signUp, signupOpen, subApi, TOS } from './plans.mjs';
 import { makePush, validSub } from './push.mjs';
 
 const MAX_BODY = 2 * 1024 * 1024;
@@ -161,9 +161,13 @@ export function createApp({ store, service, config, state, client = null }) {
       }
       return send(res, 200, { ok: true });
     }
+    if (path === '/api/offer') {                                           // prices, terms and running offers for the website
+      if (method !== 'GET') return send(res, 405, { error: 'method not allowed' });
+      const { doc } = await load(); return send(res, 200, publicOffer(doc));
+    }
     if (path === '/api/signup') {                                          // hotels create their own account and first property
       const { doc } = await load();
-      if (method === 'GET') return send(res, 200, { open: signupOpen(doc), plans: plansOf(doc), msur: doc.msur ?? 20, promo: PROMO, tos: TOS });
+      if (method === 'GET') return send(res, 200, { open: signupOpen(doc), ...publicOffer(doc), msur: doc.msur ?? 20, promo: PROMO, tos: TOS });
       if (method !== 'POST') return send(res, 405, { error: 'method not allowed' });
       const b = await readJson(req, 4096), ip = clientIp(req);
       if (b.website) return send(res, 200, { ok: true });                    // hidden field: only bots fill it in

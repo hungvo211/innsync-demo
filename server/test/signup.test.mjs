@@ -37,8 +37,7 @@ test('prices, plan changes and payment requests', async () => {
   const { signUp, subApi } = await import('../src/plans.mjs'), doc = { tenants: [], orgs: [], users: [], data: {}, inv: [] }, me = await signUp(doc, H), t = doc.tenants[0];
   const T = (plan, cycle) => choose({ status: 'trial', paidTo: '2027-01-10', plan, cycle, price: null }, plan, cycle);
   assert.equal(amount(doc, T('basic', 'Tháng'), 12), Math.round(249000 * 1.2)); assert.equal(amount(doc, T('connect', 'Tháng'), 15), Math.round(575000 * 1.2)); assert.equal(amount(doc, T('resort', 'Tháng'), 120), Math.round((2990000 + 70 * 35000 + 20 * 25000) * 1.2));
-  const { PROMO } = await import('../src/plans.mjs');   // the launch offer is dated; after it, yearly is 12 × the listed price
-  assert.equal(amount(doc, T('basic', 'Năm'), 12), today() <= PROMO.until ? Math.round(249000 * (1 - PROMO.dc / 100)) * 12 : 249000 * 12);
+  assert.equal(amount(doc, T('basic', 'Năm'), 12), 249000 * 12);   // yearly: 12 × the listed price; the bonus months lengthen the term instead
   assert.throws(() => subApi(doc, { ...me, role: 'front' }, { op: 'plan', t: t.id }), e => e.status === 403); assert.throws(() => subApi(doc, { ...me, org: 'x' }, { op: 'plan', t: t.id }), e => e.status === 403);
   subApi(doc, me, { op: 'plan', t: t.id, plan: 'pro', cycle: 'Tháng' }); assert.deepEqual([t.plan, t.cycle, t.dc], ['pro', 'Tháng', 0]);
   // no payments before the company is entered
@@ -100,4 +99,41 @@ test('forgot password: a request for the owner or Innsync, same answer for unkno
   const reset = await mergeFrom(A, d, { ...d, users: d.users.map(u => u.id === own.id ? { ...u, ph: 'a'.repeat(64) } : u) }), r = reset.users.find(x => x.id === own.id);
   assert.equal(r.fpw, undefined); assert.equal(r.must, 1);
   } finally { await s.end(); }
+});
+
+// payment terms and offers are data the admin edits; every payment uses the same rules
+test('terms and offers: bonus months, discounts, offers the admin gives, limits', async () => {
+  const { quote, publicOffer, offers } = await import('../src/plans.mjs'), doc = { tenants: [], users: [], data: {} };
+  const t = { status: 'trial', paidTo: '2027-01-31', plan: 'connect', cycle: 'Năm', price: null };
+  const q = (x, c, day, n = 15) => quote(doc, x, 'connect', c, n, day);
+  // defaults: 1 year gives 2 months, 2 years 6, one more from 01/01 to 31/03 and from 01/10 to 31/12 for new customers; monthly +20%, no offers
+  assert.deepEqual([q(t, 'Năm', '2027-01-05').use, q(t, 'Năm', '2027-05-05').use, q(t, '2 năm', '2027-11-05').use, q(t, '2 năm', '2027-05-05').use], [15, 14, 31, 30]);
+  assert.deepEqual([q(t, 'Năm', '2027-01-05').amt, q(t, '2 năm', '2027-01-05').amt, q(t, 'Tháng', '2027-01-05').amt, q(t, 'Tháng', '2027-01-05').use], [6900000, 13800000, 690000, 1]);
+  assert.equal(q(t, 'Năm', '2027-01-05').to, '2028-04-30');                                        // 31/01 + 15 months, clamped to the month's last day
+  // renewing the same term: 1 month (1 year), and the season month is for new customers only
+  assert.deepEqual([q({ ...t, status: 'active' }, 'Năm', '2027-01-05').gift, q({ ...t, status: 'active', cycle: '2 năm' }, '2 năm', '2027-05-05').gift], [1, 4]);
+  // offers the admin gives one customer: switching (up to 3 months) and group (−10%) are one group, the best counts; referral adds up
+  assert.equal(offers(doc, t, 'connect', 'Năm', '2027-05-05').length, 0);
+  const g = { ...t, pg: [{ id: 'chuyen', v: 2 }, { id: 'gioithieu' }] }; assert.deepEqual([q(g, 'Năm', '2027-05-05').gift, q(g, 'Năm', '2027-05-05').amt], [5, 6900000]);
+  const g2 = { ...t, pg: [{ id: 'chuyen', v: 9 }] }; assert.equal(q(g2, 'Năm', '2027-05-05').gift, 5);  // a value above the offer's maximum is capped at it
+  // the admin changes the data: a new 20% off the first 6 months of yearly Connect, the 2-year term gets 8 months
+  doc.promos = [{ id: 'he', n: 'Hè', on: 1, from: '2027-06-01', to: '2027-08-31', k: 'p', v: 20, m: 6, cy: ['Năm'], pl: ['connect'], nw: 0, auto: 1, g: '' }];
+  doc.terms = [{ k: 'Tháng', n: 'Trả tháng', pay: 1, sur: 25, gift: 0, rg: 0, pr: 0 }, { k: 'Năm', n: 'Trả 1 năm', pay: 12, sur: 0, gift: 2, rg: 1, pr: 1 }, { k: '2 năm', n: 'Trả 2 năm', pay: 24, sur: 0, gift: 8, rg: 4, pr: 1 }];
+  assert.deepEqual([q(t, 'Năm', '2027-07-01').amt, q(t, 'Năm', '2027-07-01').use, q(t, 'Năm', '2027-09-01').amt, q(t, '2 năm', '2027-07-01').use, q(t, 'Tháng', '2027-07-01').amt], [575000 * 6 * .8 + 575000 * 6, 14, 6900000, 32, Math.round(575000 * 1.25)]);
+  assert.equal(quote(doc, t, 'basic', 'Năm', 15, '2027-07-01').amt, 249000 * 12);                  // only for the plans it names
+  // limits: free months never above the share of months paid, and never below the plan's floor price on average
+  doc.pcap = 10; assert.equal(q(t, '2 năm', '2027-07-01').gift, 2); doc.pcap = 50;
+  doc.plans = { connect: { p: 450000, inc: 10, r: 25000, r2: 25000, s: 99, c: 99, mx: 80, fl: 520000 } }; assert.equal(q(t, 'Năm', '2027-09-01').gift, 1); delete doc.plans;
+  // what the website and the sign-up page see: running offers that apply by themselves, no floor prices, no offers given by hand
+  doc.promos.push({ id: 'tay', n: 'x', on: 1, k: 'm', v: 1, cy: ['Năm'], auto: 0 }); doc.plans = { connect: { p: 1, inc: 1, r: 1, r2: 1, s: 1, c: 1, mx: 1, fl: 9 } };
+  const P = publicOffer(doc); assert.deepEqual([P.promos.map(p => p.id), P.plans.connect.fl, P.terms.length], [['he'], undefined, 3]);
+});
+
+test('a yearly payment buys the months paid plus the bonus months; only the admin edits terms and offers', async () => {
+  const { signUp, subApi } = await import('../src/plans.mjs'), doc = { tenants: [], orgs: [], users: [], data: {}, inv: [], pf: { who: 'p', co: { name: 'A' }, bank: { bin: '970436', acc: '123456789', nm: 'A' } } }, me = await signUp(doc, H), t = doc.tenants[0];
+  const { pay } = subApi(doc, me, { op: 'pay', t: t.id, plan: 'connect', cycle: '2 năm' }); const mon = (a, b) => (+b.slice(0, 4) - +a.slice(0, 4)) * 12 + (+b.slice(5, 7) - +a.slice(5, 7));
+  assert.deepEqual([pay.cycle, pay.pay, pay.gift, mon(pay.from, pay.to), pay.amt], ['2 năm', 24, pay.gift, 24 + pay.gift, 450000 * 24 + 2 * 25000 * 24]);
+  assert.ok(pay.gift === 6 || pay.gift === 7);
+  const neu = structuredClone(viewFor(me, doc)); neu.promos = [{ id: 'x', n: 'x', on: 1, k: 'p', v: 50, cy: ['Năm'], auto: 1 }]; neu.terms = []; neu.pcap = 100;
+  const out = await mergeFrom(me, doc, neu); assert.deepEqual([out.promos, out.terms, out.pcap], [undefined, undefined, undefined]);
 });
