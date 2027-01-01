@@ -931,14 +931,15 @@ const vOvd=lim=>{const L=ovdList(),W=L.filter(x=>x.due>0),sum=W.reduce((a,x)=>a+
 function vDash(){return vStart()+vDash0()}
 function vDash0(){const t0=fmt(days[0]);let tot=0,occ=0;T.rooms.forEach(r=>{tot+=r.total;occ+=booked(r.id,t0)});
 const act=T.book.filter(b=>b.st=='ok'&&!b.hr),rev=act.reduce((a,b)=>a+b.total,0),nn=act.reduce((a,b)=>a+nights(b.ci,b.co)*b.rooms.length,0),by={};
-act.forEach(b=>by[b.ch]=(by[b.ch]||0)+b.total);const mx=Math.max(1,...Object.values(by));
+// by channel: tonight's room money only (one night of every stay that covers today, and today's hourly guests)
+T.book.filter(b=>b.st=='ok'&&(b.hr?b.ci==t0:b.ci<=t0&&b.co>t0)).forEach(b=>{const v=b.hr?b.total:Math.round(b.total/Math.max(1,nights(b.ci,b.co)));by[b.ch]=(by[b.ch]||0)+v});const mx=Math.max(1,...Object.values(by));
 const t00=fmt(D0),pend=act.filter(b=>b.ph!='out'),fut=pend.filter(b=>b.co>=t00).reduce((a,b)=>a+tx(b).base+tx(b).sc,0),over=pend.filter(b=>b.co<t00).length;
 const o14r=days.map(d=>{let o=0;T.rooms.forEach(r=>o+=booked(r.id,fmt(d)));return o}),o14=o14r.map(o=>Math.round(100*o/tot));
 const hd=T.rooms.reduce((a,r)=>a+held(r,t0),0),np=pend.filter(b=>b.co>=t00).length;
 // four figures of the same size: label, value, one line of detail
 return `<div class="kp"><div><small>Công suất hôm nay</small><b>${Math.round(100*occ/tot)}%</b><small class="kps">${occ}/${tot} phòng có khách</small></div><div><small>Phòng còn bán hôm nay</small><b>${T.rooms.reduce((a,r)=>a+Math.max(0,cap(r,t0)-booked(r.id,t0)),0)}</b><small class="kps">${hd?`${hd} phòng chờ dọn`:'Không có phòng chờ dọn'}</small></div><div><small>Giá bình quân</small><b>${vnd(nn?rev/nn:0)}</b><small class="kps">mỗi đêm phòng</small></div><div><small>Doanh thu sắp tới</small><b>${vnd(fut)}</b><small class="kps">từ ${np} đặt phòng</small></div></div>
 ${(()=>{const sp=`<div class="card"><b>Công suất 14 ngày tới</b><div class="spark tip">${o14.map((v,i)=>{const d=days[i];return `<i data-t="${d.getDate()}/${d.getMonth()+1} · ${v}%\n${o14r[i]}/${tot} phòng" style="height:${v}%"></i>`}).join('')}</div><div class="row spx"><small>${days[0].getDate()}/${days[0].getMonth()+1}</small><span class="sp"></span><small>${days[13].getDate()}/${days[13].getMonth()+1}</small></div></div>`,
-chc=`<div class="card"><b>Giá trị đặt phòng theo kênh</b>${Object.keys(by).sort((a,b)=>by[b]-by[a]).map(c=>`<div class="row chr"><span class="chn">${chn(c)}</span><div class="bar"><span style="width:${100*by[c]/mx}%"></span></div><small class="chv">${vnd(by[c])}</small></div>`).join('')||'<p class="mu">Chưa có dữ liệu.</p>'}</div>`;
+chc=`<div class="card"><b>Giá trị đặt phòng theo kênh</b><small class="mu" style="display:block">Hôm nay: tiền phòng đêm nay, gồm khách theo giờ</small>${Object.keys(by).sort((a,b)=>by[b]-by[a]).map(c=>`<div class="row chr"><span class="chn">${chn(c)}</span><div class="bar"><span style="width:${100*by[c]/mx}%"></span></div><small class="chv">${vnd(by[c])}</small></div>`).join('')||'<p class="mu">Hôm nay chưa có khách ở.</p>'}</div>`;
 // two equal columns whose middle line meets the gap between the 2nd and 3rd figure; cards in one row share their height
 return `${vAskD()}${vMgD()}<div class="odb">${see('book')?vToday():''}${sp}${vOvd(5)}${chc}</div>`})()}`}
 const offers=()=>[...T.cat.map(s=>({n:s.n,p:s.p,h:onH(s)})),...(T.combos||[]).map(c=>({n:'Combo · '+c.n,p:c.p}))];

@@ -2393,5 +2393,7 @@
  ", tặng": ", free",
  "bình quân": "on average",
  "sau 30 ngày dùng thử": "after the 30-day trial",
- "Chương trình tự áp dụng: khách thanh toán trong thời gian hiệu lực thì được nhận. Chương trình do quản trị gán: mở từng khách hàng để gán. Các chương trình cùng nhóm không cộng dồn, lấy mức lớn nhất.": "Automatic offers: customers paying while the offer runs get it. Offers the admin gives: open each customer to give it. Offers in the same group do not add up; the best one counts."
+ "Chương trình tự áp dụng: khách thanh toán trong thời gian hiệu lực thì được nhận. Chương trình do quản trị gán: mở từng khách hàng để gán. Các chương trình cùng nhóm không cộng dồn, lấy mức lớn nhất.": "Automatic offers: customers paying while the offer runs get it. Offers the admin gives: open each customer to give it. Offers in the same group do not add up; the best one counts.",
+ "Hôm nay: tiền phòng đêm nay, gồm khách theo giờ": "Today: tonight's room revenue, incl. hourly guests",
+ "Hôm nay chưa có khách ở.": "No guests staying today."
 }
