@@ -195,8 +195,8 @@ test('two-step login: RFC vectors, Innsync admins only (hotel accounts never ask
     const body = await r.text(), raw = (await s2.get()).doc; assert.ok(!body.includes(secret) && !raw.includes(secret) && !codes.some(x => raw.includes(x))); assert.ok(!/"tf":/.test(body)); assert.match(body, /"tfa":1/);
     assert.deepEqual(await (await LG('adm')).json(), { step: 'code' }); assert.equal((await LG('adm')).headers.get('set-cookie'), null);
     assert.equal((await LG('adm', { code: code(-1) })).status, 401);                                                          // already used during setup
-    r = await LG('adm', { code: code(), trust: true }); assert.equal(r.status, 200); const tr = ck(r).split('; ').find(x => x.startsWith('__Host-isyt'));
-    assert.equal((await LG('adm', { code: code() })).status, 401);                                                            // replay
+    const cc = code(); r = await LG('adm', { code: cc, trust: true }); assert.equal(r.status, 200); const tr = ck(r).split('; ').find(x => x.startsWith('__Host-isyt'));
+    assert.equal((await LG('adm', { code: cc })).status, 401);                                                                // replay (same code, even across a 30 s step)
     r = await C('POST', '/api/login', { un: 'adm', pw: 'Pass-1234' }, tr); assert.deepEqual(await r.json(), { ok: true });       // trusted device
     assert.equal((await C('POST', '/api/login', { un: 'adm', pw: 'bad' }, tr)).status, 401); assert.deepEqual(await (await C('POST', '/api/login', { un: 'adm', pw: 'Pass-1234' }, tr.slice(0, -2) + 'xx')).json(), { step: 'code' });
     assert.equal((await LG('adm', { code: codes[0].toUpperCase() })).status, 200); assert.equal((await LG('adm', { code: codes[0] })).status, 401);
