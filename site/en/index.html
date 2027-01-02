@@ -6,7 +6,7 @@
 <link rel="canonical" href="https://innsync.vn/en/"><link rel="alternate" hreflang="vi" href="https://innsync.vn/"><link rel="alternate" hreflang="en" href="https://innsync.vn/en/"><link rel="alternate" hreflang="x-default" href="https://innsync.vn/">
 <meta property="og:type" content="website"><meta property="og:title" content="Innsync – Hotel management and channel software"><meta property="og:description" content="Innsync helps hotels, resorts and homestays run bookings, housekeeping, rates, reports and OTA channels in one system. Free 30-day trial."><meta property="og:url" content="https://innsync.vn/en/"><meta property="og:image" content="https://innsync.vn/img/og-en.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icon-192.png"><meta name="theme-color" content="#0F4C5C">
-<link rel="stylesheet" href="/site.css?v=b00f2efcf7"><script src="/site.js?v=7a10b69585" defer></script>
+<link rel="stylesheet" href="/site.css?v=b00f2efcf7"><script src="/site.js?v=84e83b9305" defer></script>
 </head>
 <body>
 <div id="top" style="width:100%;background:#fff;color:#0B1F26">
@@ -102,7 +102,7 @@
 <section id="goi-cuoc" class="w">
 <h2>Pricing</h2>
 <p class="lead">Try every Connect feature for 30 days. No card, no automatic charges. If you don't buy, the account moves to the Free plan and your data stays.</p>
-<div class="tm" id="tm" role="group" aria-label="Payment term" hidden><button type="button" data-t="m1" aria-pressed="false">Monthly</button><button type="button" data-t="y1" aria-pressed="true">1 year</button><button type="button" data-t="y2" aria-pressed="false">2 years</button></div>
+<div class="tm" id="tm" role="group" aria-label="Payment term" hidden><button type="button" data-t="q3" aria-pressed="false">Quarterly</button><button type="button" data-t="y1" aria-pressed="true">1 year</button><button type="button" data-t="y2" aria-pressed="false">2 years</button></div>
 <div class="pl">
 <div><h3>Standard</h3><p class="d">For guesthouses, homestays and villas not selling on OTAs yet.</p>
 <div class="px" data-k="basic" data-p="249000"><div class="pr"><b>249.000₫</b><span>/month</span></div><p class="pt">Per month, paid yearly</p><p class="gi">1 year: 2 months free · 2 years: 6 months free</p></div>
@@ -129,7 +129,7 @@
 <div class="cal" id="calc">
 <div><h3>Price by number of rooms</h3>
 <div class="in"><label>Number of rooms<input id="cr" type="number" min="1" max="500" value="15" inputmode="numeric"></label>
-<label>Payment<select id="cy"><option value="y1">1 year</option><option value="y2">2 years</option><option value="m1">Monthly</option></select></label>
+<label>Payment<select id="cy"><option value="y1">1 year</option><option value="y2">2 years</option><option value="q3">Quarterly</option></select></label>
 <label class="f">Selling on OTAs<select id="co"><option value="1">Selling on OTAs</option><option value="0">Not selling on OTAs</option></select></label></div></div>
 <output id="cx" for="cr co cy">Enter your number of rooms to see the right plan and the cost.</output>
 </div>
@@ -188,11 +188,11 @@
 <div>
 <details><summary>Which channels does Innsync connect to?</summary><p>Booking.com, Agoda and many other booking channels. From the Connect plan up, there is no limit on channels.</p></details>
 <details><summary>Do I have to connect the OTAs myself?</summary><p>No. We connect each channel with you and match room types and rates.</p></details>
-<details><summary>How is the fee calculated?</summary><p>Each plan includes some rooms; extra rooms cost more. Example: a 15-room hotel on Connect pays 450,000₫ + 5 × 25,000₫ = 575,000₫ a month when paying yearly. One year is 6,900,000₫ for 14 months of use, or 15 if you sign by 31 Mar 2027. Monthly payment adds 20%. On-site setup is free on yearly plans.</p></details>
+<details><summary>How is the fee calculated?</summary><p>Each plan includes some rooms; extra rooms cost more. Example: a 15-room hotel on Connect pays 450,000₫ + 5 × 25,000₫ = 575,000₫ a month when paying yearly. One year is 6,900,000₫ for 14 months of use, or 15 if you sign by 31 Mar 2027. The shortest term is quarterly at +20%: 2,070,000₫ a quarter. On-site setup is free on yearly plans.</p></details>
 <details><summary>Can I use it on my phone?</summary><p>Yes. Open it in the browser on a phone, tablet or computer, nothing to install. On a phone, add Innsync to the home screen and turn on notifications to use it like an app. There is no App Store or Google Play version yet.</p></details>
 <details><summary>Where is my data stored?</summary><p>On servers in Vietnam, backed up and encrypted every day.</p></details>
 <details><summary>Do guests need an app to message the hotel?</summary><p>No. Each booking has its own link, sent by Zalo, email or a QR code. Guests open it in the browser to see the booking, send requests and message the hotel. Messages that arrive by Zalo, Facebook or OTA are logged on the booking so the next shift knows.</p></details>
-<details><summary>How do offers stack? Can I get a refund?</summary><p>List price is the monthly price when paying yearly and is the final price you pay. Monthly payment adds 20% and comes without offers, except upgrade price lock. Term and seasonal bonus months stack, plus one of the switching or 3-property offers, and one referral offer. Bonus months are capped at 50% of months paid. Cancel in the first 60 days: unused months are refunded at the price paid. Cancel later: months used are charged at the monthly price and the rest is refunded within 15 working days. Bonus months are not paid out in cash.</p></details>
+<details><summary>How do offers stack? Can I get a refund?</summary><p>List price is the monthly price when paying yearly and is the final price you pay. Quarterly payment adds 20% and comes without offers, except upgrade price lock and the 3-property discount. Term and seasonal bonus months stack, plus one of the switching or 3-property offers, and one referral offer. Bonus months are capped at 50% of months paid. Cancel in the first 60 days: unused months are refunded at the price paid. After that, cancelling a 1- or 2-year plan: months used are charged at the quarterly rate and the rest is refunded within 15 working days; bonus months are not paid out in cash. Cancelling mid-quarter: the service runs to the end of the paid quarter and the rest is not refunded.</p></details>
 <details><summary>Does Innsync help with stay registration?</summary><p>Yes. Innsync keeps the guest list by room, flags who is not registered yet and exports it to Excel. You still submit the registration on the Ministry of Public Security system yourself.</p></details>
 </div>
 <div class="ai" style="margin-top:28px"><b>Coming soon: AI assistant for hotels</b><span>Answers guests 24/7 and suggests rates. An optional extra, now in development.</span></div>

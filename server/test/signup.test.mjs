@@ -36,15 +36,16 @@ test('at most three new accounts per address and day', async () => {
 test('prices, plan changes and payment requests', async () => {
   const { signUp, subApi } = await import('../src/plans.mjs'), doc = { tenants: [], orgs: [], users: [], data: {}, inv: [] }, me = await signUp(doc, H), t = doc.tenants[0];
   const T = (plan, cycle) => choose({ status: 'trial', paidTo: '2027-01-10', plan, cycle, price: null }, plan, cycle);
-  assert.equal(amount(doc, T('basic', 'Tháng'), 12), Math.round(249000 * 1.2)); assert.equal(amount(doc, T('connect', 'Tháng'), 15), Math.round(575000 * 1.2)); assert.equal(amount(doc, T('resort', 'Tháng'), 120), Math.round((2990000 + 70 * 35000 + 20 * 25000) * 1.2));
+  assert.equal(amount(doc, T('basic', 'Quý'), 12), Math.round(249000 * 3 * 1.2)); assert.equal(amount(doc, T('connect', 'Quý'), 15), Math.round(575000 * 3 * 1.2)); assert.equal(amount(doc, T('resort', 'Quý'), 120), Math.round((2990000 + 70 * 35000 + 20 * 25000) * 3 * 1.2));
+  assert.equal(amount(doc, T('basic', 'Tháng'), 12), Math.round(249000 * 3 * 1.2));                 // customers still on the old monthly term renew by the quarter
   assert.equal(amount(doc, T('basic', 'Năm'), 12), 249000 * 12);   // yearly: 12 × the listed price; the bonus months lengthen the term instead
   assert.throws(() => subApi(doc, { ...me, role: 'front' }, { op: 'plan', t: t.id }), e => e.status === 403); assert.throws(() => subApi(doc, { ...me, org: 'x' }, { op: 'plan', t: t.id }), e => e.status === 403);
-  subApi(doc, me, { op: 'plan', t: t.id, plan: 'pro', cycle: 'Tháng' }); assert.deepEqual([t.plan, t.cycle, t.dc], ['pro', 'Tháng', 0]);
+  subApi(doc, me, { op: 'plan', t: t.id, plan: 'pro', cycle: 'Quý' }); assert.deepEqual([t.plan, t.cycle, t.dc], ['pro', 'Quý', 0]);
   // no payments before the company is entered
   assert.throws(() => subApi(doc, me, { op: 'pay', t: t.id }), e => e.status === 403); doc.pf = { bank: { bin: '970436', acc: '123456789', nm: 'CONG TY MAU' }, co: { name: 'Cong ty Mau' } }; assert.equal(payable(doc), false); assert.ok(!viewFor(me, doc).pf);
   doc.pf.who = 'p'; assert.equal(payable(doc), true); assert.equal(viewFor(me, doc).pf.who, 'p'); doc.pf.co.tax = '12'; assert.equal(payable(doc), false); doc.pf.who = 'c';
   doc.pf.co.tax = '0123456789'; assert.equal(payable(doc), true); assert.equal(viewFor(me, doc).pf.bank.acc, '123456789'); assert.ok(!viewFor({ id: 's', role: 'front', t: t.id }, doc).pf);
-  const { pay } = subApi(doc, me, { op: 'pay', t: t.id, plan: 'pro', cycle: 'Năm', amt: 1 }); assert.equal(pay.amt, amount(doc, choose(t, 'pro', 'Năm'), 12)); assert.match(pay.ref, /^IS[A-Z2-9]{7}$/); assert.equal(t.cycle, 'Tháng');
+  const { pay } = subApi(doc, me, { op: 'pay', t: t.id, plan: 'pro', cycle: 'Năm', amt: 1 }); assert.equal(pay.amt, amount(doc, choose(t, 'pro', 'Năm'), 12)); assert.match(pay.ref, /^IS[A-Z2-9]{7}$/); assert.equal(t.cycle, 'Quý');
   subApi(doc, me, { op: 'sent', id: pay.id }); assert.throws(() => subApi(doc, me, { op: 'pay', t: t.id }), e => e.status === 409);
   // an owner cannot confirm the payment, change the price or the plan through the normal save
   const neu = structuredClone(viewFor(me, doc)); neu.pays[0].st = 'ok'; neu.tenants[0].status = 'active'; neu.tenants[0].price = 1; neu.pf.bank.acc = '999999999'; const out = await mergeFrom(me, doc, neu);
@@ -108,7 +109,7 @@ test('terms and offers: bonus months, discounts, offers the admin gives, limits'
   const q = (x, c, day, n = 15) => quote(doc, x, 'connect', c, n, day);
   // defaults: 1 year gives 2 months, 2 years 6, one more from 01/01 to 31/03 and from 01/10 to 31/12 for new customers; monthly +20%, no offers
   assert.deepEqual([q(t, 'Năm', '2027-01-05').use, q(t, 'Năm', '2027-05-05').use, q(t, '2 năm', '2027-11-05').use, q(t, '2 năm', '2027-05-05').use], [15, 14, 31, 30]);
-  assert.deepEqual([q(t, 'Năm', '2027-01-05').amt, q(t, '2 năm', '2027-01-05').amt, q(t, 'Tháng', '2027-01-05').amt, q(t, 'Tháng', '2027-01-05').use], [6900000, 13800000, 690000, 1]);
+  assert.deepEqual([q(t, 'Năm', '2027-01-05').amt, q(t, '2 năm', '2027-01-05').amt, q(t, 'Quý', '2027-01-05').amt, q(t, 'Quý', '2027-01-05').use], [6900000, 13800000, 2070000, 3]);   // a quarter gets no season month
   assert.equal(q(t, 'Năm', '2027-01-05').to, '2028-04-30');                                        // 31/01 + 15 months, clamped to the month's last day
   // renewing the same term: 1 month (1 year), and the season month is for new customers only
   assert.deepEqual([q({ ...t, status: 'active' }, 'Năm', '2027-01-05').gift, q({ ...t, status: 'active', cycle: '2 năm' }, '2 năm', '2027-05-05').gift], [1, 4]);
@@ -119,7 +120,7 @@ test('terms and offers: bonus months, discounts, offers the admin gives, limits'
   // the admin changes the data: a new 20% off the first 6 months of yearly Connect, the 2-year term gets 8 months
   doc.promos = [{ id: 'he', n: 'Hè', on: 1, from: '2027-06-01', to: '2027-08-31', k: 'p', v: 20, m: 6, cy: ['Năm'], pl: ['connect'], nw: 0, auto: 1, g: '' }];
   doc.terms = [{ k: 'Tháng', n: 'Trả tháng', pay: 1, sur: 25, gift: 0, rg: 0, pr: 0 }, { k: 'Năm', n: 'Trả 1 năm', pay: 12, sur: 0, gift: 2, rg: 1, pr: 1 }, { k: '2 năm', n: 'Trả 2 năm', pay: 24, sur: 0, gift: 8, rg: 4, pr: 1 }];
-  assert.deepEqual([q(t, 'Năm', '2027-07-01').amt, q(t, 'Năm', '2027-07-01').use, q(t, 'Năm', '2027-09-01').amt, q(t, '2 năm', '2027-07-01').use, q(t, 'Tháng', '2027-07-01').amt], [575000 * 6 * .8 + 575000 * 6, 14, 6900000, 32, Math.round(575000 * 1.25)]);
+  assert.deepEqual([q(t, 'Năm', '2027-07-01').amt, q(t, 'Năm', '2027-07-01').use, q(t, 'Năm', '2027-09-01').amt, q(t, '2 năm', '2027-07-01').use, q(t, 'Tháng', '2027-07-01').amt, q(t, 'Quý', '2027-07-01').use], [575000 * 6 * .8 + 575000 * 6, 14, 6900000, 32, Math.round(575000 * 3 * 1.25), 3]);   // a saved monthly term became the quarter
   assert.equal(quote(doc, t, 'basic', 'Năm', 15, '2027-07-01').amt, 249000 * 12);                  // only for the plans it names
   // limits: free months never above the share of months paid, and never below the plan's floor price on average
   doc.pcap = 10; assert.equal(q(t, '2 năm', '2027-07-01').gift, 2); doc.pcap = 50;

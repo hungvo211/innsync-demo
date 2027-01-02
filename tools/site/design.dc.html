@@ -117,7 +117,7 @@ h1,h2,h3{font-family:'Plus Jakarta Sans',sans-serif;margin:0}
 <section id="goi-cuoc" class="w">
 <h2>Bảng giá</h2>
 <p class="lead">Dùng thử 30 ngày với đủ tính năng gói Kết nối. Không cần thẻ, không tự trừ tiền. Chưa mua thì tài khoản về gói Miễn phí, dữ liệu vẫn còn nguyên.</p>
-<div class="tm" id="tm" role="group" aria-label="Kỳ thanh toán" hidden><button type="button" data-t="m1" aria-pressed="false">Trả tháng</button><button type="button" data-t="y1" aria-pressed="true">Trả 1 năm</button><button type="button" data-t="y2" aria-pressed="false">Trả 2 năm</button></div>
+<div class="tm" id="tm" role="group" aria-label="Kỳ thanh toán" hidden><button type="button" data-t="q3" aria-pressed="false">Theo quý</button><button type="button" data-t="y1" aria-pressed="true">Trả 1 năm</button><button type="button" data-t="y2" aria-pressed="false">Trả 2 năm</button></div>
 <div class="pl">
 <div><h3>Tiêu chuẩn</h3><p class="d">Dành cho nhà nghỉ, homestay, villa chưa bán phòng qua OTA.</p>
 <div class="px" data-k="basic" data-p="249000"><div class="pr"><b>249.000₫</b><span>/tháng</span></div><p class="pt">Giá mỗi tháng khi trả theo năm</p><p class="gi">Trả 1 năm tặng 2 tháng · 2 năm tặng 6 tháng</p></div>
@@ -144,7 +144,7 @@ h1,h2,h3{font-family:'Plus Jakarta Sans',sans-serif;margin:0}
 <div class="cal" id="calc">
 <div><h3>Tính giá theo số phòng</h3>
 <div class="in"><label>Số phòng<input id="cr" type="number" min="1" max="500" value="15" inputmode="numeric"></label>
-<label>Thanh toán<select id="cy"><option value="y1">Trả 1 năm</option><option value="y2">Trả 2 năm</option><option value="m1">Trả tháng</option></select></label>
+<label>Thanh toán<select id="cy"><option value="y1">Trả 1 năm</option><option value="y2">Trả 2 năm</option><option value="q3">Theo quý</option></select></label>
 <label class="f">Bán phòng qua OTA<select id="co"><option value="1">Có bán qua OTA</option><option value="0">Chưa bán qua OTA</option></select></label></div></div>
 <output id="cx" for="cr co cy">Nhập số phòng để xem gói phù hợp và chi phí.</output>
 </div>
@@ -203,11 +203,11 @@ h1,h2,h3{font-family:'Plus Jakarta Sans',sans-serif;margin:0}
 <div>
 <details><summary>Innsync kết nối với những kênh nào?</summary><p>Booking.com, Agoda và nhiều kênh đặt phòng khác. Từ gói Kết nối trở lên, số kênh không giới hạn.</p></details>
 <details><summary>Tôi có phải tự kết nối với OTA không?</summary><p>Không. Innsync kết nối từng kênh cùng bạn và ghép đúng loại phòng, mức giá.</p></details>
-<details><summary>Phí sử dụng được tính như thế nào?</summary><p>Mỗi gói đã gồm sẵn một số phòng, phòng thêm tính riêng. Ví dụ khách sạn 15 phòng dùng gói Kết nối: 450.000₫ + 5 × 25.000₫ = 575.000₫ mỗi tháng khi trả theo năm. Trả 1 năm là 6.900.000₫ và dùng 14 tháng, ký đến 31/03/2027 được 15 tháng. Trả theo tháng cộng 20%. Cài đặt tại chỗ miễn phí khi trả theo năm.</p></details>
+<details><summary>Phí sử dụng được tính như thế nào?</summary><p>Mỗi gói đã gồm sẵn một số phòng, phòng thêm tính riêng. Ví dụ khách sạn 15 phòng dùng gói Kết nối: 450.000₫ + 5 × 25.000₫ = 575.000₫ mỗi tháng khi trả theo năm. Trả 1 năm là 6.900.000₫ và dùng 14 tháng, ký đến 31/03/2027 được 15 tháng. Kỳ ngắn nhất là trả theo quý, giá cộng 20%: 2.070.000₫ mỗi quý. Cài đặt tại chỗ miễn phí khi trả theo năm.</p></details>
 <details><summary>Có dùng được trên điện thoại không?</summary><p>Có. Mở bằng trình duyệt trên điện thoại, máy tính bảng hay máy tính, không cần cài. Trên điện thoại, thêm Innsync ra màn hình chính và bật thông báo là dùng như ứng dụng. Hiện chưa có bản trên App Store và Google Play.</p></details>
 <details><summary>Dữ liệu của tôi được lưu ở đâu?</summary><p>Trên máy chủ đặt tại Việt Nam, sao lưu và mã hóa hằng ngày.</p></details>
 <details><summary>Khách có phải cài ứng dụng để nhắn cho khách sạn không?</summary><p>Không. Mỗi đặt phòng có một đường link riêng, lễ tân gửi qua Zalo, email hoặc cho khách quét mã QR. Khách mở bằng trình duyệt để xem đặt phòng, gửi yêu cầu và nhắn cho khách sạn. Tin khách gửi qua Zalo, Facebook hay OTA thì lễ tân ghi lại ngay trên đặt phòng để ca sau nắm được.</p></details>
-<details><summary>Ưu đãi được cộng dồn thế nào? Hủy có được hoàn tiền không?</summary><p>Giá niêm yết là giá mỗi tháng khi trả theo năm và là giá cuối cùng bạn trả. Trả theo tháng cộng 20% và không kèm ưu đãi, trừ nâng gói giữ giá. Tháng tặng theo kỳ và tặng theo mùa cộng dồn được, thêm một trong hai ưu đãi chuyển phần mềm hoặc từ 3 cơ sở, và một ưu đãi giới thiệu. Tổng tháng tặng tối đa 50% số tháng đã trả. Hủy trong 60 ngày đầu: hoàn phần tháng chưa dùng theo giá đã trả. Hủy sau đó: các tháng đã dùng tính theo giá trả tháng, phần còn lại hoàn trong 15 ngày làm việc. Tháng tặng không quy đổi thành tiền.</p></details>
+<details><summary>Ưu đãi được cộng dồn thế nào? Hủy có được hoàn tiền không?</summary><p>Giá niêm yết là giá mỗi tháng khi trả theo năm và là giá cuối cùng bạn trả. Trả theo quý cộng 20% và không kèm ưu đãi, trừ nâng gói giữ giá và ưu đãi từ 3 cơ sở. Tháng tặng theo kỳ và tặng theo mùa cộng dồn được, thêm một trong hai ưu đãi chuyển phần mềm hoặc từ 3 cơ sở, và một ưu đãi giới thiệu. Tổng tháng tặng tối đa 50% số tháng đã trả. Hủy trong 60 ngày đầu: hoàn phần tháng chưa dùng theo giá đã trả. Sau đó, hủy gói 1 năm hoặc 2 năm: các tháng đã dùng tính theo giá trả theo quý, phần còn lại hoàn trong 15 ngày làm việc; tháng tặng không quy đổi thành tiền. Hủy giữa quý: dùng đến hết quý đã trả, không hoàn phần còn lại.</p></details>
 <details><summary>Innsync có giúp khai báo lưu trú không?</summary><p>Có. Innsync giữ danh sách khách theo từng phòng, nhắc khách nào chưa khai báo và xuất ra Excel. Bạn vẫn tự gửi thông báo lưu trú trên hệ thống của Bộ Công an.</p></details>
 </div>
 <div class="ai" style="margin-top:28px"><b>Sắp ra mắt: Trợ lý AI cho khách sạn</b><span>Trả lời khách 24/7 và gợi ý giá bán. Đây là tính năng mua thêm, đang được phát triển.</span></div>

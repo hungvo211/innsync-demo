@@ -14,7 +14,7 @@ const TYPES = ['Khách sạn', 'Resort', 'Villa', 'Homestay'], REGIONS = ['Miề
 //          cy terms it applies to, pl plans (empty = all), nw new customers only (never paid), auto 1 = applies by itself, 0 = the admin grants it to a customer (t.pg),
 //          g group: offers of one group do not add up, the best one counts
 export const TDEF = [
-  { k: 'Tháng', n: 'Trả tháng', pay: 1, sur: 20, gift: 0, rg: 0, pr: 0 },
+  { k: 'Quý', n: 'Trả theo quý', pay: 3, sur: 20, gift: 0, rg: 0, pr: 1 },   // shortest term since 02/01/2027; only offers the admin grants for 'Quý' (3 properties −10%)
   { k: 'Năm', n: 'Trả 1 năm', pay: 12, sur: 0, gift: 2, rg: 1, pr: 1 },
   { k: '2 năm', n: 'Trả 2 năm', pay: 24, sur: 0, gift: 6, rg: 4, pr: 1, lock: 1 },
 ];
@@ -22,10 +22,12 @@ export const PRDEF = [
   { id: 'mua1', n: 'Thêm 1 tháng mùa cao điểm', on: 1, from: '2027-01-01', to: '2027-03-31', k: 'm', v: 1, m: 0, cy: ['Năm', '2 năm'], pl: [], nw: 1, auto: 1, g: 'mua' },
   { id: 'mua4', n: 'Thêm 1 tháng mùa cao điểm', on: 1, from: '2027-10-01', to: '2027-12-31', k: 'm', v: 1, m: 0, cy: ['Năm', '2 năm'], pl: [], nw: 1, auto: 1, g: 'mua' },
   { id: 'chuyen', n: 'Chuyển từ phần mềm khác', on: 1, from: '2027-01-01', to: '', k: 'm', v: 3, m: 0, cy: ['Năm', '2 năm'], pl: [], nw: 1, auto: 0, g: 'x' },
-  { id: 'nhom', n: 'Từ 3 cơ sở', on: 1, from: '2027-01-01', to: '', k: 'p', v: 10, m: 0, cy: ['Năm', '2 năm'], pl: [], nw: 0, auto: 0, g: 'x' },
+  { id: 'nhom', n: 'Từ 3 cơ sở', on: 1, from: '2027-01-01', to: '', k: 'p', v: 10, m: 0, cy: ['Quý', 'Năm', '2 năm'], pl: [], nw: 0, auto: 0, g: 'x' },
   { id: 'gioithieu', n: 'Giới thiệu khách sạn mới', on: 1, from: '2027-01-01', to: '', k: 'm', v: 1, m: 0, cy: ['Năm', '2 năm'], pl: [], nw: 0, auto: 0, g: 'gt' },
 ];
-export const termsOf = doc => { const L = Array.isArray(doc.terms) && doc.terms.length ? doc.terms : TDEF.map(x => x.k === 'Tháng' ? { ...x, sur: doc.msur ?? 20 } : x); return L; };
+// monthly payment ended on 02/01/2027: a saved 'Tháng' term becomes the quarterly one, and customers still on 'Tháng' renew by the quarter
+const Q = doc => ({ ...TDEF[0], sur: doc.msur ?? 20 });
+export const termsOf = doc => (Array.isArray(doc.terms) && doc.terms.length ? (doc.terms.some(x => x.k === 'Quý') ? doc.terms.filter(x => x.k !== 'Tháng') : doc.terms.map(x => x.k === 'Tháng' ? { ...Q(doc), sur: x.sur ?? 20 } : x)) : TDEF.map(x => x.k === 'Quý' ? Q(doc) : x));
 export const promosOf = doc => (Array.isArray(doc.promos) ? doc.promos : PRDEF);
 const bad = (m, status = 400) => Object.assign(new Error(m), { status });
 const txt = (v, n) => String(v ?? '').replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -52,7 +54,7 @@ function feeOf(doc, t, n, day, pct = 0) {
   return Math.round(base * (1 - dc / 100)) + extra;
 }
 const N = (v, lo, hi, d = 0) => { v = Number(v); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
-export const termOf = (doc, k) => { const L = termsOf(doc); return L.find(x => x.k === k) || L.find(x => x.k === 'Năm') || L[0]; };
+export const termOf = (doc, k) => { const L = termsOf(doc); if (k === 'Tháng') k = 'Quý'; return L.find(x => x.k === k) || L.find(x => x.k === 'Năm') || L[0]; };
 // offers this customer gets for this plan and term on this day: the ones that run by themselves, and the ones the admin gave them
 export function offers(doc, t, plan, cycle, day = today()) {
   const T = termOf(doc, cycle); if (!T || !T.pr) return [];
