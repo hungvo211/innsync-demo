@@ -43,7 +43,11 @@ export function featOn(doc, t, m) {
   const P = (plansOf(doc) || {})[t && t.plan]; if (P && Array.isArray(P.f)) return P.f.includes(m);
   return !(t && t.plan === 'basic');
 }
-export const plansOf = doc => (doc.plans && Object.keys(doc.plans).length ? doc.plans : PDEF);
+// doc.plans holds a copy of the plan list that the app saved (pv = version of the defaults it was saved with). A copy older than
+// PV keeps the admin's own plans but takes the current defaults for the built-in ones, so a new price list reaches every screen.
+// Bump PV (and the app's pv migration) whenever PDEF changes.
+export const PV = 5;
+export const plansOf = doc => { const P = doc.plans && Object.keys(doc.plans).length ? doc.plans : null; if (!P) return PDEF; return (doc.pv || 0) >= PV ? P : { ...P, ...PDEF }; };
 const roomsOf = d => ((d && d.rooms) || []).reduce((a, r) => a + (r.total || r.units.length), 0);
 const due = t => t.paidTo || t.start;
 function feeOf(doc, t, n, day, pct = 0) {

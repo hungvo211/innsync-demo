@@ -1652,6 +1652,7 @@ Object.keys(PLANS).forEach(k=>{const P=PLANS[k];if(P.inc===undefined)P.inc=0;if(
 if((S.pv||0)<2){S.tenants.forEach(t=>{t.price=null;if(t.cycle=='Quý')t.cycle='Tháng'});S.inv=[]}
 if((S.pv||0)<3){const own=Object.entries(PLANS).filter(([k])=>!POLD[k]&&!PNM[k]);own.forEach(([,P])=>{if(P.f)P.f=[...new Set([...P.f,'rp','pack'])]});Object.keys(PLANS).forEach(k=>delete PLANS[k]);Object.assign(PLANS,PDEF(),Object.fromEntries(own));S.pv=3}
 if(S.pv<4){Object.values(PLANS).forEach(P=>{if(P.f&&!P.f.includes('cash'))P.f=[...P.f,'cash']});S.pv=4}
+if(S.pv<5){Object.assign(PLANS,PDEF());S.pv=5}   // price list of 01/01/2027: built-in plans take the new defaults, the admin's own plans stay (same rule as plansOf on the server)
 S.plans=PLANS;S.tenants.forEach(t=>{if(!PLANS[t.plan])t.plan=PLANS[POLD[t.plan]]?POLD[t.plan]:Object.keys(PLANS)[0]});
 if(!S.orgs)S.orgs=[{id:'o1',name:'Sunrise Hospitality Group'},{id:'o2',name:'Hanoi Boutique Co.'},{id:'o3',name:'Pine Villa Dalat'}];
 const OM={t1:'o1',t2:'o2',t3:'o3',t4:'o1'},PD={t1:'2027-03-01',t2:'2026-12-15',t3:'2026-12-20'};
@@ -3966,6 +3967,7 @@ Object.keys(PLANS).forEach(k=>{const P=PLANS[k];if(P.inc===undefined)P.inc=0;if(
 if((S.pv||0)<2){S.tenants.forEach(t=>{t.price=null;if(t.cycle=='Quarter')t.cycle='Month'});S.inv=[]}
 if((S.pv||0)<3){const own=Object.entries(PLANS).filter(([k])=>!POLD[k]&&!PNM[k]);own.forEach(([,P])=>{if(P.f)P.f=[...new Set([...P.f,'rp','pack'])]});Object.keys(PLANS).forEach(k=>delete PLANS[k]);Object.assign(PLANS,PDEF(),Object.fromEntries(own));S.pv=3}
 if(S.pv<4){Object.values(PLANS).forEach(P=>{if(P.f&&!P.f.includes('cash'))P.f=[...P.f,'cash']});S.pv=4}
+if(S.pv<5){Object.assign(PLANS,PDEF());S.pv=5}   // price list of 01/01/2027: built-in plans take the new defaults, the admin's own plans stay (same rule as plansOf on the server)
 S.plans=PLANS;S.tenants.forEach(t=>{if(!PLANS[t.plan])t.plan=PLANS[POLD[t.plan]]?POLD[t.plan]:Object.keys(PLANS)[0]});
 if(!S.orgs)S.orgs=[{id:'o1',name:'Sunrise Hospitality Group'},{id:'o2',name:'Hanoi Boutique Co.'},{id:'o3',name:'Pine Villa Dalat'}];
 const OM={t1:'o1',t2:'o2',t3:'o3',t4:'o1'},PD={t1:'2027-03-01',t2:'2026-12-15',t3:'2026-12-20'};

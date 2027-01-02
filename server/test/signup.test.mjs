@@ -124,7 +124,7 @@ test('terms and offers: bonus months, discounts, offers the admin gives, limits'
   assert.equal(quote(doc, t, 'basic', 'Năm', 15, '2027-07-01').amt, 249000 * 12);                  // only for the plans it names
   // limits: free months never above the share of months paid, and never below the plan's floor price on average
   doc.pcap = 10; assert.equal(q(t, '2 năm', '2027-07-01').gift, 2); doc.pcap = 50;
-  doc.plans = { connect: { p: 450000, inc: 10, r: 25000, r2: 25000, s: 99, c: 99, mx: 80, fl: 520000 } }; assert.equal(q(t, 'Năm', '2027-09-01').gift, 1); delete doc.plans;
+  doc.plans = { connect: { p: 450000, inc: 10, r: 25000, r2: 25000, s: 99, c: 99, mx: 80, fl: 520000 } }; doc.pv = 5; assert.equal(q(t, 'Năm', '2027-09-01').gift, 1); delete doc.plans; delete doc.pv;
   // what the website and the sign-up page see: running offers that apply by themselves, no floor prices, no offers given by hand
   doc.promos.push({ id: 'tay', n: 'x', on: 1, k: 'm', v: 1, cy: ['Năm'], auto: 0 }); doc.plans = { connect: { p: 1, inc: 1, r: 1, r2: 1, s: 1, c: 1, mx: 1, fl: 9 } };
   const P = publicOffer(doc); assert.deepEqual([P.promos.map(p => p.id), P.plans.connect.fl, P.terms.length], [['he'], undefined, 3]);
@@ -137,4 +137,13 @@ test('a yearly payment buys the months paid plus the bonus months; only the admi
   assert.ok(pay.gift === 6 || pay.gift === 7);
   const neu = structuredClone(viewFor(me, doc)); neu.promos = [{ id: 'x', n: 'x', on: 1, k: 'p', v: 50, cy: ['Năm'], auto: 1 }]; neu.terms = []; neu.pcap = 100;
   const out = await mergeFrom(me, doc, neu); assert.deepEqual([out.promos, out.terms, out.pcap], [undefined, undefined, undefined]);
+});
+
+test('a plan list saved with older defaults takes the current price list; the admin\'s own plans stay', async () => {
+  const { plansOf, PV } = await import('../src/plans.mjs');
+  const old = { basic: { p: 244000, inc: 20, r: 12000, s: 3, c: 0, mx: 30 }, connect: { p: 795000, inc: 10, r: 25000, s: 5, c: 3, mx: 40 }, vip: { p: 5000000, inc: 50, r: 0, s: 99, c: 99, mx: 0 } };
+  const a = plansOf({ plans: old, pv: 4 });
+  assert.deepEqual([a.basic.p, a.basic.mx, a.connect.p, a.connect.mx, a.pro.p, a.vip.p], [249000, 50, 450000, 80, 1390000, 5000000]);
+  const b = plansOf({ plans: old, pv: PV }); assert.equal(b.basic.p, 244000);                  // saved with the current defaults: the admin's edits count
+  assert.equal(plansOf({}).basic.p, 249000);
 });
