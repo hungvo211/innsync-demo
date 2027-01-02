@@ -143,6 +143,14 @@ fetch('/api/lead',{method:'POST',headers:{'Content-Type':'application/json'},bod
 """)
 w('robots.txt','User-agent: *\nAllow: /\nSitemap: https://innsync.vn/sitemap.xml\n')
 w('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join(f'<url><loc>https://innsync.vn/{p}</loc></url>' for p in('','en/','privacy/','en/privacy/','terms/','en/terms/','dpa/'))+'</urlset>\n')
+# versioned asset links: a phone that cached an older site.css or site.js still gets the copy that matches the page
+import hashlib
+V={n:hashlib.sha256(open(os.path.join(R,n),'rb').read()).hexdigest()[:10] for n in ('site.css','site.js')}
+for d,_,fs in os.walk(R):
+    for f in fs:
+        if f.endswith('.html'):
+            q=os.path.join(d,f);t=open(q,encoding='utf-8').read();t2=t.replace('href="/site.css"',f'href="/site.css?v={V["site.css"]}"').replace('src="/site.js"',f'src="/site.js?v={V["site.js"]}"')
+            if t2!=t: open(q,'w',encoding='utf-8').write(t2)
 left=[x for x in re.sub(r'<[^>]+>','\n',tr(body)).split('\n') if VN.search(x)]
 if miss: sys.exit('no English for:\n'+'\n'.join(dict.fromkeys(miss)))
 print('ok',len(feats),'features; Vietnamese left in English page:',left)

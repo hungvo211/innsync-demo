@@ -29,6 +29,9 @@
 	header @site Content-Security-Policy "default-src 'none'; img-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
 	@static path /fonts/* /img/*
 	header @static Cache-Control "public, max-age=604800"
+	# website pages always revalidate, so a new price or offer shows at once; site.css and site.js carry a version in their link
+	@page path / /en/ /privacy/ /terms/ /dpa/ /en/privacy/ /en/terms/ /en/dpa/
+	header @page Cache-Control "no-cache"
 	# prices, payment terms and running offers for the price list (read only)
 	@offer {
 		path /api/offer
